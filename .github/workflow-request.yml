@@ -42,10 +42,18 @@ requested: []
 # If the needed capability is absent from the menu, describe the GENERAL workflow
 # to add to HereLiesAz/workflows. This is a request, not executable automation.
 new_workflow_request:
-  name: ""
-  purpose: ""
-  required_inputs: []
-  required_secrets:
-    # - name: EXAMPLE_SECRET
-    #   purpose: Authenticates to Example Service so the workflow can publish artifacts.
-    []
+  name: "pinned-asset-vendor-and-github-pages"
+  purpose: "Commit pinned large assets as verified ordinary Git chunks, then build and deploy a size-checked static site in the target repository's Pages environment. See https://github.com/HereLiesAz/workflows/issues/242."
+  required_inputs:
+    - target_repository
+    - target_ref
+    - vendor_command
+    - vendor_path
+    - install_command
+    - test_command
+    - build_command
+    - output_directory
+    - max_bytes
+    - node_version
+    - python_version
+  required_secrets: []

@@ -1,0 +1,40 @@
+import {SUFFIX} from './grammar.mjs';
+export const MODEL_ID = 'lfm3-9cda8fa';
+const EXAMPLES = [
+  'An ancient surrealist sculpture from the future.',
+  'The completely avoidable, self-absorbed way that humanity went extinct.',
+  'The surreal form of a degenerative mental disease, personified as the grotesque nightmare of the person it crippled.'
+];
+/** Build a bounded, local-only context. Feedback is in-context preference learning, not weight updates. */
+export function messagesFor({mode, seed='', kept=[], rejected=[], recent=[]}) {
+  const sample = items => items.slice(0, 5).map(x=>String(x).slice(0, 250));
+  return [{role:'system',content:'Write one original image-generation premise, not an image description. Specify meaning, never manifestation. Favor conceptual specificity, visual underdetermination, absurdism, deconstruction, symbolic imbalance and the quiet loss of an unrealized possibility. Do not name a composition, scene, objects, shape, appearance or visual metaphor. Do not force contradiction or use stock philosophical aphorisms. Vary sentence structures. Return only one premise, no title, list, quotation, commentary or style suffix.'}, {role:'user',content:JSON.stringify({precedents:EXAMPLES, task:mode==='lfm'?'Invent a new premise.':'Develop the seed into an original premise without merely paraphrasing it.', seed:mode==='lfm'?undefined:seed, liked:mode==='adaptive'?sample(kept):[], disliked:mode==='adaptive'?sample(rejected):[], avoid:sample(recent)})}];
+}
+/** Reject mechanically obvious failures; aesthetic quality still requires human judgment. */
+export function cleanPremise(raw, avoid=[]) {
+  if(typeof raw!=='string') return null;
+  let text=raw.trim();
+  if(text.endsWith(SUFFIX)) text=text.slice(0,-SUFFIX.length).trim();
+  text=text.replace(/^["“]|["”]$/g,'').trim();
+  if(text.length<15||text.length>360||/[\r\n<>]/.test(text)||/^\s*(?:\d+[.)]|[-*]|prompt:|here (?:is|are))/i.test(text)||/\b(?:shape|appearance|depict|personify|visual metaphor|silhouett\w*|monochromatic|lighting|composition)\b/i.test(text)) return null;
+  if(!/[.!?]$/.test(text))text+='.';
+  if(avoid.some(x=>String(x).trim().toLowerCase()===text.toLowerCase()))return null;
+  return text;
+}
+/** Lazy worker client: model files are never fetched in procedural mode. */
+export function localGenerator(onProgress) {
+  let worker, pending;
+  return async function generateLocal(input) {
+    if(pending)throw Error('Local generation already running.');
+    if(!worker){
+      worker=new Worker(new URL('./model-worker.mjs',import.meta.url),{type:'module'});
+      worker.onmessage=({data})=>{
+        if(data.type==='progress'){onProgress(data.message);return;}
+        const active=pending;pending=null;
+        if(data.type==='result')active?.resolve(data.text);else active?.reject(Error(data.message));
+      };
+      worker.onerror=()=>{const active=pending;pending=null;worker.terminate();worker=null;active?.reject(Error('Local model worker failed to load or ran out of memory.'));};
+    }
+    return new Promise((resolve,reject)=>{pending={resolve,reject};worker.postMessage(input);});
+  };
+}

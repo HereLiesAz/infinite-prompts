@@ -7,3 +7,5 @@
 build/
 dist/
 out/
+node_modules/
+__pycache__/
