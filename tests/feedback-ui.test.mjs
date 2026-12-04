@@ -17,7 +17,7 @@ test('favorites and +/- stay independent, persist and follow the current premise
       addEventListener:(name,fn)=>events.set(name,fn),emit:name=>events.get(name)?.()};
   }
   const $=id=>{if(!nodes.has(id))nodes.set(id,node());return nodes.get(id);};
-  const globals={document:{getElementById:$,createElement:node},window:{addEventListener(){},scrollTo(){}},location:{origin:'http://localhost',href:'http://localhost/'},localStorage:{getItem:k=>storage.get(k)??null,setItem:(k,v)=>storage.set(k,v)},navigator:{}};
+  const globals={document:{getElementById:$,createElement:node,body:{classList:{remove(){},toggle(){return false;}}}},window:{addEventListener(){},scrollTo(){}},location:{origin:'http://localhost',href:'http://localhost/'},localStorage:{getItem:k=>storage.get(k)??null,setItem:(k,v)=>storage.set(k,v)},navigator:{}};
   function current(core){$('premise').value=core;$('premise').emit('input');}
   function votes(){return JSON.parse(storage.get('otherwise.ratings'));}
   function favorites(){return JSON.parse(storage.get('otherwise.kept'));}
@@ -25,6 +25,8 @@ test('favorites and +/- stay independent, persist and follow the current premise
     for(const [k,v] of Object.entries(globals))Object.defineProperty(globalThis,k,{value:v,configurable:true,writable:true});
     $('family').value='any';
     await import('../app/app.mjs?feedback-ui-first');
+    assert.equal($('prompt-overlay').hidden,true);
+    await $('new-send').onclick();assert.equal($('premise').value,'');
     current('Previously rejected.');
     assert.equal($('dislike').getAttribute('aria-pressed'),'true');
     $('dislike').onclick();
