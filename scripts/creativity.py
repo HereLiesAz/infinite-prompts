@@ -51,6 +51,8 @@ def build_creativity(destination, test=False):
                 shutil.copy2(path, stage / path.name)
         if entry.name != "index.mjs":
             (stage / "index.mjs").write_text(f'export {{ rankAssociations, imageSynthesisInstruction }} from "./{entry.name}";\n')
+        from embeddings import build_embeddings
+        build_embeddings(stage)
         destination.parent.mkdir(parents=True, exist_ok=True)
         if destination.exists():
             shutil.rmtree(destination)

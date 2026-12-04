@@ -57,8 +57,8 @@ The historical namespace remains unchanged to avoid losing existing data after t
 
 The service worker precaches listed shell resources, claims clients on activation and uses cache-first lookup. Successful complete same-origin model/runtime responses are eligible for caching on first use. Range requests, non-GET requests and out-of-scope/cross-origin requests are not intercepted. Cache writes can fail silently; quota or eviction may prevent offline inference. Cache identifiers must be updated when the corresponding shell or model/runtime changes.
 
-The graph update bumps the shell cache to otherwise-v6 but retains the historical namespace and unchanged model cache, avoiding unnecessary weight downloads. No explicit storage-persistence request or full offline readiness check is implemented. Offline generation concerns prompt creation only; image providers still require network access.
+The semantic encoder update bumps the shell cache to otherwise-v7 but retains the historical namespace and unchanged model cache, avoiding unnecessary weight downloads. No explicit storage-persistence request or full offline readiness check is implemented. Offline generation concerns prompt creation only; image providers still require network access.
 
 See [embedded WASM browser](BROWSER_VM.md) for the guest build, isolation and network contract. The relay URL is stored locally as otherwise.wisp; credentials in the relay URL are rejected.
 
-The compiled graph ES module is lazy-loaded and cached in the versioned shell cache, not the long-lived model asset cache. If missing or invalid, local generation fails visibly into the existing grammar fallback; nothing is automatically sent.
+The compiled graph ES module and generated curated-concept embedding table are lazy-loaded and cached in the versioned shell cache, not the long-lived model asset cache. If missing or invalid, local generation fails visibly into the existing grammar fallback; nothing is automatically sent.

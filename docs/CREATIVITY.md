@@ -6,7 +6,7 @@ The supplied saved Google AI Mode conversation describes typed concept graphs, c
 
 ## Shared engine
 
-[creativity/](../creativity/) is an independent Kotlin Multiplatform Gradle module. Common code stores typed nodes, records weighted undirected co-occurrences, ingests a sliding window of caller-tokenized text, computes deterministic weighted label-propagation communities, finds structural gaps, exports GEXF, and provides four model-neutral synthesis instructions. The app's JS boundary exports ranking and the image synthesis instruction. JVM, JS and Wasm targets are configured; Android can consume the JVM variant. No hosted artifact, native target, model client or embedding backend is supplied.
+[creativity/](../creativity/) is an independent Kotlin Multiplatform Gradle module. Common code stores typed nodes, records weighted undirected co-occurrences, ingests a sliding window of caller-tokenized text, computes deterministic weighted label-propagation communities, finds structural gaps, exports GEXF, and provides four model-neutral synthesis instructions. The app's JS boundary exports ranking and the image synthesis instruction. JVM, JS and Wasm targets are configured; Android can consume the JVM variant. No hosted artifact, native target or model client is supplied by the generic Kotlin module. The Infinite Prompts build supplies actual vectors through the JS boundary.
 
 A bridge is an explicitly typed MECHANISM_BRIDGE node attached to two candidate concepts. It is not merely a shared token. Default gap ranking requires one or more shared bridges, excludes pairs with observed edges, and excludes known same-domain pairs. Corpus exploration can relax bridge requirements without claiming a valid analogy. When genuine compatible embeddings are provided, cosine distance contributes to novelty. Missing or invalid vectors contribute nothing.
 
@@ -17,6 +17,12 @@ Novelty = 1/(1+observed co-occurrence) + 0.5 for domain/community separation + 0
 The PWA starts with curated tensions and cross-domain vehicles linked through abstract mechanisms in app/creativity.mjs. In all local model modes, the compiled Kotlin engine ranks associations and supplies the synthesis contract. The existing procedural grammar stays available without a build or model. The remote domain supplies hidden mechanics, not required objects or imagery. The exact visual style suffix remains unchanged.
 
 Successful generated premises are linked to their selected pair and bridges in local storage (up to 1,000 distinct cores). The app ranks by the least-used observed-pair tier first; within that tier, current explicit votes on generated cores adjust conceptual and lexical sampling weights. Cleared or reversed votes retract their old influence. A 20% uniform exploration branch and strictly positive weights preserve variety. Favorites are independent. Failed model generation does not credit a pair; no claim is made that an LFM response actually expresses the requested relationship.
+
+## Semantic encoder
+
+The build-only encoder in [scripts/embeddings.py](../scripts/embeddings.py) uses the official [all-MiniLM-L6-v2 ONNX checkpoint](https://huggingface.co/sentence-transformers/all-MiniLM-L6-v2/tree/8b3219a92973c328a8e22fadcfa821b5dc75636a), pinned to revision 8b3219a92973c328a8e22fadcfa821b5dc75636a and the published model SHA-256. It reads the curated anchor and vehicle labels directly from the app catalog, runs real CPU inference with attention-masked mean pooling, checks semantic similarity on independent sentences, and L2-normalizes the resulting 384-dimensional vectors. The tokenizer is revision-pinned and its digest is recorded. The encoder and its isolated Python dependencies are discarded after the build; the PWA receives only the generated vector table and provenance. User text and ratings are not encoded or uploaded. The application validates the catalog, normalization, revision and dimensions before passing it to the Kotlin engine. If the table is unavailable, local synthesis fails into the existing visible procedural fallback; missing embeddings are never invented. The standalone library still supports graph-only ranking with no vectors.
+
+The build uses Python 3.12, a temporary virtual environment, pinned direct NumPy/ONNX Runtime/tokenizers wheels and network access to fetch the immutable encoder and dependencies. Transitive Python dependencies are not fully locked. The additional encoder weights do not count against the published site's size because they are not shipped.
 
 ## Build and reuse
 
@@ -29,4 +35,4 @@ This builds app/creativity-runtime/ (ignored generated output); the existing ful
 
 ## Evaluation
 
-Use repeated independent image samples to assess conceptual variety and emotional coherence. Measure pair reuse separately from aesthetic ratings. Test real embeddings only with a declared shared model and compare against the graph-only baseline. A graph scoring test does not establish improved creative output; actual LFM and external image-generator verification are still required.
+Use repeated independent image samples to assess conceptual variety and emotional coherence. Measure pair reuse separately from aesthetic ratings. Compare the real MiniLM-vector ranking against the graph-only baseline; real cosine distances do not establish creative merit. A graph scoring test does not establish improved creative output; actual LFM and external image-generator verification are still required.

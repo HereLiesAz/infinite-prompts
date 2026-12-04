@@ -7,6 +7,7 @@ Baseline [db8e5b5](https://github.com/HereLiesAz/infinite-prompts/commit/db8e5b5
 | Procedural generator | Implemented; structural tests passed at baseline |
 | Editable prompts, independent favorites, reversible positive/negative ratings and export | Production handlers present; real-browser verification pending |
 | Exact style suffix | Implemented and tested at baseline |
+| Semantic embeddings | Build-only MiniLM CPU encoder and Kotlin cosine-ranking integration; build and live inference verification required |
 | Structural creativity | KMP graph and PWA synthesis integration; JVM tests, Wasm compilation and compiled JS tests passed in PR #4; actual LFM creativity evaluation outstanding |
 | Preference learning | Grammar candidate scoring and explicit rated examples in all LFM modes; artistic improvement requires empirical evaluation |
 | Local model worker and adaptive context | Implemented; context/filter tests passed; live inference unverified |

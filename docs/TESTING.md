@@ -42,3 +42,5 @@ Inspect the current code before documenting behavior or adding functions. Search
 The wasm-build CI job builds the real pinned frame without model weights. Manual acceptance must additionally verify VM boot, network relay, provider navigation, guest login, overlay visibility, composer filling and an explicitly requested submit; automated tests do not establish these outcomes.
 
 The creativity-build CI job verifies common JVM tests, Wasm compilation and the real compiled JS adapter independently of LFM weights. Graph tests check explicit bridge constraints, observed reuse, real vector distance, corpus ingestion, export and synthesis contracts; aesthetic merit is outside these checks.
+
+The creativity build also verifies real encoder inference against related/unrelated sentences. Compiled JS tests independently check orthogonal/identical vector distances, actual vector normalization and coverage, and the production adapter; pure JS tests verify that absent vector catalogs fail rather than silently degrading semantic evidence.
