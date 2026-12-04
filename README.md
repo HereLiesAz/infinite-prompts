@@ -30,9 +30,9 @@ The full local model build requires vendored weights and the browser inference r
 
 ## Current status
 
-The procedural application and local-model integration source are committed. The [initial GitHub CI run](https://github.com/HereLiesAz/infinite-prompts/actions/runs/47061989875) passed. Actual LFM3 inference, WASM browser execution, complete deployment size, browser installation and authenticated provider submission remain unverified. Model weights are not yet committed.
+The procedural application and local-model integration source are committed. The [initial GitHub CI run](https://github.com/HereLiesAz/infinite-prompts/actions/runs/47061989875) passed. Actual LFM3 inference, WASM browser execution, complete deployment size, browser installation and authenticated provider submission remain unverified. The pinned model weights are committed at [375798a](https://github.com/HereLiesAz/infinite-prompts/commit/375798a943382a73ee468d32aa94c67699332544).
 
-Deployment automation must follow the [central workflow policy](.github/WORKFLOW_POLICY.md). [Central request #242](https://github.com/HereLiesAz/workflows/issues/242) is outstanding. A proposed reusable workflow is present in [draft commit 8bb670c](https://github.com/HereLiesAz/workflows/commit/8bb670cfa247b22c302241efe73d14395d3bb91d), not central main. No live Pages deployment is confirmed.
+Deployment automation must follow the [central workflow policy](.github/WORKFLOW_POLICY.md). [Central request #242](https://github.com/HereLiesAz/workflows/issues/242) was implemented and merged as [workflows PR #247](https://github.com/HereLiesAz/workflows/pull/247); [.github/workflows/pages.yml](.github/workflows/pages.yml) is its admitted caller. No live Pages deployment is confirmed.
 
 The repository is public. Verify the model redistribution license and desired site visibility before publishing.
 
