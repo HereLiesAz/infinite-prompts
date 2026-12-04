@@ -1,5 +1,6 @@
 import {localGenerator} from './model.mjs';
 import {ASSOCIATION_KEY,associationHistory,nextAssociation,rememberAssociation} from './creativity.mjs';
+import {createGraphExplorer} from './graph-explorer.mjs';
 import {RATING_KEY,loadRatings,rate,examples} from './feedback.mjs';
 import {createBrowserWorkspace} from './browser-workspace.mjs';
 import {generate,SUFFIX,families} from './grammar.mjs';
@@ -11,6 +12,7 @@ const status=message=>$('status').textContent=message;
 let kept=load('otherwise.kept',[]),recent=load('otherwise.recent',[]);
 let ratings=loadRatings(load(RATING_KEY,null),load('otherwise.rejected',[]));
 let associations=associationHistory(load(ASSOCIATION_KEY,[]));
+const graph=createGraphExplorer({details:$('graph-explorer'),anchor:$('graph-anchor'),remote:$('graph-remote'),current:$('graph-current'),view:$('graph-view'),metrics:$('graph-metrics'),history:$('graph-history'),notice:$('graph-notice'),readState:()=>({core:$('premise').value,associations,ratings})});
 const local=localGenerator(status);
 const workspace=createBrowserWorkspace({root:$('browser-workspace'),view:$('browser-view'),state:$('browser-state'),panel:$('browser-panel'),close:$('browser-close'),status});
 $('browser-relay').value=load('otherwise.wisp','');
@@ -35,7 +37,7 @@ async function fresh(){
   generating=true;
   const controls=['mode','family','premise','generate','new-send','save','like','dislike'].map($);
   const old=controls.map(c=>c.disabled);controls.forEach(c=>c.disabled=true);
-  try{if(!navigator.serviceWorker?.controller)throw Error('Reload after PWA installation to enable local asset caching.');const seed=mode==='lfm'?'':procedural();status('Finding a remote conceptual association…');const gap=await nextAssociation(associations,ratings);const core=await local({mode,seed,gap,...examples(ratings),recent});display(core);associations=rememberAssociation(associations,core,gap);store(ASSOCIATION_KEY,associations);status('Generated on device from a structural gap.');return true;}
+  try{if(!navigator.serviceWorker?.controller)throw Error('Reload after PWA installation to enable local asset caching.');const seed=mode==='lfm'?'':procedural();status('Finding a remote conceptual association…');const gap=await nextAssociation(associations,ratings);const core=await local({mode,seed,gap,...examples(ratings),recent});display(core);associations=rememberAssociation(associations,core,gap);store(ASSOCIATION_KEY,associations);graph.sync();status('Generated on device from a structural gap.');return true;}
   catch(e){try{display(procedural());status(`Local model unavailable: ${e.message} Grammar fallback shown; not automatically sent.`);}catch(fallback){status(`Local model unavailable: ${e.message}. Grammar fallback unavailable: ${fallback.message}`);}return false;}
   finally{generating=false;controls.forEach((c,i)=>c.disabled=old[i]);}
 }
@@ -43,7 +45,7 @@ function current(){const core=$('premise').value.trim();if(!core)throw new Error
 async function copy(text){if(navigator.clipboard?.writeText){try{await navigator.clipboard.writeText(text);return;}catch{}}const el=document.createElement('textarea');el.value=text;document.body.append(el);el.select();const ok=document.execCommand('copy');el.remove();if(!ok)throw new Error('Clipboard unavailable. Copy the premise manually.');}
 function bridge(message){return new Promise((resolve,reject)=>{const id=$('bridge').value.trim();if(!/^[a-p]{32}$/.test(id)||!globalThis.chrome?.runtime?.sendMessage){reject(new Error('Desktop bridge unavailable.'));return;}try{chrome.runtime.sendMessage(id,message,response=>{const err=chrome.runtime.lastError;if(err)reject(new Error(err.message));else if(!response?.ok)reject(new Error(response?.message||'Bridge did not respond.'));else resolve(response);});}catch(e){reject(e);}});}
 /** Synchronize bookmarks and independent votes with the exact current edited premise. */
-function updateFavorite(){const core=$('premise').value.trim(),button=$('save');const selected=kept.includes(core);button.setAttribute('aria-pressed',String(selected));button.textContent=selected?'★ Favorited':'☆ Favorite';const vote=ratings.find(row=>row.core===core)?.vote;$('like').setAttribute('aria-pressed',String(vote===1));$('dislike').setAttribute('aria-pressed',String(vote===-1));}
+function updateFavorite(){const core=$('premise').value.trim(),button=$('save');const selected=kept.includes(core);button.setAttribute('aria-pressed',String(selected));button.textContent=selected?'★ Favorited':'☆ Favorite';const vote=ratings.find(row=>row.core===core)?.vote;$('like').setAttribute('aria-pressed',String(vote===1));$('dislike').setAttribute('aria-pressed',String(vote===-1));graph.sync();}
 function render(){updateFavorite();const list=$('history');list.replaceChildren();if(!kept.length){list.textContent='No favorites yet.';return;}for(const core of kept){const row=document.createElement('div');row.className='history-item';const p=document.createElement('p');p.textContent=core;const use=document.createElement('button');use.textContent='Use';use.onclick=()=>{$('premise').value=core;updateFavorite();window.scrollTo({top:0,behavior:'smooth'});};const del=document.createElement('button');del.textContent='Remove';del.onclick=()=>{kept=kept.filter(x=>x!==core);store('otherwise.kept',kept);render();};row.append(p,use,del);list.append(row);}}
 $('generate').onclick=fresh;$('copy').onclick=async()=>{try{await copy(current());status('Copied.');}catch(e){status(e.message);}};$('premise').addEventListener('input',updateFavorite);
 $('save').onclick=()=>{const core=$('premise').value.trim();if(!core)return;const selected=kept.includes(core);if(selected){kept=kept.filter(x=>x!==core);}else{kept.unshift(core);}store('otherwise.kept',kept);render();status(selected?'Removed from favorites.':'Added to favorites.');};

@@ -65,7 +65,9 @@ export function associationHistory(saved){
 
 /** Record only successfully generated premises; the same exact core cannot earn duplicate credit. */
 export function rememberAssociation(history,core,gap){
-  return [{core,anchor:gap.anchor,remote:gap.remote,bridges:[...gap.bridges]},...history.filter(x=>x.core!==core)].slice(0,LIMIT);
+  const provenance={core,anchor:gap.anchor,remote:gap.remote,bridges:[...gap.bridges]};
+  if(Number.isFinite(gap.semanticDistance)&&typeof gap.embeddingRevision==='string'){provenance.semanticDistance=gap.semanticDistance;provenance.embeddingRevision=gap.embeddingRevision;}
+  return [provenance,...history.filter(x=>x.core!==core)].slice(0,LIMIT);
 }
 
 /** Select only least-used eligible pairs, using bounded preference evidence within that

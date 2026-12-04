@@ -19,6 +19,7 @@ Git chunks -> scripts/model.py -> dist/ -> proposed Pages deployment
 | [app/app.mjs](../app/app.mjs) | State, modes, feedback, assembly, dispatch |
 | [app/grammar.mjs](../app/grammar.mjs) | Procedural generation and canonical suffix |
 | [app/feedback.mjs](../app/feedback.mjs) | Reversible ratings, explicit examples and learned lexical preference scoring |
+| [app/graph-explorer.mjs](../app/graph-explorer.mjs) | Lazy interactive graph, exact provenance and current rating evidence |
 | [app/creativity.mjs](../app/creativity.mjs) | Curated concepts, association provenance and rating-aware sampling |
 | [creativity/](../creativity/) | Reusable Kotlin Multiplatform graph and synthesis contracts |
 | [app/model.mjs](../app/model.mjs) | Local-model context, filter, worker client |
@@ -57,7 +58,7 @@ The historical namespace remains unchanged to avoid losing existing data after t
 
 The service worker precaches listed shell resources, claims clients on activation and uses cache-first lookup. Successful complete same-origin model/runtime responses are eligible for caching on first use. Range requests, non-GET requests and out-of-scope/cross-origin requests are not intercepted. Cache writes can fail silently; quota or eviction may prevent offline inference. Cache identifiers must be updated when the corresponding shell or model/runtime changes.
 
-The semantic encoder update bumps the shell cache to otherwise-v7 but retains the historical namespace and unchanged model cache, avoiding unnecessary weight downloads. No explicit storage-persistence request or full offline readiness check is implemented. Offline generation concerns prompt creation only; image providers still require network access.
+The graph explorer update bumps the shell cache to otherwise-v8 but retains the historical namespace and unchanged model cache, avoiding unnecessary weight downloads. No explicit storage-persistence request or full offline readiness check is implemented. Offline generation concerns prompt creation only; image providers still require network access.
 
 See [embedded WASM browser](BROWSER_VM.md) for the guest build, isolation and network contract. The relay URL is stored locally as otherwise.wisp; credentials in the relay URL are rejected.
 

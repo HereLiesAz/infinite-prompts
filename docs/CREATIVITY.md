@@ -24,6 +24,10 @@ The build-only encoder in [scripts/embeddings.py](../scripts/embeddings.py) uses
 
 The build uses Python 3.12, a temporary virtual environment, pinned direct NumPy/ONNX Runtime/tokenizers wheels and network access to fetch the immutable encoder and dependencies. Transitive Python dependencies are not fully locked. The additional encoder weights do not count against the published site's size because they are not shipped.
 
+## Interactive explorer
+
+Open **Concept graph** below the prompt controls. The explorer calls the same compiled ranking as generation and displays one tension's candidate neighborhood as a three-column graph: tension, shared mechanism, remote concept. Edges come from actual ranked bridge evidence, not an independent JS ranking. Select a tension/remote concept or activate a remote node by mouse, touch or keyboard. The active path, current cosine distance, heuristic novelty score, observed uses, and local generated prompts with their current ratings are shown. Inspect current prompt's association is enabled only for an exact recorded generated core. Graph-generated records now retain the selected encoder revision and distance; older records may lack these fields. The explorer is read-only, loads lazily, and never submits or generates images. It reports missing runtime data rather than manufacturing metrics.
+
 ## Build and reuse
 
 ```sh
