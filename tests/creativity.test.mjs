@@ -26,9 +26,14 @@ test('actual output votes influence related concepts without removing exploratio
 });
 test('adapter passes observed pairs into Kotlin and forwards the shared synthesis instruction',async()=>{
   const previous=rememberAssociation([],'Previous.',gap('the necessity of giving up','phase transitions'));
+  const unit=Array.from({length:384},(_,i)=>i===0?1:0).join(',');
+  const fixtureRows=CONCEPT_ROWS.map(x=>x.split('\t')).filter(x=>x[1]!=='MECHANISM_BRIDGE').map(x=>x[0]+'\t'+unit);
   const result=await nextAssociation(previous,[],()=>0.1,async()=>({
-    rankAssociations(rows,observations){assert.equal(rows,CONCEPT_ROWS);assert.deepEqual(observations,['the necessity of giving up\tphase transitions']);return ['the necessity of giving up\timmune tolerance\t1.6\t0\tthreshold'];},
+    embeddingMetadata:{model:'sentence-transformers/all-MiniLM-L6-v2',revision:'8b3219a92973c328a8e22fadcfa821b5dc75636a',dimension:384},embeddingRows:fixtureRows,
+    rankAssociations(rows,observations,vectors){assert.equal(vectors,fixtureRows);assert.equal(rows,CONCEPT_ROWS);assert.deepEqual(observations,['the necessity of giving up\tphase transitions']);return ['the necessity of giving up\timmune tolerance\t1.6\t0\tthreshold\t1.2'];},
     imageSynthesisInstruction(){return 'Shared instruction.';}
   }));
   assert.equal(result.remote,'immune tolerance');assert.equal(result.instruction,'Shared instruction.');
 });
+
+test('missing encoder data fails visibly rather than pretending to have semantic vectors',async()=>{await assert.rejects(nextAssociation([],[],Math.random,async()=>({rankAssociations(){throw Error('Must not rank without vectors');}})),/Invalid semantic vector catalog/);});

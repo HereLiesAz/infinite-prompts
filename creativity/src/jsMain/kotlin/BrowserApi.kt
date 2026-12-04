@@ -4,13 +4,25 @@ import com.hereliesaz.creativity.*
 
 /** Narrow JS boundary: rows contain id, role, domain, and pipe-separated mechanism IDs.
  * Observations contain two tab-separated concept IDs per successful use.
- * Results contain anchor, remote concept, novelty, observed count and shared mechanisms.
+ * Embedding rows contain id and comma-separated genuine vectors from a single encoder.
+ * Results contain anchor, remote concept, novelty, observed count, shared mechanisms and optional cosine distance.
  */
 @JsExport
-fun rankAssociations(rows: Array<String>, observations: Array<String>): Array<String> {
+fun rankAssociations(rows: Array<String>, observations: Array<String>, embeddings: Array<String> = emptyArray()): Array<String> {
     val graph = BisociativeGraph()
     val parsed = rows.map { it.split('\t').also { fields -> require(fields.size == 4) } }
-    for (fields in parsed) graph.addNode(ConceptNode(fields[0], NodeRole.valueOf(fields[1]), fields[2].ifEmpty { null }))
+    val vectors = mutableMapOf<String, List<Double>>()
+    val known = parsed.map { it[0] }.toSet()
+    var dimension: Int? = null
+    for (row in embeddings) {
+        val fields = row.split('\t'); require(fields.size == 2 && fields[0] in known && fields[0] !in vectors)
+        val values = fields[1].split(',').map { it.toDouble() }
+        require(values.isNotEmpty() && values.all { it.isFinite() } && values.any { it != 0.0 })
+        if (dimension == null) dimension = values.size
+        require(values.size == dimension)
+        vectors[fields[0]] = values
+    }
+    for (fields in parsed) graph.addNode(ConceptNode(fields[0], NodeRole.valueOf(fields[1]), fields[2].ifEmpty { null }, vectors[fields[0]]))
     for (fields in parsed) for (bridge in fields[3].split('|').filter { it.isNotEmpty() }) graph.linkMechanism(fields[0], bridge)
     val ids = graph.concepts().map { it.id }.toSet()
     for (observation in observations) {
@@ -20,7 +32,7 @@ fun rankAssociations(rows: Array<String>, observations: Array<String>): Array<St
     return graph.concepts().filter { it.role == NodeRole.PROBLEM_TENSION }.flatMap { anchor ->
         graph.findStructuralGaps(anchor.id, NodeRole.DOMAIN_VEHICLE, rows.size, Double.POSITIVE_INFINITY)
     }.sortedWith(compareByDescending<StructuralGap> { it.noveltyScore }.thenBy { it.nodeA.id }.thenBy { it.nodeB.id })
-        .map { listOf(it.nodeA.id, it.nodeB.id, it.noveltyScore.toString(), it.observedCooccurrence.toString(), it.sharedBridges.joinToString("|")).joinToString("\t") }.toTypedArray()
+        .map { listOf(it.nodeA.id, it.nodeB.id, it.noveltyScore.toString(), it.observedCooccurrence.toString(), it.sharedBridges.joinToString("|"), it.semanticDistance?.toString().orEmpty()).joinToString("\t") }.toTypedArray()
 }
 
 /** Export the shared image-premise synthesis instruction without a second implementation. */

@@ -6,7 +6,7 @@ The supplied saved Google AI Mode conversation describes typed concept graphs, c
 
 ## Shared engine
 
-[creativity/](../creativity/) is an independent Kotlin Multiplatform Gradle module. Common code stores typed nodes, records weighted undirected co-occurrences, ingests a sliding window of caller-tokenized text, computes deterministic weighted label-propagation communities, finds structural gaps, exports GEXF, and provides four model-neutral synthesis instructions. The app's JS boundary exports ranking and the image synthesis instruction. JVM, JS and Wasm targets are configured; Android can consume the JVM variant. No hosted artifact, native target, model client or embedding backend is supplied.
+[creativity/](../creativity/) is an independent Kotlin Multiplatform Gradle module. Common code stores typed nodes, records weighted undirected co-occurrences, ingests a sliding window of caller-tokenized text, computes deterministic weighted label-propagation communities, finds structural gaps, exports GEXF, and provides four model-neutral synthesis instructions. The app's JS boundary exports ranking and the image synthesis instruction. JVM, JS and Wasm targets are configured; Android can consume the JVM variant. No hosted artifact, native target or model client is supplied by the generic Kotlin module. The Infinite Prompts build supplies actual vectors through the JS boundary.
 
 A bridge is an explicitly typed MECHANISM_BRIDGE node attached to two candidate concepts. It is not merely a shared token. Default gap ranking requires one or more shared bridges, excludes pairs with observed edges, and excludes known same-domain pairs. Corpus exploration can relax bridge requirements without claiming a valid analogy. When genuine compatible embeddings are provided, cosine distance contributes to novelty. Missing or invalid vectors contribute nothing.
 
@@ -18,6 +18,16 @@ The PWA starts with curated tensions and cross-domain vehicles linked through ab
 
 Successful generated premises are linked to their selected pair and bridges in local storage (up to 1,000 distinct cores). The app ranks by the least-used observed-pair tier first; within that tier, current explicit votes on generated cores adjust conceptual and lexical sampling weights. Cleared or reversed votes retract their old influence. A 20% uniform exploration branch and strictly positive weights preserve variety. Favorites are independent. Failed model generation does not credit a pair; no claim is made that an LFM response actually expresses the requested relationship.
 
+## Semantic encoder
+
+The build-only encoder in [scripts/embeddings.py](../scripts/embeddings.py) uses the official [all-MiniLM-L6-v2 ONNX checkpoint](https://huggingface.co/sentence-transformers/all-MiniLM-L6-v2/tree/8b3219a92973c328a8e22fadcfa821b5dc75636a), pinned to revision 8b3219a92973c328a8e22fadcfa821b5dc75636a and the published model SHA-256. It reads the curated anchor and vehicle labels directly from the app catalog, runs real CPU inference, uses the exported sentence embeddings when present (otherwise attention-masked mean pooling of token embeddings), checks semantic similarity on independent sentences, and L2-normalizes the resulting 384-dimensional vectors. The tokenizer is revision-pinned and its digest is recorded. The encoder and its isolated Python dependencies are discarded after the build; the PWA receives only the generated vector table and provenance. User text and ratings are not encoded or uploaded. The application validates the catalog, normalization, revision and dimensions before passing it to the Kotlin engine. If the table is unavailable, local synthesis fails into the existing visible procedural fallback; missing embeddings are never invented. The standalone library still supports graph-only ranking with no vectors.
+
+The build uses Python 3.12, a temporary virtual environment, pinned direct NumPy/ONNX Runtime/tokenizers wheels and network access to fetch the immutable encoder and dependencies. Transitive Python dependencies are not fully locked. The additional encoder weights do not count against the published site's size because they are not shipped.
+
+## Interactive explorer
+
+Open **Concept graph** below the prompt controls. The explorer calls the same compiled ranking as generation and displays one tension's candidate neighborhood as a three-column graph: tension, shared mechanism, remote concept. Edges come from actual ranked bridge evidence, not an independent JS ranking. Select a tension/remote concept or activate a remote node by mouse, touch or keyboard. The active path, current cosine distance, heuristic novelty score, observed uses, and local generated prompts with their current ratings are shown. Inspect current prompt's association is enabled only for an exact recorded generated core. Graph-generated records now retain the selected encoder revision and distance; older records may lack these fields. The explorer is read-only, loads lazily, and never submits or generates images. It reports missing runtime data rather than manufacturing metrics.
+
 ## Build and reuse
 
 ```sh
@@ -25,8 +35,8 @@ npm run build:creativity
 python3 serve.py
 ```
 
-This builds app/creativity-runtime/ (ignored generated output); the existing full build includes the same runtime before the site-size guard. The build bootstraps checksum-pinned Gradle 8.10.2 and uses Kotlin 2.1.21. Java 17 and network access for build dependencies are required. The model-free grammar needs neither. To verify JVM tests, Wasm compilation and the real JS adapter, run `python3 scripts/creativity.py build --test` followed by `node --test creativity/tests/browser.test.mjs`. See [library README](../creativity/README.md) for API and Maven local usage.
+This builds app/creativity-runtime/ (ignored generated output); the existing full build includes the same runtime before the site-size guard. The build bootstraps checksum-pinned Gradle 8.10.2 and uses Kotlin 2.1.21. Java 17 or 21 and network access for build dependencies are required. The model-free grammar needs neither. To verify JVM tests, Wasm compilation and the real JS adapter, run `python3 scripts/creativity.py build --test` followed by `node --test creativity/tests/browser.test.mjs`. See [library README](../creativity/README.md) for API and Maven local usage.
 
 ## Evaluation
 
-Use repeated independent image samples to assess conceptual variety and emotional coherence. Measure pair reuse separately from aesthetic ratings. Test real embeddings only with a declared shared model and compare against the graph-only baseline. A graph scoring test does not establish improved creative output; actual LFM and external image-generator verification are still required.
+Use repeated independent image samples to assess conceptual variety and emotional coherence. Measure pair reuse separately from aesthetic ratings. Compare the real MiniLM-vector ranking against the graph-only baseline; real cosine distances do not establish creative merit. A graph scoring test does not establish improved creative output; actual LFM and external image-generator verification are still required.

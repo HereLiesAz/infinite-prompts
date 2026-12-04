@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import {embeddingRows,embeddingMetadata} from '../../app/creativity-runtime/embeddings.mjs';
 import {rankAssociations,imageSynthesisInstruction} from '../../app/creativity-runtime/index.mjs';
 import {CONCEPT_ROWS,nextAssociation,rememberAssociation,selectAssociation} from '../../app/creativity.mjs';
 
@@ -20,4 +21,24 @@ test('production adapter uses compiled graph, never immediately repeats a succes
   assert.notDeepEqual([first.anchor,first.remote],[second.anchor,second.remote]);
   assert.equal(second.observed,0);
   assert.ok(first.bridges.length>0);
+});
+
+test('real encoder output is normalized and reaches the compiled cosine ranking',()=>{
+  assert.equal(embeddingMetadata.dimension,384);
+  assert.equal(embeddingMetadata.model,'sentence-transformers/all-MiniLM-L6-v2');
+  assert.equal(embeddingRows.length,40);
+  assert.equal(new Set(embeddingRows).size,40);
+  const vectors=embeddingRows.map(row=>row.split('\t')[1].split(',').map(Number));
+  for(const v of vectors){assert.equal(v.length,384);assert.ok(v.every(Number.isFinite));assert.ok(Math.abs(v.reduce((s,x)=>s+x*x,0)-1)<0.001);}
+  assert.notDeepEqual(vectors[0],vectors[1]);
+  const ranked=rankAssociations(CONCEPT_ROWS,[],embeddingRows).map(row=>row.split('\t'));
+  assert.ok(ranked.length>0);
+  assert.ok(ranked.every(x=>x[5]!==''&&Number(x[5])>=0&&Number(x[5])<=2));
+  assert.ok(new Set(ranked.map(x=>x[5])).size>1);
+});
+test('compiled distance matches independently known orthogonal and identical vectors',()=>{
+  const rows=['a\tPROBLEM_TENSION\thuman\tb','x\tDOMAIN_VEHICLE\tphysics\tb','y\tDOMAIN_VEHICLE\tlaw\tb','b\tMECHANISM_BRIDGE\t\t'];
+  const ranked=rankAssociations(rows,[],['a\t1,0','x\t0,1','y\t1,0']).map(x=>x.split('\t'));
+  assert.deepEqual(ranked.map(x=>[x[1],Number(x[5])]),[['x',1],['y',0]]);
+  assert.throws(()=>rankAssociations(rows,[],['a\t1,0','x\t1']));
 });

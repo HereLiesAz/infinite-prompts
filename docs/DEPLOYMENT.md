@@ -32,10 +32,14 @@ On a push to main or a manual run it vendors the pinned checkpoint when `vendor/
 5. It builds from the resulting asset commit: install, test, reconstruct and verify the assets, check the complete static publication size, upload only the generated site.
 6. Confirm the Pages deployment and test the actual URL, WebGPU inference and offline operation.
 
-The build follows the vendor commit in the same run because a push made with the Actions token starts no other workflow. The model is committed at 375798a; live Pages operation remains unverified. See [status](STATUS.md).
+The build follows the vendor commit in the same run because a push made with the Actions token starts no other workflow. The model is committed at 375798a; the initial Pages deployment succeeded; the first graph-enabled deployment failed under default Java 25 (Actions run 47321739490). The build selects Java 17 or 21 to avoid that incompatibility; the corrected deployment must be verified. See [status](STATUS.md).
 
 ## Embedded browser build
 
 The full static build invokes scripts/browser.py to build the pinned guest frame before enforcing the publication budget. For a model-free development build, use npm run build:browser. See [embedded WASM browser](BROWSER_VM.md) for network and redistribution prerequisites. The relay is separate infrastructure and is not provided by GitHub Pages. Pages Actions is enabled per the user; central admission (workflows PR #247) is merged; actual deployment remains unverified.
 
-The full build also invokes scripts/creativity.py to compile the shared graph engine. It requires Java 17 (or another Gradle-compatible JDK), network access for pinned Gradle/Kotlin dependencies, and includes the emitted module in the same publication size check. See [structural bisociation](CREATIVITY.md).
+The full build also invokes scripts/creativity.py to compile the shared graph engine. It requires Java 17 or 21 (the build selects a supported preinstalled versioned runner JDK before the default JAVA_HOME), network access for pinned Gradle/Kotlin dependencies, and includes the emitted module in the same publication size check. See [structural bisociation](CREATIVITY.md).
+
+The graph build now runs a build-only pinned MiniLM encoder in a temporary Python 3.12 virtual environment. It downloads the official encoder, verifies its weight checksum, and publishes only the resulting normalized concept vectors and provenance. It does not increase the vendored LFM3 model assets or require a second runtime model download in the browser.
+
+Gradle dependency resolution is retried at most twice after explicit transient HTTP 429/502/503/504 failures (15 and 45 seconds). Compiler/test errors fail immediately. Dependency pins and artifact verification remain unchanged.
