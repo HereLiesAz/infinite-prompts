@@ -34,7 +34,7 @@ test('opening and switching never submit; a subsequent click sends the exact pro
     window:{addEventListener:(name,fn)=>{if(name==='message')listener=fn;}},
     document:{body:{classList:{add:(...xs)=>xs.forEach(x=>classes.add(x)),remove:(...xs)=>xs.forEach(x=>classes.delete(x)),toggle:x=>classes.has(x)?(classes.delete(x),false):(classes.add(x),true)}},createElement:()=>({contentWindow:source,remove(){}})},
     crossOriginIsolated:true,
-    fetch:async()=>({ok:true,json:async()=>({protocol:1})})
+    fetch:async()=>({ok:true,json:async()=>({protocol:2})})
   };
   try{
     for(const [k,v] of Object.entries(globals))Object.defineProperty(globalThis,k,{value:v,configurable:true,writable:true});

@@ -2,6 +2,7 @@ import {runStudy} from './evaluation-study.mjs';
 import {localGenerator} from './model.mjs';
 import {loadRatings,RATING_KEY} from './feedback.mjs';
 import {associationHistory,ASSOCIATION_KEY} from './creativity.mjs';
+import {DOWNLOAD_KEY,loadDownloadEvidence,effectiveRatings} from './download-evidence.mjs';
 
 const $=id=>document.getElementById(id);
 const status=message=>{$('study-status').textContent=message;};
@@ -24,7 +25,7 @@ $('start').onclick=async()=>{
     const raw=$('image-seeds').value.split(',').map(x=>x.trim());
     if(raw.some(x=>!/^\d+$/.test(x)))throw Error('Use comma-separated integer seeds.');
     result=await runStudy({count:Number($('count').value),seed:Number($('study-seed').value),seeds:raw.map(Number),provider:$('provider').value,version:$('version').value,settings:JSON.parse($('settings').value)},{
-      local,ratings:loadRatings(load(RATING_KEY,null),load('otherwise.rejected',[])),associations:associationHistory(load(ASSOCIATION_KEY,[])),
+      local,ratings:effectiveRatings(loadRatings(load(RATING_KEY,null),load('otherwise.rejected',[])),loadDownloadEvidence(load(DOWNLOAD_KEY,null))),associations:associationHistory(load(ASSOCIATION_KEY,[])),
       onProgress:(i,n)=>status('Generating blinded prompt '+i+' of '+n+'…')
     });
     $('blind-items').replaceChildren();

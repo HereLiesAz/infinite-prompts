@@ -30,6 +30,8 @@ def patch_guest(source):
     expression = composer[composer.index(marker):].replace("export ", "", 1).strip()
     (target / "infinite-composer.mjs").write_text(composer)
     (target / "infinite-providers.mjs").write_text((ROOT / "app" / "providers.mjs").read_text())
+    for name in ("guest-downloads.mjs", "download-evidence.mjs", "grammar.mjs", "feedback.mjs", "providers.mjs"):
+        shutil.copy2(ROOT / "app" / name, target / name)
     control_path = target / "control.ts"
     control = control_path.read_text()
     control = replace_once(control, 'import { openWebSocket } from "./ws.ts";', 'import { openWebSocket } from "./ws.ts";\nimport { adapters } from "./infinite-composer.mjs";\nimport { providerPrompt } from "./infinite-providers.mjs";\nconst composerSource = ' + json.dumps(expression) + ';')
@@ -44,6 +46,10 @@ def patch_guest(source):
         if (!result) throw new Error("Guest composer did not respond");
         return result;
       },''')
+    control = replace_once(control, 'async function rpc(vm: Vm, path: string) {', 'async function rpc(vm: Vm, path: string, onEvent: (method: string, params: Json) => void = () => {}) {')
+    control = replace_once(control, 'error?: unknown; message?: string };' , 'error?: unknown; message?: string; method?: string; params?: Json };')
+    control = replace_once(control, '    if (!call) return; // an event', '    if (!call) { if (m.method) onEvent(m.method, m.params ?? {}); return; }')
+    control += '''\n/** Observe native Chromium download completion, without exposing URLs or guest paths. */\nexport async function watchDownloads(vm: Vm, onEvent: (method: string, params: Json) => void) {\n  const version = await (await vm.fetch(`http://127.0.0.1:${REMOTE_PORT}/json/version`)).json() as {webSocketDebuggerUrl: string};\n  const conn = await rpc(vm, new URL(version.webSocketDebuggerUrl).pathname, onEvent);\n  try { await conn.call("Browser.setDownloadBehavior", {behavior: "default", eventsEnabled: true}); }\n  catch (error) { conn.close(); throw error; }\n  return conn;\n}\n'''
     control_path.write_text(control)
     main_path = target / "main.ts"
     main = main_path.read_text()
@@ -54,9 +60,17 @@ if (endpoint.username || endpoint.password || endpoint.search || endpoint.hash |
     !(endpoint.protocol === "wss:" || (endpoint.protocol === "ws:" && ["127.0.0.1", "localhost", "[::1]"].includes(endpoint.hostname)))) {
   throw new Error("Invalid relay");
 }''')
-    main = replace_once(main, 'import { connectControl, type Control } from "./control.ts";', 'import { connectControl, type Control } from "./control.ts";\nimport { providers } from "./infinite-providers.mjs";')
+    main = replace_once(main, 'import { connectControl, type Control } from "./control.ts";', 'import { connectControl, watchDownloads, type Control } from "./control.ts";\nimport { downloadObserver } from "./guest-downloads.mjs";\nimport { providers } from "./infinite-providers.mjs";')
     main = replace_once(main, '  // Bring the browser to what the page wants:', '''  // Only the owning PWA can request a fixed provider operation. No arbitrary CDP method or script.
   void control.then(c => parent.postMessage({type: "infinite-ready", ok: Boolean(c?.sendPrompt)}, location.origin));
+  // Keep this independent of prompt control. Browser-level events have no generation ID.
+  void control.then(async c => {
+    if (!c?.sendPrompt) return;
+    try {
+      await watchDownloads(booted, downloadObserver(record => parent.postMessage({type:"infinite-download", record}, location.origin)));
+      parent.postMessage({type:"infinite-download-ready", ok:true}, location.origin);
+    } catch { parent.postMessage({type:"infinite-download-ready", ok:false}, location.origin); }
+  });
   let promptBusy = false;
   addEventListener("message", async ({source, origin, data}) => {
     if (source !== parent || origin !== location.origin || data?.type !== "infinite-send") return;
@@ -128,7 +142,7 @@ def build_browser(destination):
             shutil.copy2(public / "vendor" / name, staged / "vendor" / name)
         for name in ("LICENSE-APACHE", "LICENSE-MIT"):
             shutil.copy2(source / name, staged / name)
-        (staged / "runtime.json").write_text(json.dumps({"protocol": 1, "source": UPSTREAM, "revision": REVISION, "dependencies": {k: package["dependencies"][k] for k in ("unkernel", "wland")}}, indent=2) + "\n")
+        (staged / "runtime.json").write_text(json.dumps({"protocol": 2, "source": UPSTREAM, "revision": REVISION, "dependencies": {k: package["dependencies"][k] for k in ("unkernel", "wland")}}, indent=2) + "\n")
         # Keep the old frame on failure; destination is generated, not committed.
         destination.parent.mkdir(parents=True, exist_ok=True)
         if destination.exists():
