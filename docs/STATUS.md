@@ -16,14 +16,14 @@ Baseline [db8e5b5](https://github.com/HereLiesAz/infinite-prompts/commit/db8e5b5
 | Manual provider dispatch | Implemented; live browser verification pending |
 | Experimental desktop bridge | Implemented; request validation tested; authenticated provider behavior unverified |
 | Target CI | [Initial run succeeded](https://github.com/HereLiesAz/infinite-prompts/actions/runs/47061989875) |
-| Central workflow | [Request #242](https://github.com/HereLiesAz/workflows/issues/242); [draft commit](https://github.com/HereLiesAz/workflows/commit/8bb670cfa247b22c302241efe73d14395d3bb91d) not on main |
+| Central workflow | [Request #242](https://github.com/HereLiesAz/workflows/issues/242); [PR #247](https://github.com/HereLiesAz/workflows/pull/247) open, admits [.github/workflows/pages.yml](../.github/workflows/pages.yml); not yet run |
 | Pages deployment and offline acceptance | Outstanding |
 | Independent GLEE audit | Not performed; unavailable in the previous development environment |
 | Artistic quality | Requires repeated image-output sampling; no empirical validation claimed |
 
 ## Remaining work
 
-- Review and admit the central workflow, update the draft caller to use the corrected product name, and verify target workflow classification.
+- Merge the central workflows and caller admission (workflows PR #247), then the caller; verify the target workflow is classified local by the central sync.
 - Verify upstream license and redistribution terms; vendor exact model assets into ordinary Git.
 - Install and lock runtime dependencies; verify the full build fits the explicit publication limit.
 - Pages Actions source enabled by the user; central admission remains outstanding. Deploy only to the intended visibility; verify actual URL and same-origin asset delivery.

@@ -19,19 +19,21 @@ Use the browser's install option on a supported device. Reload after service wor
 
 [Target workflow policy](../.github/WORKFLOW_POLICY.md) and [central policy](https://github.com/HereLiesAz/workflows/blob/main/docs/WORKFLOW_POLICY.md) govern automation. New shared implementations belong in HereLiesAz/workflows first. Existing target CI uses the documented exception and ci-report action. The controller can admit a target-local workflow for a particular repository, path and exact blob when its semantics require the target context. GitHub Pages is repository-bound. Do not add an unapproved local deployment implementation or copy the central implementation into the target.
 
-[Central request #242](https://github.com/HereLiesAz/workflows/issues/242) covers pinned assets and Pages. The [proposed commit 8bb670c](https://github.com/HereLiesAz/workflows/commit/8bb670cfa247b22c302241efe73d14395d3bb91d) contains a reusable caller-local implementation, an admission entry and its documentation. It has not been merged or validated as of the baseline check. The target caller is not installed. Its draft concurrency label predates the branding correction; any revised caller must be reviewed and its exact blob admission updated before installation.
+[Central request #242](https://github.com/HereLiesAz/workflows/issues/242) covers pinned assets and Pages. [Workflows PR #247](https://github.com/HereLiesAz/workflows/pull/247) adds two caller-local reusable workflows, `pinned-asset-vendor.yml` and `pages-actions-deploy.yml` ([how they work](https://github.com/HereLiesAz/workflows/blob/main/docs/PINNED_ASSETS_PAGES.md)), and admits this repository's caller by its exact blob. The caller is [.github/workflows/pages.yml](../.github/workflows/pages.yml), identical to the reviewed `docs/callers/infinite-prompts-pages.yml` there. Any edit to it, including `npm ci` once a lockfile exists, needs a new review and admission in the central repository first; an unadmitted edit makes the central sync of this repository fail.
+
+On a push to main or a manual run it vendors the pinned checkpoint when `vendor/lfm3/manifest.json` is not committed (the command runs read-only; a separate job that runs no repository code commits only `vendor/lfm3` and pushes without force), then installs, tests and builds the resulting commit, refuses a site over 1,000,000,000 bytes, and deploys only `dist` with `actions/deploy-pages`. Once the manifest is committed the vendoring step reports it and fetches nothing.
 
 ## Intended deployment sequence
 
-1. Validate the central implementation, independently audit it, and merge it under the central policy.
-2. Install only the reviewed target caller after its exact blob is admitted.
-3. Verify the model redistribution license and intended public visibility. Configure target Pages source to GitHub Actions.
-4. Run the target workflow. Vendor the pinned model only if its manifest is absent; commit verified chunks without a force push.
-5. Build from the resulting asset commit, install dependencies, test, verify reconstructed assets, check the complete static publication size, and upload only the generated site.
-6. Confirm Pages deployment and test the actual URL, WebGPU inference and offline operation.
+1. Merge the central workflows and the caller's admission (workflows PR #247).
+2. Merge the caller into main. That push starts the first run.
+3. Confirm the model redistribution license and the intended public visibility before step 2. Pages source must be GitHub Actions.
+4. The run vendors the pinned model only if its manifest is absent and commits verified chunks without a force push.
+5. It builds from the resulting asset commit: install, test, reconstruct and verify the assets, check the complete static publication size, upload only the generated site.
+6. Confirm the Pages deployment and test the actual URL, WebGPU inference and offline operation.
 
-The proposed chain explicitly builds after the vendor commit because a push using the ordinary Actions token does not trigger another push workflow. Until the central workflow is admitted, these steps are not an executable deployment recipe. The model is not committed and the site is not known to be live. See [status](STATUS.md).
+The build follows the vendor commit in the same run because a push made with the Actions token starts no other workflow. The model is not committed and the site is not known to be live. See [status](STATUS.md).
 
 ## Embedded browser build
 
-The full static build invokes scripts/browser.py to build the pinned guest frame before enforcing the publication budget. For a model-free development build, use npm run build:browser. See [embedded WASM browser](BROWSER_VM.md) for network and redistribution prerequisites. The relay is separate infrastructure and is not provided by GitHub Pages. Pages Actions is enabled per the user; central admission and actual deployment remain outstanding.
+The full static build invokes scripts/browser.py to build the pinned guest frame before enforcing the publication budget. For a model-free development build, use npm run build:browser. See [embedded WASM browser](BROWSER_VM.md) for network and redistribution prerequisites. The relay is separate infrastructure and is not provided by GitHub Pages. Pages Actions is enabled per the user; central admission (workflows PR #247) and actual deployment remain outstanding.
