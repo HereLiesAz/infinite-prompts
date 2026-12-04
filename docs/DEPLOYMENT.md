@@ -41,3 +41,5 @@ The full static build invokes scripts/browser.py to build the pinned guest frame
 The full build also invokes scripts/creativity.py to compile the shared graph engine. It requires Java 17 or 21 (the build selects a supported preinstalled versioned runner JDK before the default JAVA_HOME), network access for pinned Gradle/Kotlin dependencies, and includes the emitted module in the same publication size check. See [structural bisociation](CREATIVITY.md).
 
 The graph build now runs a build-only pinned MiniLM encoder in a temporary Python 3.12 virtual environment. It downloads the official encoder, verifies its weight checksum, and publishes only the resulting normalized concept vectors and provenance. It does not increase the vendored LFM3 model assets or require a second runtime model download in the browser.
+
+Gradle dependency resolution is retried at most twice after explicit transient HTTP 429/502/503/504 failures (15 and 45 seconds). Compiler/test errors fail immediately. Dependency pins and artifact verification remain unchanged.

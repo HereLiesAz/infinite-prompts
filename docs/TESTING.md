@@ -46,3 +46,5 @@ The creativity-build CI job verifies common JVM tests, Wasm compilation and the 
 The creativity build also verifies real encoder inference against related/unrelated sentences. Compiled JS tests independently check orthogonal/identical vector distances, actual vector normalization and coverage, and the production adapter; pure JS tests verify that absent vector catalogs fail rather than silently degrading semantic evidence.
 
 Graph explorer tests exercise the production projection, exact-core matching, and controller interaction; manual acceptance should inspect long labels, keyboard navigation, selection, and the mobile scrollable overlay. Its scores come from the compiled ranking, not a second graph algorithm.
+
+Build-script tests cover supported JDK selection, bounded retry of transient Gradle dependency HTTP errors, and immediate propagation of compiler failures.

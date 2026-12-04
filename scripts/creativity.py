@@ -7,6 +7,7 @@ from pathlib import Path
 import shutil
 import subprocess
 import tempfile
+import time
 import urllib.request
 import zipfile
 
@@ -46,6 +47,27 @@ def java_environment():
     raise RuntimeError("Install JDK 17 or 21 and set JAVA_HOME; Gradle 8.10.2 does not support the runner's Java 25.")
 
 
+def run_gradle(args, environment):
+    """Retry only dependency resolution failures with transient HTTP statuses.
+
+    Preserve diagnostics and the final exit status. Compilation and test failures
+    are not retried, and versions/checksums are never relaxed.
+    """
+    for attempt in range(3):
+        result = subprocess.run(args, env=environment, stdout=subprocess.PIPE,
+                                stderr=subprocess.STDOUT, text=True, errors="replace")
+        print(result.stdout, end="", flush=True)
+        if result.returncode == 0:
+            return
+        transient = ("Could not resolve" in result.stdout and
+                     re.search(r"Received status code (429|502|503|504) from server", result.stdout))
+        if not transient or attempt == 2:
+            result.check_returncode()
+        delay = (15, 45)[attempt]
+        print(f"Transient Gradle dependency failure; retrying in {delay} seconds.", flush=True)
+        time.sleep(delay)
+
+
 def build_creativity(destination, test=False):
     """Use a checksum-pinned Gradle distribution and stage the compiled ES module."""
     destination = Path(destination).resolve()
@@ -66,7 +88,7 @@ def build_creativity(destination, test=False):
         launcher = temp / f"gradle-{VERSION}" / "bin" / ("gradle.bat" if os.name == "nt" else "gradle")
         launcher.chmod(0o755)
         args = [str(launcher), "--no-daemon", "-p", str(MODULE)]
-        subprocess.run([*args, "compileProductionExecutableKotlinJs", *(["jvmTest", "compileKotlinWasmJs"] if test else [])], check=True, env=environment)
+        run_gradle([*args, "compileProductionExecutableKotlinJs", *(["jvmTest", "compileKotlinWasmJs"] if test else [])], environment)
         # Kotlin's compiled production executable contains a browser-consumable
         # ES module; do not copy development bundles or node_modules.
         candidates = list((MODULE / "build" / "compileSync" / "js" / "main" / "productionExecutable").rglob("*.mjs"))
