@@ -9,7 +9,7 @@ import tempfile
 ROOT = Path(__file__).resolve().parents[1]
 UPSTREAM = "https://github.com/michidk/sidebyside.git"
 REVISION = "7a10909e824ea3a53c4525fe989615fd407cc80e"
-BUN = "1.3.5"
+BUN = "1.4.5"  # Upstream uses the v2 lockfile format introduced in Bun 1.4.
 
 
 def replace_once(source, old, new):
