@@ -6,5 +6,5 @@ if __name__ == '__main__':
     root = Path(__file__).resolve().parent
     app = root / ('dist' if (root / 'dist' / 'index.html').exists() else 'app')
     server = ThreadingHTTPServer(('127.0.0.1', 8765), partial(SimpleHTTPRequestHandler, directory=str(app)))
-    print('Otherwise: http://127.0.0.1:8765/', flush=True)
+    print('Infinite Prompts: http://127.0.0.1:8765/', flush=True)
     server.serve_forever()

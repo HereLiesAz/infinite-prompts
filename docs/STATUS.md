@@ -1,0 +1,32 @@
+# Status and roadmap
+
+Baseline [db8e5b5](https://github.com/HereLiesAz/infinite-prompts/commit/db8e5b58305dd0a739eb03c55e40476023b73d66); checked December 4, 2026.
+
+| Capability | Evidence and status |
+| --- | --- |
+| Procedural generator | Implemented; structural tests passed at baseline |
+| Editable prompts, favorites, negative feedback and export | Production handlers present; real-browser verification pending |
+| Exact style suffix | Implemented and tested at baseline |
+| Local model worker and adaptive context | Implemented; context/filter tests passed; live inference unverified |
+| Model integrity routines | Implemented; small-fixture tampering tests passed |
+| Actual model vendoring | Outstanding; no weight commit verified |
+| npm runtime install and full site build | Outstanding; no lockfile or verified deployment size |
+| Manual provider dispatch | Implemented; live browser verification pending |
+| Experimental desktop bridge | Implemented; request validation tested; authenticated provider behavior unverified |
+| Target CI | [Initial run succeeded](https://github.com/HereLiesAz/infinite-prompts/actions/runs/47061989875) |
+| Central workflow | [Request #242](https://github.com/HereLiesAz/workflows/issues/242); [draft commit](https://github.com/HereLiesAz/workflows/commit/8bb670cfa247b22c302241efe73d14395d3bb91d) not on main |
+| Pages deployment and offline acceptance | Outstanding |
+| Independent GLEE audit | Not performed; unavailable in the previous development environment |
+| Artistic quality | Requires repeated image-output sampling; no empirical validation claimed |
+
+## Remaining work
+
+- Review and admit the central workflow, update the draft caller to use the corrected product name, and verify target workflow classification.
+- Verify upstream license and redistribution terms; vendor exact model assets into ordinary Git.
+- Install and lock runtime dependencies; verify the full build fits the explicit publication limit.
+- Deploy only to the intended visibility; verify actual URL and same-origin asset delivery.
+- Execute inference and offline tests on supported browsers, including realistic mobile hardware.
+- Evaluate visual variation and emotional coherence; refine grammar and model context using accepted/rejected prompts.
+- Determine an explicitly authorized route for hosted-PWA dispatch if needed. The present extension accepts only the local origin. Do not represent remote automation or embedded provider pages as implemented.
+
+No task is complete merely because a source file or planned workflow exists. Update this document with run/commit evidence as each verification is obtained.

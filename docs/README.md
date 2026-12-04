@@ -1,0 +1,14 @@
+# Infinite Prompts documentation
+
+| Document | Contents |
+| --- | --- |
+| [Design](DESIGN.md) | Original precedents, aesthetic criteria, semantic grammar and evaluation |
+| [Architecture](ARCHITECTURE.md) | Components, generation, feedback, storage and caching |
+| [Local model](LOCAL_MODEL.md) | Pinned checkpoint, inference, vendoring, integrity and size limits |
+| [Providers](PROVIDERS.md) | Manual dispatch and optional Chromium bridge |
+| [Deployment](DEPLOYMENT.md) | Development, central workflow admission and GitHub Pages |
+| [Security](SECURITY.md) | Privacy, trust boundaries, provider and supply-chain risks |
+| [Testing](TESTING.md) | Automated checks, acceptance criteria and maintenance |
+| [Status](STATUS.md) | Verified baseline and outstanding tasks |
+
+[Project README](../README.md). Implementation baseline: [db8e5b5](https://github.com/HereLiesAz/infinite-prompts/commit/db8e5b58305dd0a739eb03c55e40476023b73d66). Status checked December 4, 2026. These documents distinguish implemented code from successful execution. User-facing branding is Infinite Prompts; historical persistence identifiers are retained for compatibility.

@@ -1,4 +1,5 @@
-const SHELL_CACHE='otherwise-v2';
+// Retain the historical cache namespace so upgrades remove stale shells without re-downloading the model.
+const SHELL_CACHE='otherwise-v3';
 const ASSET_CACHE='otherwise-lfm3-9cda8fa-runtime-4.3.2';
 const SHELL=['./','./index.html','./style.css','./app.mjs','./grammar.mjs','./model.mjs','./model-worker.mjs','./providers.mjs','./manifest.webmanifest','./icon.svg','./icon-192.png','./icon-512.png'];
 self.addEventListener('install',event=>event.waitUntil(caches.open(SHELL_CACHE).then(c=>c.addAll(SHELL)).then(()=>self.skipWaiting())));

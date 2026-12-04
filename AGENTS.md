@@ -1,0 +1,20 @@
+# Repository instructions
+
+Project: Infinite Prompts.
+
+Read [design](docs/DESIGN.md), [architecture](docs/ARCHITECTURE.md), [model](docs/LOCAL_MODEL.md), [testing](docs/TESTING.md) and [status](docs/STATUS.md) before substantial changes.
+
+## Invariants
+
+- Generate premises rather than prescribing a visual manifestation; aesthetic quality requires empirical evaluation. Grammar rules live in app/grammar.mjs; model instructions and mechanical filtering live in app/model.mjs.
+- Append the exact user-specified style suffix from app/grammar.mjs. Production assembly is in app/app.mjs.
+- Grammar mode requires no model or hosted inference. Local inference is configured for same-origin assets only in app/model-worker.mjs.
+- Preserve existing browser data and installed app identity when changing branding. Historical persistence identifiers are not product names.
+- Preserve the pinned upstream revision, file set, external weight digest, ordered chunk verification and ordinary Git storage in scripts/model.py. Never bypass the build's site-size guard.
+- Never send a generated fallback automatically. Provider dispatch requires user action; the bridge does not automatically retry a dispatched click. Report actual provider acceptance only when verified.
+- Do not expand the extension trust boundary without an explicit decision and security review.
+- Follow .github/WORKFLOW_POLICY.md and the central repository's current policy. New workflow implementations belong in HereLiesAz/workflows first. Do not bypass reviewed target-local admission.
+
+## Work discipline
+
+Open code before asserting its behavior. Search for existing behavior by symbol, caller and output before adding a function, class or file. Preserve documentation and rationale. Verify production callers before marking work complete. Test with independently established expectations, not copies of the implementation. Run GLEE cold for substantial changes before pushing; verify findings. Report any unavailable audit or test. End substantial changes with actual changed paths and remaining blockers. Keep scope to the requested feature.
