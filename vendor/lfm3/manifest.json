@@ -1,0 +1,201 @@
+{
+  "repo": "daveycodez/LFM3-1.7B-Web-ONNX",
+  "revision": "9cda8fa27706d239b9c58f53a867d398e313b961",
+  "files": {
+    "LICENSE": {
+      "chunks": [
+        {
+          "name": "0000.part",
+          "size": 10574,
+          "sha256": "4d28ca14dedc0b3d0fcc2b3339f0e79931faa33874f3d24f522183a8fc70068c"
+        }
+      ],
+      "size": 10574,
+      "sha256": "4d28ca14dedc0b3d0fcc2b3339f0e79931faa33874f3d24f522183a8fc70068c"
+    },
+    "README.md": {
+      "chunks": [
+        {
+          "name": "0000.part",
+          "size": 4489,
+          "sha256": "78253466153c5cfa535a2be04afb6f183609ae8736986d38e904ac128715146c"
+        }
+      ],
+      "size": 4489,
+      "sha256": "78253466153c5cfa535a2be04afb6f183609ae8736986d38e904ac128715146c"
+    },
+    "config.json": {
+      "chunks": [
+        {
+          "name": "0000.part",
+          "size": 1544,
+          "sha256": "b992080d190c4588860b8f227b474dac5c21a4d01ead475f6678e1188b0c6878"
+        }
+      ],
+      "size": 1544,
+      "sha256": "b992080d190c4588860b8f227b474dac5c21a4d01ead475f6678e1188b0c6878"
+    },
+    "generation_config.json": {
+      "chunks": [
+        {
+          "name": "0000.part",
+          "size": 237,
+          "sha256": "23f406f9ad41d06f957d72d9d75fb4f39b82fdf72bdf124bc6b05f9df6c405f1"
+        }
+      ],
+      "size": 237,
+      "sha256": "23f406f9ad41d06f957d72d9d75fb4f39b82fdf72bdf124bc6b05f9df6c405f1"
+    },
+    "chat_template.jinja": {
+      "chunks": [
+        {
+          "name": "0000.part",
+          "size": 12129,
+          "sha256": "f45005c50cd2a97329722bf3a2dee9f16c04cdf825a589b280fb7e99e6827818"
+        }
+      ],
+      "size": 12129,
+      "sha256": "f45005c50cd2a97329722bf3a2dee9f16c04cdf825a589b280fb7e99e6827818"
+    },
+    "special_tokens_map.json": {
+      "chunks": [
+        {
+          "name": "0000.part",
+          "size": 92,
+          "sha256": "7946f864cbfb62a1b041bda937244210a1a87f4a6cab3a48b791131b2cd57f88"
+        }
+      ],
+      "size": 92,
+      "sha256": "7946f864cbfb62a1b041bda937244210a1a87f4a6cab3a48b791131b2cd57f88"
+    },
+    "tokenizer.json": {
+      "chunks": [
+        {
+          "name": "0000.part",
+          "size": 3093392,
+          "sha256": "5c8f855df9c16bf447363f028c9ddb786d04d56ed302b4d36ac1ead3956dbb62"
+        }
+      ],
+      "size": 3093392,
+      "sha256": "5c8f855df9c16bf447363f028c9ddb786d04d56ed302b4d36ac1ead3956dbb62"
+    },
+    "tokenizer_config.json": {
+      "chunks": [
+        {
+          "name": "0000.part",
+          "size": 14262,
+          "sha256": "4e1748d03b2162c6cf5d53b13cd0cf01aae0c98d47a8b99bfb737d7fdc3d1d05"
+        }
+      ],
+      "size": 14262,
+      "sha256": "4e1748d03b2162c6cf5d53b13cd0cf01aae0c98d47a8b99bfb737d7fdc3d1d05"
+    },
+    "onnx/model_q4f16.onnx": {
+      "chunks": [
+        {
+          "name": "0000.part",
+          "size": 298410,
+          "sha256": "a7d648f8cae27951cd2acc161af8f49cab5c50de1e97911e46bd73635f16c33f"
+        }
+      ],
+      "size": 298410,
+      "sha256": "a7d648f8cae27951cd2acc161af8f49cab5c50de1e97911e46bd73635f16c33f"
+    },
+    "onnx/model_q4f16.onnx_data": {
+      "chunks": [
+        {
+          "name": "0000.part",
+          "size": 50331648,
+          "sha256": "577aadefac3bb96b83f9dbc044a24fa5ed318f556635a2c1cafc08d5684c6763"
+        },
+        {
+          "name": "0001.part",
+          "size": 50331648,
+          "sha256": "163c192ad6aa990cd66b6e59d6f4b33f0b81e8d585526cef64d83827b4b5a04a"
+        },
+        {
+          "name": "0002.part",
+          "size": 50331648,
+          "sha256": "55e9ac424da8ae41633c3c2bcca2789915175a3c239eee67e677be4f107134ab"
+        },
+        {
+          "name": "0003.part",
+          "size": 50331648,
+          "sha256": "0a09d090df8db110d5f37a7735635df4366a0171de6c39c09e6673326c2fe150"
+        },
+        {
+          "name": "0004.part",
+          "size": 50331648,
+          "sha256": "3c04b57508ba48fcf8719b47a66da8bc82c206834b98ad98fa27aaeb901d5297"
+        },
+        {
+          "name": "0005.part",
+          "size": 50331648,
+          "sha256": "b45e792883e1e618475edff0427b8176c6fb1213ea71067c778b05efbb95cc3b"
+        },
+        {
+          "name": "0006.part",
+          "size": 50331648,
+          "sha256": "f8416ebb58676ba610ed2998a5f3ffe66cc60717674bc1b1d603790dffc604d8"
+        },
+        {
+          "name": "0007.part",
+          "size": 50331648,
+          "sha256": "114831f1bbe33bbcaaecca91fda8b73b5a1e9990767a99e0f92b28147ac8139f"
+        },
+        {
+          "name": "0008.part",
+          "size": 50331648,
+          "sha256": "05da01f95d6ff7b7f64f44e2e2ce2349f9bfcabb3295c2a6510d15e2b7117c79"
+        },
+        {
+          "name": "0009.part",
+          "size": 50331648,
+          "sha256": "89982b8fe763edcfd315ba399ab6b713b93efca3554fda537022e10ec70638e9"
+        },
+        {
+          "name": "0010.part",
+          "size": 50331648,
+          "sha256": "6d5f3cfb73f9b07aea7d29711f848fc205a312ebe8f70e3677042bed3ef8fdfd"
+        },
+        {
+          "name": "0011.part",
+          "size": 50331648,
+          "sha256": "0ad654ebfab274bd4280541907b8d137ce1723b3edd4ff6ea7a55e9e6a4dffcc"
+        },
+        {
+          "name": "0012.part",
+          "size": 50331648,
+          "sha256": "8ee17c001532dcd0de63bdb88ac368182b204649aa24f2716a58875ace1c1faa"
+        },
+        {
+          "name": "0013.part",
+          "size": 50331648,
+          "sha256": "dc3efb7b9137ad7b1100de4d076d684610e9f1fda8383916375741e2899bd8cc"
+        },
+        {
+          "name": "0014.part",
+          "size": 50331648,
+          "sha256": "60d7e370e948e8dcd8cf9ee6e781db051b7fc593e571c794c563153d5e8c518d"
+        },
+        {
+          "name": "0015.part",
+          "size": 50331648,
+          "sha256": "9b8118947890771da57254af01f7aadc166e77cf74b9f0d47ce451f3eece1dfc"
+        },
+        {
+          "name": "0016.part",
+          "size": 50331648,
+          "sha256": "87b763f3dd7b2bd2b5b3789a5f24fa845844fdfb63ca4370dbaa76ab86352a16"
+        },
+        {
+          "name": "0017.part",
+          "size": 44423168,
+          "sha256": "ab788947f4a098afeded60708565a9146c73ad9ca519ebefc6c03a1403e99518"
+        }
+      ],
+      "size": 900061184,
+      "sha256": "22f799fde85e925c979a44e3a7323801095c5cc378a20c66bfc81d15ac7bf79e"
+    }
+  }
+}
