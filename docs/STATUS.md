@@ -19,7 +19,7 @@ Baseline [db8e5b5](https://github.com/HereLiesAz/infinite-prompts/commit/db8e5b5
 | Experimental desktop bridge | Implemented; request validation tested; authenticated provider behavior unverified |
 | Target CI | [Initial run succeeded](https://github.com/HereLiesAz/infinite-prompts/actions/runs/47061989875) |
 | Central workflow | [Request #242](https://github.com/HereLiesAz/workflows/issues/242); [PR #247](https://github.com/HereLiesAz/workflows/pull/247) merged, admits [.github/workflows/pages.yml](../.github/workflows/pages.yml); vendoring completed |
-| Pages deployment and offline acceptance | Outstanding |
+| Pages deployment and offline acceptance | [Initial deployment succeeded](https://github.com/HereLiesAz/infinite-prompts/actions/runs/47308080140); [first graph deployment failed](https://github.com/HereLiesAz/infinite-prompts/actions/runs/47321739490) due to Java 25; corrected build and offline acceptance require verification |
 | Independent GLEE audit | Not performed; unavailable in the previous development environment |
 | Artistic quality | Requires repeated image-output sampling; no empirical validation claimed |
 

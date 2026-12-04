@@ -2,6 +2,7 @@
 import argparse
 import hashlib
 import os
+import re
 from pathlib import Path
 import shutil
 import subprocess
@@ -15,9 +16,40 @@ VERSION = "8.10.2"
 SHA256 = "31c55713e40233a8303827ceb42ca48a47267a0ad4bab9177123121e71524c26"
 
 
+def java_environment():
+    """Select a supported installed JDK, including GitHub's versioned runner homes.
+
+    Gradle 8.10.2 cannot run on the current hosted runner's default Java 25.
+    Keep the admitted generic Pages caller unchanged and select JDK 17/21 here.
+    """
+    environment = os.environ.copy()
+    candidates = [environment.get(f"JAVA_HOME_{version}_{arch}")
+                  for version in (17, 21) for arch in ("X64", "ARM64")]
+    candidates.append(environment.get("JAVA_HOME"))
+    executable = shutil.which("java")
+    if executable:
+        candidates.append(str(Path(executable).resolve().parent.parent))
+    for home in dict.fromkeys(filter(None, candidates)):
+        java = Path(home) / "bin" / ("java.exe" if os.name == "nt" else "java")
+        if not java.is_file():
+            continue
+        try:
+            version = subprocess.check_output([str(java), "-version"], stderr=subprocess.STDOUT, text=True, timeout=15)
+        except (OSError, subprocess.SubprocessError):
+            continue
+        match = re.search(r'version "(\d+)(?:[."]|$)', version)
+        if match and int(match.group(1)) in (17, 21):
+            environment["JAVA_HOME"] = str(Path(home).resolve())
+            environment["PATH"] = str(java.parent) + os.pathsep + environment.get("PATH", "")
+            print(f"Using Java {match.group(1)} from {environment['JAVA_HOME']}")
+            return environment
+    raise RuntimeError("Install JDK 17 or 21 and set JAVA_HOME; Gradle 8.10.2 does not support the runner's Java 25.")
+
+
 def build_creativity(destination, test=False):
     """Use a checksum-pinned Gradle distribution and stage the compiled ES module."""
     destination = Path(destination).resolve()
+    environment = java_environment()
     with tempfile.TemporaryDirectory() as tmp:
         temp = Path(tmp)
         archive = temp / "gradle.zip"
@@ -34,7 +66,7 @@ def build_creativity(destination, test=False):
         launcher = temp / f"gradle-{VERSION}" / "bin" / ("gradle.bat" if os.name == "nt" else "gradle")
         launcher.chmod(0o755)
         args = [str(launcher), "--no-daemon", "-p", str(MODULE)]
-        subprocess.run([*args, "compileProductionExecutableKotlinJs", *(["jvmTest", "compileKotlinWasmJs"] if test else [])], check=True)
+        subprocess.run([*args, "compileProductionExecutableKotlinJs", *(["jvmTest", "compileKotlinWasmJs"] if test else [])], check=True, env=environment)
         # Kotlin's compiled production executable contains a browser-consumable
         # ES module; do not copy development bundles or node_modules.
         candidates = list((MODULE / "build" / "compileSync" / "js" / "main" / "productionExecutable").rglob("*.mjs"))

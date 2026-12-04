@@ -31,7 +31,7 @@ npm run build:creativity
 python3 serve.py
 ```
 
-This builds app/creativity-runtime/ (ignored generated output); the existing full build includes the same runtime before the site-size guard. The build bootstraps checksum-pinned Gradle 8.10.2 and uses Kotlin 2.1.21. Java 17 and network access for build dependencies are required. The model-free grammar needs neither. To verify JVM tests, Wasm compilation and the real JS adapter, run `python3 scripts/creativity.py build --test` followed by `node --test creativity/tests/browser.test.mjs`. See [library README](../creativity/README.md) for API and Maven local usage.
+This builds app/creativity-runtime/ (ignored generated output); the existing full build includes the same runtime before the site-size guard. The build bootstraps checksum-pinned Gradle 8.10.2 and uses Kotlin 2.1.21. Java 17 or 21 and network access for build dependencies are required. The model-free grammar needs neither. To verify JVM tests, Wasm compilation and the real JS adapter, run `python3 scripts/creativity.py build --test` followed by `node --test creativity/tests/browser.test.mjs`. See [library README](../creativity/README.md) for API and Maven local usage.
 
 ## Evaluation
 
