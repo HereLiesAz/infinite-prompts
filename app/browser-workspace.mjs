@@ -86,7 +86,7 @@ export function createBrowserWorkspace({root,view,state,panel,close,confirm,over
     if(!frame||!ready||pending||opening)throw Error('Browser is not ready.');
     const id=crypto.randomUUID();
     const promise=new Promise((resolve,reject)=>{
-      const timer=setTimeout(()=>{pending=null;lock();reject(Error('Guest response timed out. Inspect the browser; do not automatically retry.'));},75000);
+      const timer=setTimeout(()=>{pending=null;lock();const message='Guest response timed out. Inspect the browser; do not automatically retry.';report(message);reject(Error(message));},75000);
       pending={id,resolve,reject,timer};
     });
     sync();

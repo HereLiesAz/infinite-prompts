@@ -16,8 +16,8 @@ Baseline [db8e5b5](https://github.com/HereLiesAz/infinite-prompts/commit/db8e5b5
 | Actual model vendoring | Pinned assets and manifest committed at [375798a](https://github.com/HereLiesAz/infinite-prompts/commit/375798a943382a73ee468d32aa94c67699332544) |
 | npm runtime install and full site build | Outstanding; no lockfile or verified deployment size |
 | Embedded WASM browser | Runtime build passed CI; guest execution requires verification |
-| Manual provider dispatch | Implemented; live browser verification pending |
-| Experimental desktop bridge | Implemented; request validation tested; authenticated provider behavior unverified |
+| Mandatory provider overlay | Browser-first entry point and login/composer gate implemented; real provider rendering and submission require live acceptance |
+| External tabs and desktop bridge | Retired; no app route |
 | Target CI | [Initial run succeeded](https://github.com/HereLiesAz/infinite-prompts/actions/runs/47061989875) |
 | Central workflow | [Request #242](https://github.com/HereLiesAz/workflows/issues/242); [PR #247](https://github.com/HereLiesAz/workflows/pull/247) merged, admits [.github/workflows/pages.yml](../.github/workflows/pages.yml); vendoring completed |
 | Pages deployment and offline acceptance | [Initial deployment succeeded](https://github.com/HereLiesAz/infinite-prompts/actions/runs/47308080140); [first graph deployment failed](https://github.com/HereLiesAz/infinite-prompts/actions/runs/47321739490) due to Java 25; [corrected graph-enabled deployment succeeded](https://github.com/HereLiesAz/infinite-prompts/actions/runs/47325784476); offline acceptance remains unverified |
@@ -33,6 +33,6 @@ Baseline [db8e5b5](https://github.com/HereLiesAz/infinite-prompts/commit/db8e5b5
 - Pages Actions source enabled by the user; central admission merged. Deploy only to the intended visibility; verify actual URL and same-origin asset delivery.
 - Execute inference and offline tests on supported browsers, including realistic mobile hardware.
 - Evaluate visual variation and emotional coherence; refine grammar and model context using accepted/rejected prompts.
-- Verify the WASM guest runtime build, trusted Wisp relay, browser compatibility, overlay and authenticated dispatch. The desktop extension still accepts only the local origin. No live embedded provider behavior is confirmed.
+- Verify the WASM guest runtime build, trusted Wisp relay, browser compatibility, overlay and authenticated dispatch. The desktop extension route is retired. No live embedded provider behavior is confirmed.
 
 No task is complete merely because a source file or planned workflow exists. Update this document with run/commit evidence as each verification is obtained.

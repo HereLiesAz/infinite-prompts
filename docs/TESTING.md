@@ -20,8 +20,8 @@ The target [CI workflow](../.github/workflows/ci.yml) uses Node 22 and Python 3.
 | [creativity/tests/browser.test.mjs](../creativity/tests/browser.test.mjs) | Real Kotlin/JS export and production selection |
 | [feedback.test.mjs](../tests/feedback.test.mjs) | Vote reversal/clearing, legacy migration, lexical generalization, exploration and changed grammar distribution |
 | [feedback-ui.test.mjs](../tests/feedback-ui.test.mjs) | Actual application handlers, persistence, independent bookmarks and selection after editing/restoring/reload |
-| [bridge.test.mjs](../tests/bridge.test.mjs) | Exact caller origin, invalid request rejection without navigation |
-| [browser-workspace.test.mjs](../tests/browser-workspace.test.mjs) | Relay and frame validation, source checks, explicit send and navigation lifecycle |
+| [bridge.test.mjs](../tests/bridge.test.mjs) | Retired extension rejects dispatch and has no website permissions |
+| [browser-workspace.test.mjs](../tests/browser-workspace.test.mjs) | Relay and frame validation, source checks, mandatory overlay visibility, login acknowledgment, composer probe, single submit request, stale session rejection and no alternative entry point |
 | [branding.test.mjs](../tests/branding.test.mjs) | Public title, installed name, unchanged manifest ID, extension and package names; added with branding correction |
 | [test_model.py](../tests/test_model.py) | Chunk reconstruction, tampering, preservation of previous output, wrong weight manifest |
 
@@ -29,9 +29,9 @@ The initial [GitHub CI run](https://github.com/HereLiesAz/infinite-prompts/actio
 
 ## Manual acceptance
 
-Record device, browser, model revision, deployment commit and actual results. Verify installation, initial procedural premise, editable core, copy and export, favoriting/unfavoriting/restoring, independent plus/minus toggles, reversing/clearing votes, persistence after reload, and grammar generation offline. Verify a fresh local-model download from the same origin, all three inference modes, fallback on unsupported WebGPU, successful repeated inference, and offline inference after reload with network disabled. Observe network requests, browser storage, memory and errors. Verify the full site artifact size rather than assuming the weight-file size is the whole site.
+Record device, browser, model revision, deployment commit and actual results. Verify installation, a locked browser-first surface, actual provider loading, manual guest login, composer confirmation, overlay above the still-visible site, editable core, export, favoriting/unfavoriting/restoring, independent plus/minus toggles, reversing/clearing votes, persistence after reload, and grammar generation without loading LFM assets while the provider is connected. Verify a fresh local-model download from the same origin, all three inference modes, fallback on unsupported WebGPU, successful repeated inference, and offline inference after reload with network disabled. Observe network requests, browser storage, memory and errors. Verify the full site artifact size rather than assuming the weight-file size is the whole site.
 
-Test provider routing in manual mode. Test bridge fill-only before any submit behavior, checking destination and exact text. Do not run paid or prohibited provider actions just to obtain a green test. Verify that nonempty drafts and unexpected destinations stop the bridge; report a click as unconfirmed until the provider confirms acceptance.
+Test provider switching, closing, failed relay, failed composer probes, and stale generation invalidation. Test the read-only probe before an explicitly requested fill-and-submit, checking destination and exact text. Do not run paid or prohibited provider actions just to obtain a green test. Verify that nonempty drafts and unexpected destinations stop the bridge; report a click as unconfirmed until the provider confirms acceptance.
 
 Evaluate artistic variety separately using independent image samples and the same suffix/settings. A passing structural test does not establish visual entropy or emotional coherence.
 
