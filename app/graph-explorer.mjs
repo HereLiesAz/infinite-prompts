@@ -94,17 +94,19 @@ function options(select,values,selected){
 
 /** Lazy, read-only explorer backed by the exact generation ranking and local provenance. */
 export function createGraphExplorer({details,anchor,remote,current,view,metrics,history,notice,readState,rank=rankCurrentAssociations}){
-  let ranked=[],loadedHistory=null,epoch=0,loading=false;
+  let ranked=[],loadedHistory=null,loadedRatings=null,pendingHistory=null,selectedRemote='',epoch=0,loading=false;
   const anchors=[...concepts.values()].filter(n=>n.role==='PROBLEM_TENSION').map(n=>n.id);
   options(anchor,anchors,anchors[0]);
   current.disabled=true;
   function render(){
     const state=readState();
-    const model=graphProjection(ranked,anchor.value,remote.value,state.associations,state.ratings);
-    options(remote,model.candidates.map(row=>row.remote),model.selected?.remote);
+    const model=graphProjection(ranked,anchor.value,selectedRemote,state.associations,state.ratings);
+    selectedRemote=model.selected?.remote??'';
+    options(remote,model.candidates.map(row=>row.remote),selectedRemote);
+    loadedRatings=state.ratings;
     remote.disabled=!model.selected;
     if(!model.selected){view.replaceChildren();metrics.textContent='No eligible association.';history.replaceChildren();return;}
-    draw(view,model,id=>{remote.value=id;render();remote.focus?.();});
+    draw(view,model,id=>{selectedRemote=id;render();remote.focus?.();});
     const row=model.selected;
     const distance=Number.isFinite(row.semanticDistance)?row.semanticDistance.toFixed(3):'not available';
     metrics.textContent='Cosine distance: '+distance+' · Novelty score: '+row.novelty.toFixed(3)+' · Recorded uses: '+row.observed+' · Shared mechanisms: '+row.bridges.join(', ')+'.';
@@ -113,7 +115,8 @@ export function createGraphExplorer({details,anchor,remote,current,view,metrics,
     for(const item of model.evidence){
       const entry=document.createElement('p');
       const vote=item.vote===1?'Liked':item.vote===-1?'Disliked':'Unrated';
-      entry.textContent=vote+' · '+item.core;
+      const provenance=Number.isFinite(item.semanticDistance)&&typeof item.embeddingRevision==='string'?' · Distance at synthesis '+item.semanticDistance.toFixed(3)+' ('+item.embeddingRevision.slice(0,7)+')':'';
+      entry.textContent=vote+' · '+item.core+provenance;
       history.append(entry);
     }
   }
@@ -139,24 +142,19 @@ export function createGraphExplorer({details,anchor,remote,current,view,metrics,
     if(state.associations!==loadedHistory){
       // Start a replacement request if provenance changed while ranking was running.
       if(!loading||state.associations!==pendingHistory){pendingHistory=state.associations;return refresh();}
-    }else if(!loading)render();
+    }else if(!loading&&state.ratings!==loadedRatings)render();
   }
-  let pendingHistory=null;
   details.addEventListener('toggle',()=>{
     if(details.open)return sync();
     epoch++;loading=false;
   });
-  anchor.onchange=()=>{remote.value='';if(!loading)render();};
-  remote.onchange=()=>{if(!loading)render();};
+  anchor.onchange=()=>{selectedRemote='';if(!loading)render();};
+  remote.onchange=()=>{selectedRemote=remote.value;if(!loading)render();};
   current.onclick=()=>{
     const state=readState(),record=currentAssociation(state.core,state.associations);
     if(!record)return;
-    anchor.value=record.anchor;remote.value=record.remote;
-    // A select cannot hold a value absent from its current options.
-    if(!loading){
-      options(remote,ranked.filter(row=>row.anchor===record.anchor).map(row=>row.remote),record.remote);
-      render();
-    }
+    anchor.value=record.anchor;selectedRemote=record.remote;
+    if(!loading)render();
   };
   return {sync};
 }

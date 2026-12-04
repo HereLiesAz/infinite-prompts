@@ -82,7 +82,7 @@ def build_embeddings(destination):
 
 
 def encode(work):
-    """Run the real ONNX encoder with attention-masked mean pooling and L2 normalization."""
+    """Run the real ONNX encoder, pooling token outputs only when needed, then L2 normalize."""
     import numpy as np
     import onnxruntime as ort
     from tokenizers import Tokenizer
@@ -96,6 +96,11 @@ def encode(work):
     session = ort.InferenceSession(str(work / "model.onnx"), sess_options=options,
                                    providers=["CPUExecutionProvider"])
     input_names = {i.name for i in session.get_inputs()}
+    output_names = {o.name for o in session.get_outputs()}
+    output = next((name for name in ("sentence_embedding", "sentence_embeddings", "last_hidden_state", "token_embeddings") if name in output_names), None)
+    if output is None:
+        raise ValueError(f"Unexpected ONNX outputs: {sorted(output_names)}")
+    print(f"Encoder output: {output}", file=sys.stderr)
 
     def batch(texts):
         encoded = tokenizer.encode_batch(texts)
@@ -104,11 +109,16 @@ def encode(work):
             "attention_mask": np.array([e.attention_mask for e in encoded], dtype=np.int64),
             "token_type_ids": np.array([e.type_ids for e in encoded], dtype=np.int64),
         }
-        hidden = session.run(["last_hidden_state"], {k: v for k, v in inputs.items() if k in input_names})[0]
+        hidden = session.run([output], {k: v for k, v in inputs.items() if k in input_names})[0]
         mask = inputs["attention_mask"][..., None]
-        if hidden.shape != (*mask.shape[:2], DIMENSION):
-            raise ValueError("Unexpected encoder output")
-        means = (hidden.astype(np.float64) * mask).sum(axis=1) / mask.sum(axis=1)
+        if output in ("sentence_embedding", "sentence_embeddings"):
+            if hidden.shape != (len(texts), DIMENSION):
+                raise ValueError(f"Unexpected sentence embedding shape: {hidden.shape}")
+            means = hidden.astype(np.float64)
+        else:
+            if hidden.shape != (*mask.shape[:2], DIMENSION):
+                raise ValueError(f"Unexpected token embedding shape: {hidden.shape}")
+            means = (hidden.astype(np.float64) * mask).sum(axis=1) / mask.sum(axis=1)
         norms = np.linalg.norm(means, axis=1, keepdims=True)
         if not np.isfinite(means).all() or (norms <= 0).any():
             raise ValueError("Non-finite or empty encoder result")
