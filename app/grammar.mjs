@@ -1,3 +1,4 @@
+import {prefer} from './feedback.mjs';
 /** A non-LLM grammar: each production encodes a distinct conceptual relationship. */
 export const SUFFIX = 'Monochromatic, minimalistic dark dramatic lighting, nearly silhouetted with an emotionally charged composition.';
 const split = s => s.split('|');
@@ -81,15 +82,19 @@ function expand(key, rng, depth=0) {
   return choose(values,rng).replace(/<([a-zA-Z]+)>/g,(_,child)=>expand(child,rng,depth+1));
 }
 /** Generate a premise, not a visual specification. The suffix is appended unchanged. */
-export function generate({family='any',rng=Math.random,avoid=[]}={}) {
+export function generate({family='any',rng=Math.random,avoid=[],ratings=[]}={}) {
   if (family!=='any'&&!families.includes(family)) throw new Error('Unknown family');
   const seen=new Set(avoid);
-  for(let i=0;i<100;i++){
+  const candidates=[];
+  const poolSize=ratings.length?6:1;
+  for(let i=0;i<100&&candidates.length<poolSize;i++){
     const selected=family==='any'?choose(families,rng):family;
     let core=expand(selected,rng).replace(/\s+/g,' ').trim();
     core=core[0].toUpperCase()+core.slice(1)+'.';
     if(seen.has(core))continue;
-    return {core,family:selected,prompt:`${core} ${SUFFIX}`};
+    seen.add(core);
+    candidates.push({core,family:selected,prompt:`${core} ${SUFFIX}`});
   }
+  if(candidates.length)return prefer(candidates,ratings,rng);
   throw new Error('Could not find a fresh premise');
 }

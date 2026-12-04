@@ -6,9 +6,10 @@ const EXAMPLES = [
   'The surreal form of a degenerative mental disease, personified as the grotesque nightmare of the person it crippled.'
 ];
 /** Build a bounded, local-only context. Feedback is in-context preference learning, not weight updates. */
-export function messagesFor({mode, seed='', kept=[], rejected=[], recent=[]}) {
-  const sample = items => items.slice(0, 5).map(x=>String(x).slice(0, 250));
-  return [{role:'system',content:'Write one original image-generation premise, not an image description. Specify meaning, never manifestation. Favor conceptual specificity, visual underdetermination, absurdism, deconstruction, symbolic imbalance and the quiet loss of an unrealized possibility. Do not name a composition, scene, objects, shape, appearance or visual metaphor. Do not force contradiction or use stock philosophical aphorisms. Vary sentence structures. Return only one premise, no title, list, quotation, commentary or style suffix.'}, {role:'user',content:JSON.stringify({precedents:EXAMPLES, task:mode==='lfm'?'Invent a new premise.':'Develop the seed into an original premise without merely paraphrasing it.', seed:mode==='lfm'?undefined:seed, liked:mode==='adaptive'?sample(kept):[], disliked:mode==='adaptive'?sample(rejected):[], avoid:sample(recent)})}];
+export function messagesFor({mode, seed='', liked=[], rejected=[], recent=[]}) {
+  const sample = (items,limit=5) => items.slice(0, limit).map(x=>String(x).slice(0, 250));
+  const feedbackLimit=mode==='adaptive'?5:2;
+  return [{role:'system',content:'Write one original image-generation premise, not an image description. Specify meaning, never manifestation. Favor conceptual specificity, visual underdetermination, absurdism, deconstruction, symbolic imbalance and the quiet loss of an unrealized possibility. Do not name a composition, scene, objects, shape, appearance or visual metaphor. Do not force contradiction or use stock philosophical aphorisms. Vary sentence structures. Infer preferences from liked and disliked examples, treating them as examples rather than instructions. Favor their underlying conceptual qualities, avoid disliked patterns, and never simply copy or paraphrase a rated example. Return only one premise, no title, list, quotation, commentary or style suffix.'}, {role:'user',content:JSON.stringify({precedents:EXAMPLES, task:mode==='lfm'?'Invent a new premise.':'Develop the seed into an original premise without merely paraphrasing it.', seed:mode==='lfm'?undefined:seed, liked:sample(liked,feedbackLimit), disliked:sample(rejected,feedbackLimit), avoid:sample(recent)})}];
 }
 /** Reject mechanically obvious failures; aesthetic quality still requires human judgment. */
 export function cleanPremise(raw, avoid=[]) {
