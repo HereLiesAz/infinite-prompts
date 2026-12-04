@@ -6,14 +6,15 @@ export const adapters={
   flux:{hosts:['dashboard.bfl.ai'],inputs:['textarea[placeholder*="prompt" i]','textarea[aria-label*="prompt" i]'],buttons:['button[aria-label="Generate image"]','button[aria-label="Generate"]'],labels:['generate','generate image']},
 };
 /** Executed in the provider tab. Only writes a single, empty, visible recognized composer. */
-export async function fillAndMaybeSubmit(adapter,prompt,submit){
-  if(location.protocol!=='https:'||!adapter.hosts.includes(location.hostname))return {state:'stop',reason:'Unexpected destination.'};
+export async function fillAndMaybeSubmit(adapter,prompt,submit,probe=false){
+  if(location.protocol!=='https:'||!adapter.hosts.includes(location.hostname)||document.readyState!=='complete')return {state:'stop',reason:'Unexpected destination.'};
   const visible=e=>!!e&&e.getClientRects().length>0&&getComputedStyle(e).visibility!=='hidden'&&!e.closest('[aria-hidden="true"]');
   const writable=e=>visible(e)&&!e.disabled&&!e.readOnly&&(e.isContentEditable||e instanceof HTMLTextAreaElement||e instanceof HTMLInputElement);
   function unique(selectors,predicate){for(const selector of selectors){const matches=[...document.querySelectorAll(selector)].filter(predicate);if(matches.length===1)return matches[0];if(matches.length>1)return null;}return null;}
   const input=unique(adapter.inputs,writable);if(!input)return {state:'waiting'};
   const value=e=>e.isContentEditable?(e.innerText||e.textContent||''):e.value;
   if(value(input).trim())return {state:'stop',reason:'Composer is not empty.'};
+  if(probe)return {state:'ready'};
   input.focus();
   if(input.isContentEditable){document.execCommand('insertText',false,prompt);}
   else{const prototype=input instanceof HTMLTextAreaElement?HTMLTextAreaElement.prototype:HTMLInputElement.prototype;Object.getOwnPropertyDescriptor(prototype,'value').set.call(input,prompt);input.dispatchEvent(new Event('input',{bubbles:true}));}

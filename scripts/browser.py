@@ -35,11 +35,11 @@ def patch_guest(source):
     control_path = target / "control.ts"
     control = control_path.read_text()
     control = replace_once(control, 'import { openWebSocket } from "./ws.ts";', 'import { openWebSocket } from "./ws.ts";\nimport { adapters } from "./infinite-composer.mjs";\nimport { providerPrompt } from "./infinite-providers.mjs";\nconst composerSource = ' + json.dumps(expression) + ';')
-    control = replace_once(control, '  navigate(url: string): Promise<void>;', '  navigate(url: string): Promise<void>;\n  sendPrompt?(provider: string, prompt: string, submit: boolean): Promise<Json>;')
+    control = replace_once(control, '  navigate(url: string): Promise<void>;', '  navigate(url: string): Promise<void>;\n  sendPrompt?(provider: string, prompt: string, submit: boolean, probe?: boolean): Promise<Json>;')
     control = replace_once(control, '      navigate: async (url) => void (await call("Page.navigate", { url })),', '''      navigate: async (url) => void (await call("Page.navigate", { url })),
-      async sendPrompt(provider, prompt, submit) {
+      async sendPrompt(provider, prompt, submit, probe = false) {
         if (!Object.hasOwn(adapters, provider)) throw new Error("Unknown provider");
-        const expression = "(" + composerSource + ")(" + [adapters[provider], providerPrompt(provider, prompt), submit].map(x => JSON.stringify(x)).join(",") + ")";
+        const expression = "(" + composerSource + ")(" + [adapters[provider], providerPrompt(provider, prompt), submit, probe].map(x => JSON.stringify(x)).join(",") + ")";
         const response = await call("Runtime.evaluate", { expression, awaitPromise: true, returnByValue: true });
         if (response.exceptionDetails) throw new Error("Guest composer evaluation failed");
         const result = (response.result as { value?: Json })?.value;
@@ -62,7 +62,7 @@ if (endpoint.username || endpoint.password || endpoint.search || endpoint.hash |
 }''')
     main = replace_once(main, 'import { connectControl, type Control } from "./control.ts";', 'import { connectControl, watchDownloads, type Control } from "./control.ts";\nimport { downloadObserver } from "./guest-downloads.mjs";\nimport { providers } from "./infinite-providers.mjs";')
     main = replace_once(main, '  // Bring the browser to what the page wants:', '''  // Only the owning PWA can request a fixed provider operation. No arbitrary CDP method or script.
-  void control.then(c => parent.postMessage({type: "infinite-ready", ok: Boolean(c?.sendPrompt)}, location.origin));
+  void Promise.all([firstWindow, control]).then(([,c]) => parent.postMessage({type: "infinite-ready", ok: Boolean(c?.sendPrompt)}, location.origin));
   // Keep this independent of prompt control. Browser-level events have no generation ID.
   void control.then(async c => {
     if (!c?.sendPrompt) return;
@@ -72,22 +72,26 @@ if (endpoint.username || endpoint.password || endpoint.search || endpoint.hash |
     } catch { parent.postMessage({type:"infinite-download-ready", ok:false}, location.origin); }
   });
   let promptBusy = false;
+  let confirmedProvider: string | null = null;
   addEventListener("message", async ({source, origin, data}) => {
-    if (source !== parent || origin !== location.origin || data?.type !== "infinite-send") return;
+    if (source !== parent || origin !== location.origin || !["infinite-check","infinite-send"].includes(data?.type)) return;
     if (typeof data.id !== "string" || data.id.length > 80) return;
-    const reply = (ok: boolean, message: string) => parent.postMessage({type: "infinite-result", id: data.id, ok, message}, location.origin);
+    const reply = (ok: boolean, message: string, state = "stop") => parent.postMessage({type: "infinite-result", id: data.id, ok, message, state}, location.origin);
     if (promptBusy) return reply(false, "Guest request already running");
-    if (!Object.hasOwn(providers, data.provider) || typeof data.prompt !== "string" ||
-        !data.prompt.trim() || data.prompt.length > 8000 || typeof data.submit !== "boolean") {
+    const probe = data.type === "infinite-check";
+    if (!Object.hasOwn(providers, data.provider) || (!probe && (typeof data.prompt !== "string" || !data.prompt.trim() || data.prompt.length > 8000))) {
       return reply(false, "Invalid guest request");
     }
+    if (!probe && confirmedProvider !== data.provider) return reply(false, "Confirm sign-in and composer first.");
+    if (probe) confirmedProvider = null;
     promptBusy = true;
     try {
-      const remote = await control;
+      const [, remote] = await Promise.all([firstWindow, control]);
       if (!remote?.sendPrompt) throw new Error("Browser control unavailable");
-      const result = await remote.sendPrompt(data.provider, data.prompt, data.submit);
-      if (result.state === "clicked") reply(true, "Submit clicked; provider acceptance not verified.");
-      else if (result.state === "filled") reply(true, "Prompt filled. " + (result.reason || "Review and submit in the guest."));
+      const result = await remote.sendPrompt(data.provider, probe ? "" : data.prompt, !probe, probe);
+      if (result.state === "ready" && probe) { confirmedProvider = data.provider; reply(true, "Visible provider composer ready.", "ready"); }
+      else if (result.state === "clicked" && !probe) reply(true, "Submit clicked; provider acceptance not verified.", "clicked");
+      else if (result.state === "filled") reply(false, "Prompt inserted but not sent. " + (result.reason || "Inspect the provider."));
       else if (result.state === "waiting") reply(false, "Composer not found. Sign in or open the provider's composer.");
       else reply(false, String(result.reason || "Guest did not submit. Inspect the browser."));
     } catch (err) { reply(false, String((err as Error)?.message ?? err)); }
@@ -142,7 +146,7 @@ def build_browser(destination):
             shutil.copy2(public / "vendor" / name, staged / "vendor" / name)
         for name in ("LICENSE-APACHE", "LICENSE-MIT"):
             shutil.copy2(source / name, staged / name)
-        (staged / "runtime.json").write_text(json.dumps({"protocol": 2, "source": UPSTREAM, "revision": REVISION, "dependencies": {k: package["dependencies"][k] for k in ("unkernel", "wland")}}, indent=2) + "\n")
+        (staged / "runtime.json").write_text(json.dumps({"protocol": 3, "source": UPSTREAM, "revision": REVISION, "dependencies": {k: package["dependencies"][k] for k in ("unkernel", "wland")}}, indent=2) + "\n")
         # Keep the old frame on failure; destination is generated, not committed.
         destination.parent.mkdir(parents=True, exist_ok=True)
         if destination.exists():

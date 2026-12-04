@@ -13,11 +13,13 @@ function download(name,value){
   const url=URL.createObjectURL(new Blob([JSON.stringify(value,null,2)+'\n'],{type:'application/json'}));
   const link=document.createElement('a');link.href=url;link.download=name;link.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
 }
+/** Mount the study inside the authenticated live-provider overlay only. */
+export function initEvaluation({session}){
 $('blind').onclick=()=>{if(result)download('blind.json',result.blind);};
 $('key').onclick=()=>{if(result)download('key.json',result.key);};
 $('start').onclick=async()=>{
   const controls=['start','count','study-seed','image-seeds','provider','version','settings','blind','key'].map($);
-  if($('start').disabled)return;
+  const active=session();if(active===null||$('start').disabled)return;
   const previous=result;
   controls.forEach(node=>node.disabled=true);
   try{
@@ -25,9 +27,10 @@ $('start').onclick=async()=>{
     const raw=$('image-seeds').value.split(',').map(x=>x.trim());
     if(raw.some(x=>!/^\d+$/.test(x)))throw Error('Use comma-separated integer seeds.');
     result=await runStudy({count:Number($('count').value),seed:Number($('study-seed').value),seeds:raw.map(Number),provider:$('provider').value,version:$('version').value,settings:JSON.parse($('settings').value)},{
-      local,ratings:effectiveRatings(loadRatings(load(RATING_KEY,null),load('otherwise.rejected',[])),loadDownloadEvidence(load(DOWNLOAD_KEY,null))),associations:associationHistory(load(ASSOCIATION_KEY,[])),
+      local:async input=>{if(session()!==active)throw Error('Provider session changed.');return local(input);},ratings:effectiveRatings(loadRatings(load(RATING_KEY,null),load('otherwise.rejected',[])),loadDownloadEvidence(load(DOWNLOAD_KEY,null))),associations:associationHistory(load(ASSOCIATION_KEY,[])),
       onProgress:(i,n)=>status('Generating blinded prompt '+i+' of '+n+'…')
     });
+    if(session()!==active){result=previous;throw Error('Provider session changed; study discarded.');}
     $('blind-items').replaceChildren();
     for(const item of result.blind.prompts){
       const row=document.createElement('details'),label=document.createElement('summary'),text=document.createElement('p');
@@ -37,4 +40,4 @@ $('start').onclick=async()=>{
   }catch(error){result=previous;status(error.message);}
   finally{controls.forEach(node=>node.disabled=false);$('blind').disabled=$('key').disabled=!result;}
 };
-if('serviceWorker' in navigator)navigator.serviceWorker.register('./sw.js').catch(error=>status(error.message));
+}

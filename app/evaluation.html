@@ -1,16 +1,1 @@
-<!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="style.css"><meta name="theme-color" content="#191919"><title>Artistic quality study · Infinite Prompts</title></head>
-<body><main><header><a href="./">Infinite Prompts</a><h2>Artistic quality study</h2><p>Different images. The same thought.</p></header>
-<section><p>Compare grammar, plain LFM3, graph-guided LFM3 and graph-guided LFM3 with frozen preferences. The blind packet contains prompts and image seeds, not their source. No images are submitted automatically.</p>
-<label for="count">Prompts per generator</label><input id="count" type="number" min="1" max="20" value="5">
-<label for="study-seed">Study randomization seed</label><input id="study-seed" type="number" min="0" max="4294967295" value="481">
-<label for="image-seeds">Shared image seeds (comma-separated)</label><input id="image-seeds" value="17,47,89,131">
-<label for="provider">Image generator</label><input id="provider" placeholder="Provider or local pipeline">
-<label for="version">Exact image model version/checkpoint</label><input id="version" placeholder="Record the actual model">
-<label for="settings">Fixed image settings (JSON; do not include credentials)</label><textarea id="settings" rows="4" placeholder='{"aspect_ratio":"1:1","style":"raw"}'></textarea>
-<p class="muted">Use the same settings for every image. A provider must support explicit seeds to make this a matched-seed study. Disable personalization and extra style presets or record their exact configuration.</p>
-<button id="start" class="primary">Generate blind study</button>
-<p id="study-status" role="status" aria-live="polite"></p>
-<div class="actions"><button id="blind" disabled>Download blind packet</button><button id="key" disabled>Download sealed assignment key</button></div>
-<p class="muted">Save both files. The private assignment key includes your frozen local preference and association history. Do not share it with reviewers. Do not open the assignment key until human and optional model ratings are recorded. Export before leaving this page. Failures remain in the key; no fallback is counted as a successful local prompt.</p></section>
-<section><h2>Collect images</h2><p>Render every blind prompt once for every listed seed using the declared settings. Save each individual output as <code>images/&lt;prompt ID&gt;/&lt;seed&gt;.png</code> (JPG or WebP also accepted). Do not select the best output from a grid.</p><p>Use the repository's <code>scripts/evaluate_art.py</code> to create a blind review page, optionally measure local CLIP embeddings, then unblind the results. The study does not alter normal favorites or ratings.</p><div id="blind-items"></div></section></main><script type="module" src="evaluation.mjs"></script></body></html>
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta http-equiv="refresh" content="0;url=./"><title>Infinite Prompts</title></head><body><p><a href="./">Open the live provider overlay to access the artistic quality study.</a></p></body></html>
