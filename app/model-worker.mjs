@@ -23,7 +23,7 @@ self.onmessage=async({data})=>{
     for(let attempt=0;attempt<3;attempt++){
       const output=await pipe(messages,{max_new_tokens:96,do_sample:true,temperature:0.95,top_k:50,repetition_penalty:1.1,tokenizer_encode_kwargs:{enable_thinking:false}});
       const candidate=output[0]?.generated_text?.at(-1)?.content;
-      const text=cleanPremise(candidate,[...data.recent,...data.rejected]);
+      const text=cleanPremise(candidate,[...data.recent,...data.rejected,...data.liked]);
       if(text){self.postMessage({type:'result',text});return;}
     }
     throw Error('The model did not return a usable original premise.');

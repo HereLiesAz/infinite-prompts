@@ -5,8 +5,9 @@ Baseline [db8e5b5](https://github.com/HereLiesAz/infinite-prompts/commit/db8e5b5
 | Capability | Evidence and status |
 | --- | --- |
 | Procedural generator | Implemented; structural tests passed at baseline |
-| Editable prompts, favorites, negative feedback and export | Production handlers present; real-browser verification pending |
+| Editable prompts, independent favorites, reversible positive/negative ratings and export | Production handlers present; real-browser verification pending |
 | Exact style suffix | Implemented and tested at baseline |
+| Preference learning | Grammar candidate scoring and explicit rated examples in all LFM modes; artistic improvement requires empirical evaluation |
 | Local model worker and adaptive context | Implemented; context/filter tests passed; live inference unverified |
 | Model integrity routines | Implemented; small-fixture tampering tests passed |
 | Actual model vendoring | Outstanding; no weight commit verified |

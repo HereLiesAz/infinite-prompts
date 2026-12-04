@@ -1,6 +1,6 @@
 # Infinite Prompts
 
-An installable prompt generator for painting references. Generate conceptually specific, visually underdetermined premises using a procedural grammar or optional on-device LFM3 inference. Edit, favorite, reject, export and dispatch prompts. An experimental embedded Chromium VM renders supported providers in the PWA; external tabs remain an explicit alternative.
+An installable prompt generator for painting references. Generate conceptually specific, visually underdetermined premises using a procedural grammar or optional on-device LFM3 inference. Edit, favorite, like (+), dislike (−), export and dispatch prompts. Votes personalize future grammar candidates and local LFM examples; favorites are independent bookmarks. An experimental embedded Chromium VM renders supported providers in the PWA; external tabs remain an explicit alternative.
 
 ## Quick start
 

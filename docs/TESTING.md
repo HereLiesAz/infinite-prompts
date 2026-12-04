@@ -15,7 +15,9 @@ The target [CI workflow](../.github/workflows/ci.yml) uses Node 22 and Python 3.
 | Test file | Coverage |
 | --- | --- |
 | [grammar.test.mjs](../tests/grammar.test.mjs) | Exact suffix, all families, structural validity and sample diversity, exclusions, unknown family, routing |
-| [model.test.mjs](../tests/model.test.mjs) | Adaptive vs plain context, candidate filtering, suffix removal |
+| [model.test.mjs](../tests/model.test.mjs) | Explicit examples in all modes, larger adaptive context, bookmark separation, candidate filtering and suffix removal |
+| [feedback.test.mjs](../tests/feedback.test.mjs) | Vote reversal/clearing, legacy migration, lexical generalization, exploration and changed grammar distribution |
+| [feedback-ui.test.mjs](../tests/feedback-ui.test.mjs) | Actual application handlers, persistence, independent bookmarks and selection after editing/restoring/reload |
 | [bridge.test.mjs](../tests/bridge.test.mjs) | Exact caller origin, invalid request rejection without navigation |
 | [browser-workspace.test.mjs](../tests/browser-workspace.test.mjs) | Relay and frame validation, source checks, explicit send and navigation lifecycle |
 | [branding.test.mjs](../tests/branding.test.mjs) | Public title, installed name, unchanged manifest ID, extension and package names; added with branding correction |
@@ -25,7 +27,7 @@ The initial [GitHub CI run](https://github.com/HereLiesAz/infinite-prompts/actio
 
 ## Manual acceptance
 
-Record device, browser, model revision, deployment commit and actual results. Verify installation, initial procedural premise, editable core, copy and export, favoriting/unfavoriting/restoring/rejecting, persistence after reload, and grammar generation offline. Verify a fresh local-model download from the same origin, all three inference modes, fallback on unsupported WebGPU, successful repeated inference, and offline inference after reload with network disabled. Observe network requests, browser storage, memory and errors. Verify the full site artifact size rather than assuming the weight-file size is the whole site.
+Record device, browser, model revision, deployment commit and actual results. Verify installation, initial procedural premise, editable core, copy and export, favoriting/unfavoriting/restoring, independent plus/minus toggles, reversing/clearing votes, persistence after reload, and grammar generation offline. Verify a fresh local-model download from the same origin, all three inference modes, fallback on unsupported WebGPU, successful repeated inference, and offline inference after reload with network disabled. Observe network requests, browser storage, memory and errors. Verify the full site artifact size rather than assuming the weight-file size is the whole site.
 
 Test provider routing in manual mode. Test bridge fill-only before any submit behavior, checking destination and exact text. Do not run paid or prohibited provider actions just to obtain a green test. Verify that nonempty drafts and unexpected destinations stop the bridge; report a click as unconfirmed until the provider confirms acceptance.
 

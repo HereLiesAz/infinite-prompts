@@ -18,6 +18,7 @@ Git chunks -> scripts/model.py -> dist/ -> proposed Pages deployment
 | [app/index.html](../app/index.html), [app/style.css](../app/style.css) | UI |
 | [app/app.mjs](../app/app.mjs) | State, modes, feedback, assembly, dispatch |
 | [app/grammar.mjs](../app/grammar.mjs) | Procedural generation and canonical suffix |
+| [app/feedback.mjs](../app/feedback.mjs) | Reversible ratings, explicit examples and learned lexical preference scoring |
 | [app/model.mjs](../app/model.mjs) | Local-model context, filter, worker client |
 | [app/model-worker.mjs](../app/model-worker.mjs) | Lazy pipeline and sampling |
 | [app/providers.mjs](../app/providers.mjs) | Provider IDs, URLs and formatting |
@@ -40,18 +41,19 @@ Origin-scoped localStorage keys managed by app/app.mjs:
 | --- | --- |
 | otherwise.kept | Saved cores; empty array; no explicit limit |
 | otherwise.recent | Most recent 500 generated cores |
-| otherwise.rejected | Most recent 500 explicit rejections |
+| otherwise.ratings | Up to 1,000 distinct rated cores, newest first; values +1 or -1 |
+| otherwise.rejected | Legacy explicit rejections; read only when no ratings list exists |
 | otherwise.mode | grammar |
 | otherwise.bridge | Empty extension ID |
 | otherwise.auto | true |
 | otherwise.target | midjourney |
 
-The historical namespace remains unchanged to avoid losing existing data after the branding correction. The PWA manifest ID and scope also remain unchanged. Favorite toggles the current core and removes newly favorited cores from negative feedback. Unfavoriting and Remove do not reject; Reject removes the favorite and records negative feedback. Use restores a saved core to the editor without submitting it. Export writes full kept prompts to infinite-prompts.txt. Recent cores are internal avoidance state, not a visible full-history UI. No synchronization or account identity is implemented.
+The historical namespace remains unchanged to avoid losing existing data after the branding correction. The PWA manifest ID and scope also remain unchanged. Favorite toggles the current core without affecting ratings. Plus and minus toggle independent positive and negative votes; clicking the same vote again clears it and clicking the opposite vote replaces it. Removing or restoring a bookmark does not alter votes. Existing legacy rejections initialize negative votes when no ratings list exists; a stored empty list is authoritative. Existing favorites remain bookmarks and are not inferred to be likes. Ratings update subsequent grammar candidate selection and local-model example context. Selected controls follow the edited core, including after generation or restoring a favorite. Votes stay local; storage failure is reported and the vote remains in memory for that session. Use restores a saved core to the editor without submitting it. Export writes full kept prompts to infinite-prompts.txt. Recent cores are internal avoidance state, not a visible full-history UI. No synchronization or account identity is implemented.
 
 ## Offline lifecycle
 
 The service worker precaches listed shell resources, claims clients on activation and uses cache-first lookup. Successful complete same-origin model/runtime responses are eligible for caching on first use. Range requests, non-GET requests and out-of-scope/cross-origin requests are not intercepted. Cache writes can fail silently; quota or eviction may prevent offline inference. Cache identifiers must be updated when the corresponding shell or model/runtime changes.
 
-The WASM/favorites update bumps the shell cache to otherwise-v4 but retains the historical namespace and unchanged model cache, avoiding unnecessary weight downloads. No explicit storage-persistence request or full offline readiness check is implemented. Offline generation concerns prompt creation only; image providers still require network access.
+The ratings update bumps the shell cache to otherwise-v5 but retains the historical namespace and unchanged model cache, avoiding unnecessary weight downloads. No explicit storage-persistence request or full offline readiness check is implemented. Offline generation concerns prompt creation only; image providers still require network access.
 
 See [embedded WASM browser](BROWSER_VM.md) for the guest build, isolation and network contract. The relay URL is stored locally as otherwise.wisp; credentials in the relay URL are rejected.
