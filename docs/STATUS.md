@@ -8,7 +8,7 @@ Baseline [db8e5b5](https://github.com/HereLiesAz/infinite-prompts/commit/db8e5b5
 | Editable prompts, independent favorites, reversible positive/negative ratings and export | Production handlers present; real-browser verification pending |
 | Exact style suffix | Implemented and tested at baseline |
 | Interactive graph | Read-only graph explorer and exact local evidence inspection implemented; browser acceptance pending |
-| Semantic embeddings | Build-only MiniLM CPU encoder and Kotlin cosine-ranking integration; build and live inference verification required |
+| Semantic embeddings | Real MiniLM encoder and compiled cosine integration passed [CI](https://github.com/HereLiesAz/infinite-prompts/actions/runs/47325453138); live LFM inference remains unverified |
 | Structural creativity | KMP graph and PWA synthesis integration; JVM tests, Wasm compilation and compiled JS tests passed in PR #4; actual LFM creativity evaluation outstanding |
 | Preference learning | Grammar candidate scoring and explicit rated examples in all LFM modes; artistic improvement requires empirical evaluation |
 | Local model worker and adaptive context | Implemented; context/filter tests passed; live inference unverified |
@@ -20,9 +20,10 @@ Baseline [db8e5b5](https://github.com/HereLiesAz/infinite-prompts/commit/db8e5b5
 | Experimental desktop bridge | Implemented; request validation tested; authenticated provider behavior unverified |
 | Target CI | [Initial run succeeded](https://github.com/HereLiesAz/infinite-prompts/actions/runs/47061989875) |
 | Central workflow | [Request #242](https://github.com/HereLiesAz/workflows/issues/242); [PR #247](https://github.com/HereLiesAz/workflows/pull/247) merged, admits [.github/workflows/pages.yml](../.github/workflows/pages.yml); vendoring completed |
-| Pages deployment and offline acceptance | [Initial deployment succeeded](https://github.com/HereLiesAz/infinite-prompts/actions/runs/47308080140); [first graph deployment failed](https://github.com/HereLiesAz/infinite-prompts/actions/runs/47321739490) due to Java 25; corrected build and offline acceptance require verification |
+| Pages deployment and offline acceptance | [Initial deployment succeeded](https://github.com/HereLiesAz/infinite-prompts/actions/runs/47308080140); [first graph deployment failed](https://github.com/HereLiesAz/infinite-prompts/actions/runs/47321739490) due to Java 25; [corrected graph-enabled deployment succeeded](https://github.com/HereLiesAz/infinite-prompts/actions/runs/47325784476); offline acceptance remains unverified |
 | Independent GLEE audit | Not performed; unavailable in the previous development environment |
-| Artistic quality | Requires repeated image-output sampling; no empirical validation claimed |
+| Artistic quality | Blind study source, local review and optional embedding measurement implemented; real image study not yet run |
+| Download-based preference | Guest completion observation and explicit attribution source implemented; real guest/provider test outstanding |
 
 ## Remaining work
 

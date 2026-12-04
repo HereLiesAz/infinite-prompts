@@ -34,3 +34,5 @@ The parent checks message origin, exact frame identity and request IDs. The gues
 ## Verification
 
 Protocol tests cover relay validation, fixed frame URLs, source checks, and explicit dispatch. GitHub CI builds the pinned frame separately from the model. A successful build does not establish that a live site works or a provider accepts guest login. Test with an actual trusted relay, signed-in guest session, enough memory for both the VM and optional LFM3, and a real browser before claiming end-to-end support. The model plus VM runtime may exceed the existing publication budget; the size guard must not be bypassed.
+
+Guest protocol 2 adds an independent Chromium download observer using the browser-level DevTools socket. It reports completed positive-byte raster-filename candidates, not provider acceptance or host filesystem saves. The user links candidates to actual generated prompts in the PWA; unsupported observation is reported and does not create labels. See [download evidence](ART_EVALUATION.md#download-based-learning).

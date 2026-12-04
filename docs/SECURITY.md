@@ -21,3 +21,5 @@ The VM runs a separate browser profile within WebAssembly. Guest site content is
 Association provenance and ratings are stored locally. The reusable graph library does not send text or embeddings to any service; callers must explicitly choose any external synthesis or embedding provider. The browser adapter uses the existing local LFM worker.
 
 The build-only MiniLM encoder processes only checked-in public concept labels. It never receives browser data. Its immutable upstream weight digest is verified; tokenizer bytes are revision-pinned and their digest is recorded. Generated vectors are shipped instead of the encoder weights or Python dependencies.
+
+The guest download observer retains only candidate ID, suggested raster filename and positive received-byte count, never download URLs, host/guest paths or contents. Explicit attribution links to an already dispatched prompt; no cross-origin browser access is added. Study exports contain private preferences and prompt history in the assignment key; share only the blind packet with reviewers. Local review/optional CLIP measurement sends no image or prompt to a server.

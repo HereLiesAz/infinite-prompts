@@ -2,6 +2,7 @@
 
 | Document | Contents |
 | --- | --- |
+| [Artistic evaluation](ART_EVALUATION.md) | Blind matched-seed comparisons, local embedding proxies and download-based learning |
 | [Design](DESIGN.md) | Original precedents, aesthetic criteria, semantic grammar and evaluation |
 | [Architecture](ARCHITECTURE.md) | Components, generation, feedback, storage and caching |
 | [Structural bisociation](CREATIVITY.md) | Shared graph algorithm, KMP reuse, prompt integration and novelty learning |

@@ -1,4 +1,5 @@
 import {providers} from './providers.mjs';
+import {validDownload} from './download-evidence.mjs';
 
 /** The relay is selected by the user. Never default to a shared public proxy. */
 export function relayURL(value){
@@ -23,7 +24,7 @@ export function trustedMessage(event,source,origin){
 }
 
 /** Own the embedded VM lifetime. Opening or switching never queues a submission. */
-export function createBrowserWorkspace({root,view,state,panel,close,status}){
+export function createBrowserWorkspace({root,view,state,panel,close,status,onDownload=()=>{},onDispatch=()=>{}}){
   let frame,provider,relay,ready=false,pending,opening=false;
   const origin=location.origin;
   function report(message){state.textContent=message;status(message);}
@@ -41,6 +42,8 @@ export function createBrowserWorkspace({root,view,state,panel,close,status}){
   window.addEventListener('message',event=>{
     if(!trustedMessage(event,frame?.contentWindow,origin))return;
     const data=event.data;
+    if(data.type==='infinite-download'){if(validDownload(data.record))onDownload(data.record);return;}
+    if(data.type==='infinite-download-ready'){if(data.ok!==true)report('Browser download observation unavailable; no download feedback will be recorded.');return;}
     if(data.type==='infinite-ready'){ready=data.ok===true;report(ready?'Browser control ready. Sign in if needed, then send a prompt.':'Browser control unavailable. Use the guest manually.');return;}
     if(data.type==='infinite-result'&&pending&&data.id===pending.id){
       const request=pending;pending=null;clearTimeout(request.timer);
@@ -57,7 +60,7 @@ export function createBrowserWorkspace({root,view,state,panel,close,status}){
       const marker=await fetch(new URL('./browser-runtime/runtime.json',location.href),{cache:'no-store'});
       if(!marker.ok)throw Error('WASM browser runtime is not built.');
       const meta=await marker.json().catch(()=>null);
-      if(meta?.protocol!==1)throw Error('WASM browser runtime is missing or incompatible.');
+      if(meta?.protocol!==2)throw Error('WASM browser runtime is missing or incompatible.');
       reset();provider=id;relay=endpoint;
       frame=document.createElement('iframe');frame.title='Embedded Chromium browser';frame.allow='cross-origin-isolated';frame.src=target.href;
       view.append(frame);root.hidden=false;document.body.classList.add('browser-active');
@@ -83,7 +86,9 @@ export function createBrowserWorkspace({root,view,state,panel,close,status}){
         pending={id:requestId,resolve,reject,timer};
       });
       frame.contentWindow.postMessage({type:'infinite-send',id:requestId,provider:id,prompt,submit},origin);
-      report(await response);
+      const message=await response;
+      onDispatch({id:requestId,provider:id,prompt});
+      report(message);
     }
   };
 }

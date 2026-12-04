@@ -3,6 +3,7 @@ import {ASSOCIATION_KEY,associationHistory,nextAssociation,rememberAssociation} 
 import {createGraphExplorer} from './graph-explorer.mjs';
 import {RATING_KEY,loadRatings,rate,examples} from './feedback.mjs';
 import {createBrowserWorkspace} from './browser-workspace.mjs';
+import {DOWNLOAD_KEY,loadDownloadEvidence,recordDispatch,recordDownload,effectiveRatings,createDownloadEvidence} from './download-evidence.mjs';
 import {generate,SUFFIX,families} from './grammar.mjs';
 import {providers,providerPrompt} from './providers.mjs';
 const $=id=>document.getElementById(id);
@@ -13,8 +14,13 @@ let kept=load('otherwise.kept',[]),recent=load('otherwise.recent',[]);
 let ratings=loadRatings(load(RATING_KEY,null),load('otherwise.rejected',[]));
 let associations=associationHistory(load(ASSOCIATION_KEY,[]));
 const graph=createGraphExplorer({details:$('graph-explorer'),anchor:$('graph-anchor'),remote:$('graph-remote'),current:$('graph-current'),view:$('graph-view'),metrics:$('graph-metrics'),history:$('graph-history'),notice:$('graph-notice'),readState:()=>({core:$('premise').value,associations,ratings})});
+let downloadEvidence=loadDownloadEvidence(load(DOWNLOAD_KEY,null));
+function writeDownloads(value){downloadEvidence=value;store(DOWNLOAD_KEY,value);}
+const downloads=createDownloadEvidence({details:$('download-evidence'),list:$('download-list'),notice:$('download-notice'),read:()=>downloadEvidence,write:writeDownloads});
+downloads.render();
+function learningRatings(){return effectiveRatings(ratings,downloadEvidence);}
 const local=localGenerator(status);
-const workspace=createBrowserWorkspace({root:$('browser-workspace'),view:$('browser-view'),state:$('browser-state'),panel:$('browser-panel'),close:$('browser-close'),status});
+const workspace=createBrowserWorkspace({root:$('browser-workspace'),view:$('browser-view'),state:$('browser-state'),panel:$('browser-panel'),close:$('browser-close'),status,onDispatch:row=>{writeDownloads(recordDispatch(downloadEvidence,row));downloads.render();},onDownload:row=>{writeDownloads(recordDownload(downloadEvidence,row));downloads.render();}});
 $('browser-relay').value=load('otherwise.wisp','');
 $('browser-relay').onchange=()=>store('otherwise.wisp',$('browser-relay').value.trim());
 let generating=false;
@@ -28,7 +34,7 @@ for(const family of families){const o=document.createElement('option');o.value=f
 $('bridge').value=load('otherwise.bridge','');$('auto').checked=load('otherwise.auto',true);
 $('bridge').addEventListener('change',()=>store('otherwise.bridge',$('bridge').value.trim()));$('auto').addEventListener('change',()=>store('otherwise.auto',$('auto').checked));
 /** Keep a single generation in flight; fall back visibly without silently submitting a fallback. */
-function procedural(){const {rejected}=examples(ratings);const options={family:$('family').value,ratings};try{return generate({...options,avoid:[...recent,...rejected]}).core;}catch{return generate({...options,avoid:[...recent.slice(0,20),...rejected]}).core;}}
+function procedural(){const learned=learningRatings();const {rejected}=examples(learned);const options={family:$('family').value,ratings:learned};try{return generate({...options,avoid:[...recent,...rejected]}).core;}catch{return generate({...options,avoid:[...recent.slice(0,20),...rejected]}).core;}}
 function display(core){$('premise').value=core;recent=[core,...recent].slice(0,500);store('otherwise.recent',recent);updateFavorite();}
 async function fresh(){
   if(generating)return false;
@@ -37,7 +43,7 @@ async function fresh(){
   generating=true;
   const controls=['mode','family','premise','generate','new-send','save','like','dislike'].map($);
   const old=controls.map(c=>c.disabled);controls.forEach(c=>c.disabled=true);
-  try{if(!navigator.serviceWorker?.controller)throw Error('Reload after PWA installation to enable local asset caching.');const seed=mode==='lfm'?'':procedural();status('Finding a remote conceptual association…');const gap=await nextAssociation(associations,ratings);const core=await local({mode,seed,gap,...examples(ratings),recent});display(core);associations=rememberAssociation(associations,core,gap);store(ASSOCIATION_KEY,associations);graph.sync();status('Generated on device from a structural gap.');return true;}
+  try{if(!navigator.serviceWorker?.controller)throw Error('Reload after PWA installation to enable local asset caching.');const seed=mode==='lfm'?'':procedural();status('Finding a remote conceptual association…');const learned=learningRatings();const gap=await nextAssociation(associations,learned);const core=await local({mode,seed,gap,...examples(learned),recent});display(core);associations=rememberAssociation(associations,core,gap);store(ASSOCIATION_KEY,associations);graph.sync();status('Generated on device from a structural gap.');return true;}
   catch(e){try{display(procedural());status(`Local model unavailable: ${e.message} Grammar fallback shown; not automatically sent.`);}catch(fallback){status(`Local model unavailable: ${e.message}. Grammar fallback unavailable: ${fallback.message}`);}return false;}
   finally{generating=false;controls.forEach((c,i)=>c.disabled=old[i]);}
 }
