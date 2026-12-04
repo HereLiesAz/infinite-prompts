@@ -40,7 +40,7 @@ export function createBrowserWorkspace({root,view,state,panel,close,confirm,over
     panel.textContent='Hide prompts';panel.setAttribute('aria-expanded','true');
     sync();
   }
-  function lock(){authorized=false;document.body.classList.remove('panel-hidden');panel.textContent='Hide prompts';panel.setAttribute('aria-expanded','true');sync();}
+  function lock(){epoch++;authorized=false;document.body.classList.remove('panel-hidden');panel.textContent='Hide prompts';panel.setAttribute('aria-expanded','true');sync();}
   panel.onclick=()=>{
     if(!authorized)return;
     const hidden=document.body.classList.toggle('panel-hidden');
@@ -53,8 +53,8 @@ export function createBrowserWorkspace({root,view,state,panel,close,confirm,over
     if(data.type==='infinite-download'){if(validDownload(data.record))onDownload(data.record);return;}
     if(data.type==='infinite-download-ready'){if(data.ok!==true)report('Download observation unavailable.');return;}
     if(data.type==='infinite-ready'){
-      ready=data.ok===true;lock();
-      report(ready?'Sign in on the visible website, then confirm below.':'Browser control unavailable. Prompt overlay locked.');
+      ready=data.ok===true;opening=false;lock();
+      report(ready?'Sign in on the visible website, then select I have signed in.':'Browser control unavailable. Prompt overlay locked.');
       return;
     }
     if(data.type==='infinite-result'&&pending&&data.id===pending.id){
@@ -100,7 +100,7 @@ export function createBrowserWorkspace({root,view,state,panel,close,confirm,over
       const result=await request('infinite-check',{});
       if(session!==epoch)return;
       if(result.state!=='ready')throw Error('Provider composer is unavailable.');
-      authorized=true;sync();report('Signed-in composer confirmed. Generate and send from the overlay.');
+      authorized=true;epoch++;sync();report('Login acknowledged; visible composer verified. Generate and send from the overlay.');
     }catch(error){if(session===epoch){lock();report(error.message);}}
   };
   root.hidden=false;sync();
@@ -115,10 +115,11 @@ export function createBrowserWorkspace({root,view,state,panel,close,confirm,over
       const destination=provider;
       try{
         const result=await request('infinite-send',{prompt});
+        if(session!==epoch)throw Error('Browser session changed; submission outcome unknown.');
         if(result.state!=='clicked')throw Error('Prompt was not sent. Inspect the live provider.');
         onDispatch({id:result.id,provider:destination,prompt});
         report(result.message);
-      }catch(error){if(session===epoch)lock();throw error;}
+      }catch(error){if(session===epoch){lock();report(error.message);}throw error;}
     }
   };
 }

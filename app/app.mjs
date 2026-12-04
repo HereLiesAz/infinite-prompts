@@ -23,7 +23,6 @@ function learningRatings(){return effectiveRatings(ratings,downloadEvidence);}
 const local=localGenerator(status);
 const workspace=createBrowserWorkspace({root:$('browser-workspace'),view:$('browser-view'),state:$('browser-state'),panel:$('browser-panel'),close:$('browser-close'),confirm:$('browser-confirm'),overlay:$('prompt-overlay'),status,onDispatch:row=>{writeDownloads(recordDispatch(downloadEvidence,row));downloads.render();},onDownload:row=>{writeDownloads(recordDownload(downloadEvidence,row));downloads.render();}});
 $('browser-relay').value=load('otherwise.wisp','');
-$('browser-relay').onchange=()=>store('otherwise.wisp',$('browser-relay').value.trim());
 let generating=false;
 $('mode').value=load('otherwise.mode','grammar');
 if(!$('mode').value)$('mode').value='grammar';
@@ -42,14 +41,14 @@ async function fresh(session){
   generating=true;
   const controls=['mode','family','premise','new-send','send-current','save','like','dislike'].map($);
   const old=controls.map(c=>c.disabled);controls.forEach(c=>c.disabled=true);
-  try{if(!navigator.serviceWorker?.controller)throw Error('Reload after PWA installation to enable local asset caching.');const seed=mode==='lfm'?'':procedural();status('Finding a remote conceptual association…');const learned=learningRatings();const gap=await nextAssociation(associations,learned);const core=await local({mode,seed,gap,...examples(learned),recent});if(workspace.session()!==session)return false;display(core);associations=rememberAssociation(associations,core,gap);store(ASSOCIATION_KEY,associations);graph.sync();status('Generated on device from a structural gap.');return true;}
+  try{if(!navigator.serviceWorker?.controller)throw Error('Reload after PWA installation to enable local asset caching.');const seed=mode==='lfm'?'':procedural();status('Finding a remote conceptual association…');const learned=learningRatings();const gap=await nextAssociation(associations,learned);if(workspace.session()!==session)return false;const core=await local({mode,seed,gap,...examples(learned),recent});if(workspace.session()!==session)return false;display(core);associations=rememberAssociation(associations,core,gap);store(ASSOCIATION_KEY,associations);graph.sync();status('Generated on device from a structural gap.');return true;}
   catch(e){if(workspace.session()!==session)return false;try{display(procedural());status(`Local model unavailable: ${e.message} Grammar fallback shown; not automatically sent.`);}catch(fallback){status(`Local model unavailable: ${e.message}. Grammar fallback unavailable: ${fallback.message}`);}return false;}
   finally{generating=false;controls.forEach((c,i)=>c.disabled=old[i]);}
 }
 function current(){const core=$('premise').value.trim();if(!core)throw new Error('Generate or enter a premise first.');return `${core} ${SUFFIX}`;}
 /** Synchronize bookmarks and independent votes with the exact current edited premise. */
 function updateFavorite(){const core=$('premise').value.trim(),button=$('save');const selected=kept.includes(core);button.setAttribute('aria-pressed',String(selected));button.textContent=selected?'★ Favorited':'☆ Favorite';const vote=ratings.find(row=>row.core===core)?.vote;$('like').setAttribute('aria-pressed',String(vote===1));$('dislike').setAttribute('aria-pressed',String(vote===-1));graph.sync();}
-function render(){updateFavorite();const list=$('history');list.replaceChildren();if(!kept.length){list.textContent='No favorites yet.';return;}for(const core of kept){const row=document.createElement('div');row.className='history-item';const p=document.createElement('p');p.textContent=core;const use=document.createElement('button');use.textContent='Use';use.onclick=()=>{$('premise').value=core;updateFavorite();window.scrollTo({top:0,behavior:'smooth'});};const del=document.createElement('button');del.textContent='Remove';del.onclick=()=>{kept=kept.filter(x=>x!==core);store('otherwise.kept',kept);render();};row.append(p,use,del);list.append(row);}}
+function render(){updateFavorite();const list=$('history');list.replaceChildren();if(!kept.length){list.textContent='No favorites yet.';return;}for(const core of kept){const row=document.createElement('div');row.className='history-item';const p=document.createElement('p');p.textContent=core;const use=document.createElement('button');use.textContent='Use';use.onclick=()=>{$('premise').value=core;updateFavorite();$('prompt-overlay').scrollTo?.({top:0,behavior:'smooth'});};const del=document.createElement('button');del.textContent='Remove';del.onclick=()=>{kept=kept.filter(x=>x!==core);store('otherwise.kept',kept);render();};row.append(p,use,del);list.append(row);}}
 $('premise').addEventListener('input',updateFavorite);
 $('save').onclick=()=>{const core=$('premise').value.trim();if(!core)return;const selected=kept.includes(core);if(selected){kept=kept.filter(x=>x!==core);}else{kept.unshift(core);}store('otherwise.kept',kept);render();status(selected?'Removed from favorites.':'Added to favorites.');};
 /** Persist a reversible vote without changing bookmarks or advancing the prompt. */
@@ -82,7 +81,7 @@ $('target').onchange=()=>{ $('browser-close').onclick();store('otherwise.target'
 $('browser-relay').onchange=()=>{$('browser-close').onclick();store('otherwise.wisp',$('browser-relay').value.trim());};
 $('new-send').onclick=()=>send(true);
 $('send-current').onclick=()=>send(false);
-initEvaluation({session:()=>workspace.session()});
+initEvaluation({session:()=>workspace.session(),local});
 render();
 if('serviceWorker' in navigator){
   navigator.serviceWorker.register('./sw.js').then(()=>{
