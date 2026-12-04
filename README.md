@@ -19,6 +19,7 @@ The full local model build requires vendored weights and the browser inference r
 - [Documentation index](docs/README.md)
 - [Artistic design and grammar](docs/DESIGN.md)
 - [Architecture](docs/ARCHITECTURE.md)
+- [Structural bisociation and reusable KMP library](docs/CREATIVITY.md)
 - [Local model](docs/LOCAL_MODEL.md)
 - [Embedded WASM browser](docs/BROWSER_VM.md)
 - [Provider integration](docs/PROVIDERS.md)

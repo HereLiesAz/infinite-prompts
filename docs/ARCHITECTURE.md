@@ -4,7 +4,7 @@ Static PWA plus optional desktop Chromium extension. No application backend, acc
 
 ```text
 User -> app/app.mjs -> grammar.mjs -> editable premise
-                   -> model.mjs -> model-worker.mjs -> local WebGPU runtime
+                   -> creativity.mjs -> compiled Kotlin graph -> model.mjs -> model-worker.mjs -> local WebGPU runtime
                    -> localStorage (feedback, recent cores, preferences)
                    -> browser-workspace.mjs -> WASM guest -> Wisp relay
                    -> optional clipboard and provider tab
@@ -19,6 +19,8 @@ Git chunks -> scripts/model.py -> dist/ -> proposed Pages deployment
 | [app/app.mjs](../app/app.mjs) | State, modes, feedback, assembly, dispatch |
 | [app/grammar.mjs](../app/grammar.mjs) | Procedural generation and canonical suffix |
 | [app/feedback.mjs](../app/feedback.mjs) | Reversible ratings, explicit examples and learned lexical preference scoring |
+| [app/creativity.mjs](../app/creativity.mjs) | Curated concepts, association provenance and rating-aware sampling |
+| [creativity/](../creativity/) | Reusable Kotlin Multiplatform graph and synthesis contracts |
 | [app/model.mjs](../app/model.mjs) | Local-model context, filter, worker client |
 | [app/model-worker.mjs](../app/model-worker.mjs) | Lazy pipeline and sampling |
 | [app/providers.mjs](../app/providers.mjs) | Provider IDs, URLs and formatting |
@@ -29,7 +31,7 @@ Git chunks -> scripts/model.py -> dist/ -> proposed Pages deployment
 | [scripts/model.py](../scripts/model.py) | Model vendoring, integrity and static build |
 | [serve.py](../serve.py) | Loopback static server |
 
-A procedural premise is displayed on page load regardless of saved mode. Grammar mode uses the procedural generator; local modes require a controlling service worker. Hybrid and adaptive modes pass a procedural seed. LFM3 mode does not. The worker client permits a single pending local request. Relevant editing and generation controls are disabled during generation. Failure displays a labeled grammar fallback; it is not automatically sent.
+A procedural premise is displayed on page load regardless of saved mode. Grammar mode uses the procedural generator; local modes require a controlling service worker. All local modes pass a ranked structural association; hybrid and adaptive additionally pass a procedural seed. LFM3 mode does not pass a grammar seed. The worker client permits a single pending local request. Relevant editing and generation controls are disabled during generation. Failure displays a labeled grammar fallback; it is not automatically sent.
 
 The editable core is authoritative. Copy, dispatch and export append the canonical suffix. Do not manually paste the suffix into the core field: manually edited cores are not deduplicated against it. The provider registry may prepend an instruction without changing the suffix. The extension's registry is currently a separate copy of the app registry, not a generated build artifact.
 
@@ -41,6 +43,7 @@ Origin-scoped localStorage keys managed by app/app.mjs:
 | --- | --- |
 | otherwise.kept | Saved cores; empty array; no explicit limit |
 | otherwise.recent | Most recent 500 generated cores |
+| otherwise.associations | Up to 1,000 successful generated-core/structural-pair records |
 | otherwise.ratings | Up to 1,000 distinct rated cores, newest first; values +1 or -1 |
 | otherwise.rejected | Legacy explicit rejections; read only when no ratings list exists |
 | otherwise.mode | grammar |
@@ -54,6 +57,8 @@ The historical namespace remains unchanged to avoid losing existing data after t
 
 The service worker precaches listed shell resources, claims clients on activation and uses cache-first lookup. Successful complete same-origin model/runtime responses are eligible for caching on first use. Range requests, non-GET requests and out-of-scope/cross-origin requests are not intercepted. Cache writes can fail silently; quota or eviction may prevent offline inference. Cache identifiers must be updated when the corresponding shell or model/runtime changes.
 
-The ratings update bumps the shell cache to otherwise-v5 but retains the historical namespace and unchanged model cache, avoiding unnecessary weight downloads. No explicit storage-persistence request or full offline readiness check is implemented. Offline generation concerns prompt creation only; image providers still require network access.
+The graph update bumps the shell cache to otherwise-v6 but retains the historical namespace and unchanged model cache, avoiding unnecessary weight downloads. No explicit storage-persistence request or full offline readiness check is implemented. Offline generation concerns prompt creation only; image providers still require network access.
 
 See [embedded WASM browser](BROWSER_VM.md) for the guest build, isolation and network contract. The relay URL is stored locally as otherwise.wisp; credentials in the relay URL are rejected.
+
+The compiled graph ES module is lazy-loaded and cached in the versioned shell cache, not the long-lived model asset cache. If missing or invalid, local generation fails visibly into the existing grammar fallback; nothing is automatically sent.

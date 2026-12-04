@@ -1,4 +1,5 @@
 import {localGenerator} from './model.mjs';
+import {ASSOCIATION_KEY,associationHistory,nextAssociation,rememberAssociation} from './creativity.mjs';
 import {RATING_KEY,loadRatings,rate,examples} from './feedback.mjs';
 import {createBrowserWorkspace} from './browser-workspace.mjs';
 import {generate,SUFFIX,families} from './grammar.mjs';
@@ -9,6 +10,7 @@ const store=(key,value)=>{try{localStorage.setItem(key,JSON.stringify(value));}c
 const status=message=>$('status').textContent=message;
 let kept=load('otherwise.kept',[]),recent=load('otherwise.recent',[]);
 let ratings=loadRatings(load(RATING_KEY,null),load('otherwise.rejected',[]));
+let associations=associationHistory(load(ASSOCIATION_KEY,[]));
 const local=localGenerator(status);
 const workspace=createBrowserWorkspace({root:$('browser-workspace'),view:$('browser-view'),state:$('browser-state'),panel:$('browser-panel'),close:$('browser-close'),status});
 $('browser-relay').value=load('otherwise.wisp','');
@@ -33,7 +35,7 @@ async function fresh(){
   generating=true;
   const controls=['mode','family','premise','generate','new-send','save','like','dislike'].map($);
   const old=controls.map(c=>c.disabled);controls.forEach(c=>c.disabled=true);
-  try{if(!navigator.serviceWorker?.controller)throw Error('Reload after PWA installation to enable local asset caching.');const seed=mode==='lfm'?'':procedural();display(await local({mode,seed,...examples(ratings),recent}));status('Generated on device.');return true;}
+  try{if(!navigator.serviceWorker?.controller)throw Error('Reload after PWA installation to enable local asset caching.');const seed=mode==='lfm'?'':procedural();status('Finding a remote conceptual association…');const gap=await nextAssociation(associations,ratings);const core=await local({mode,seed,gap,...examples(ratings),recent});display(core);associations=rememberAssociation(associations,core,gap);store(ASSOCIATION_KEY,associations);status('Generated on device from a structural gap.');return true;}
   catch(e){try{display(procedural());status(`Local model unavailable: ${e.message} Grammar fallback shown; not automatically sent.`);}catch(fallback){status(`Local model unavailable: ${e.message}. Grammar fallback unavailable: ${fallback.message}`);}return false;}
   finally{generating=false;controls.forEach((c,i)=>c.disabled=old[i]);}
 }

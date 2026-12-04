@@ -35,3 +35,5 @@ The proposed chain explicitly builds after the vendor commit because a push usin
 ## Embedded browser build
 
 The full static build invokes scripts/browser.py to build the pinned guest frame before enforcing the publication budget. For a model-free development build, use npm run build:browser. See [embedded WASM browser](BROWSER_VM.md) for network and redistribution prerequisites. The relay is separate infrastructure and is not provided by GitHub Pages. Pages Actions is enabled per the user; central admission and actual deployment remain outstanding.
+
+The full build also invokes scripts/creativity.py to compile the shared graph engine. It requires Java 17 (or another Gradle-compatible JDK), network access for pinned Gradle/Kotlin dependencies, and includes the emitted module in the same publication size check. See [structural bisociation](CREATIVITY.md).

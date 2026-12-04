@@ -1,0 +1,34 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {CONCEPT_ROWS,associationHistory,rememberAssociation,selectAssociation,nextAssociation} from '../app/creativity.mjs';
+
+const gap=(anchor,remote,observed=0)=>({anchor,remote,bridges:['threshold'],novelty:1.6,observed});
+test('pair usage outranks preference; history credits only one record per core',()=>{
+  const used=gap('the necessity of giving up','phase transitions',1);
+  const newGap=gap('the necessity of giving up','immune tolerance');
+  const history=rememberAssociation([],'A rated premise.',used);
+  assert.equal(selectAssociation([used,newGap],history,[{core:'A rated premise.',vote:1}],()=>0.9),newGap);
+  assert.equal(rememberAssociation(history,'A rated premise.',newGap).length,1);
+  assert.deepEqual(associationHistory(history),history);
+  assert.deepEqual(associationHistory([{...history[0],remote:'unknown'}]),[]);
+});
+test('actual output votes influence related concepts without removing exploration',()=>{
+  const a=gap('the necessity of giving up','phase transitions');
+  const b=gap('the obligation to be grateful','immune tolerance');
+  const history=rememberAssociation([],'A completely different sentence.',a);
+  const draws=vote=>{
+    let n=13;const rng=()=>{n=(Math.imul(n,1664525)+1013904223)>>>0;return n/4294967296;};
+    return Array.from({length:4000},()=>selectAssociation([a,b],history,vote?[{core:history[0].core,vote}]:[],rng)).filter(x=>x===a).length;
+  };
+  assert.ok(draws(1)>draws(0));assert.ok(draws(-1)<draws(0));
+  assert.equal(selectAssociation([a,b],history,[{core:history[0].core,vote:1}],()=>0.1),a);
+  assert.equal(selectAssociation([a,b],history,[{core:history[0].core,vote:1}],(()=>{const seq=[0.1,0.9];return()=>seq.shift();})()),b);
+});
+test('adapter passes observed pairs into Kotlin and forwards the shared synthesis instruction',async()=>{
+  const previous=rememberAssociation([],'Previous.',gap('the necessity of giving up','phase transitions'));
+  const result=await nextAssociation(previous,[],()=>0.1,async()=>({
+    rankAssociations(rows,observations){assert.equal(rows,CONCEPT_ROWS);assert.deepEqual(observations,['the necessity of giving up\tphase transitions']);return ['the necessity of giving up\timmune tolerance\t1.6\t0\tthreshold'];},
+    imageSynthesisInstruction(){return 'Shared instruction.';}
+  }));
+  assert.equal(result.remote,'immune tolerance');assert.equal(result.instruction,'Shared instruction.');
+});

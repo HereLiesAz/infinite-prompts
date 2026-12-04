@@ -115,6 +115,8 @@ def build():
             if (package / name).is_file():
                 shutil.copy2(package / name, target / name)
         assemble(stage / 'models' / ('lfm3-' + REV[:7]))
+        from creativity import build_creativity
+        build_creativity(stage / 'creativity-runtime')
         from browser import build_browser
         build_browser(stage / 'browser-runtime')
         (stage / '.nojekyll').touch()

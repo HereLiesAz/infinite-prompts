@@ -17,3 +17,5 @@ The repository is public at the documentation baseline. Public Git history can r
 ## Embedded guest boundary
 
 The VM runs a separate browser profile within WebAssembly. Guest site content is not host DOM. The parent and runtime accept only exact-origin messages from their expected window; the guest uses a fixed composer function and provider allowlist, not arbitrary host-supplied evaluation. A user-supplied Wisp relay carries guest network traffic; use only trusted infrastructure, restrict network access, and do not expose a general proxy. Guest sessions are ephemeral, but the Nix cache and local app data can persist. The upstream VM uses guest-specific browser flags, including disabling the guest Chromium sandbox because guest namespaces are unavailable; do not confuse the outer WASM isolation with a verified browser security audit. See [browser VM](BROWSER_VM.md).
+
+Association provenance and ratings are stored locally. The reusable graph library does not send text or embeddings to any service; callers must explicitly choose any external synthesis or embedding provider. The browser adapter uses the existing local LFM worker.

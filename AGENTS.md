@@ -9,6 +9,7 @@ Read [design](docs/DESIGN.md), [architecture](docs/ARCHITECTURE.md), [model](doc
 - Generate premises rather than prescribing a visual manifestation; aesthetic quality requires empirical evaluation. Grammar rules live in app/grammar.mjs; model instructions and mechanical filtering live in app/model.mjs.
 - Append the exact user-specified style suffix from app/grammar.mjs. Production assembly is in app/app.mjs.
 - Grammar mode requires no model or hosted inference. Local inference is configured for same-origin assets only in app/model-worker.mjs.
+- Structural novelty and preference remain separate: choose least-used eligible typed-bridge pairs first; absent embeddings are unknown. Graph ranking lives in creativity/commonMain and the PWA adapter in app/creativity.mjs.
 - Explicit votes are reversible and independent of favorites; preference learning must retain unbiased exploration and the fixed style suffix. Implementation lives in app/feedback.mjs, app/grammar.mjs and app/model.mjs.
 - Preserve existing browser data and installed app identity when changing branding. Historical persistence identifiers are not product names.
 - Preserve the pinned upstream revision, file set, external weight digest, ordered chunk verification and ordinary Git storage in scripts/model.py. Never bypass the build's site-size guard.
