@@ -11,3 +11,7 @@ node_modules/
 __pycache__/
 
 app/browser-runtime/
+
+app/creativity-runtime/
+.gradle/
+.kotlin/

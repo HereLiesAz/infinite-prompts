@@ -16,6 +16,8 @@ The target [CI workflow](../.github/workflows/ci.yml) uses Node 22 and Python 3.
 | --- | --- |
 | [grammar.test.mjs](../tests/grammar.test.mjs) | Exact suffix, all families, structural validity and sample diversity, exclusions, unknown family, routing |
 | [model.test.mjs](../tests/model.test.mjs) | Explicit examples in all modes, larger adaptive context, bookmark separation, candidate filtering and suffix removal |
+| [creativity.test.mjs](../tests/creativity.test.mjs) | Pair provenance, novelty-tier priority, vote influence and adapter contract |
+| [creativity/tests/browser.test.mjs](../creativity/tests/browser.test.mjs) | Real Kotlin/JS export and production selection |
 | [feedback.test.mjs](../tests/feedback.test.mjs) | Vote reversal/clearing, legacy migration, lexical generalization, exploration and changed grammar distribution |
 | [feedback-ui.test.mjs](../tests/feedback-ui.test.mjs) | Actual application handlers, persistence, independent bookmarks and selection after editing/restoring/reload |
 | [bridge.test.mjs](../tests/bridge.test.mjs) | Exact caller origin, invalid request rejection without navigation |
@@ -38,3 +40,5 @@ Evaluate artistic variety separately using independent image samples and the sam
 Inspect the current code before documenting behavior or adding functions. Search existing implementations and callers before introducing new ones. Keep documentation and invariants synchronized. Use independent expected values in tests. Before marking a task complete, verify a production caller outside tests. Keep one feature per thread and durable state in the repository. Run a cold independent GLEE audit before substantial pushes; verify findings against code. When unavailable, disclose the missing audit rather than recording a false pass. Report changed paths from the actual Git worktree or commit diff.
 
 The wasm-build CI job builds the real pinned frame without model weights. Manual acceptance must additionally verify VM boot, network relay, provider navigation, guest login, overlay visibility, composer filling and an explicitly requested submit; automated tests do not establish these outcomes.
+
+The creativity-build CI job verifies common JVM tests, Wasm compilation and the real compiled JS adapter independently of LFM weights. Graph tests check explicit bridge constraints, observed reuse, real vector distance, corpus ingestion, export and synthesis contracts; aesthetic merit is outside these checks.

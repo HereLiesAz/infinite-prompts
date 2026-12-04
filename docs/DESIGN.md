@@ -40,6 +40,10 @@ The generator selects a family, production and lexical alternatives through an i
 
 The expansion function is recursive; the current production graph is bounded and contains no self-referential cycle. The engine has no general semantic compatibility checker, grammar checker or image-based ranking. Explicit ratings personalize candidate selection using the local lexical preference scorer described below. Lexical roles are handcrafted constraints, not evidence of semantic understanding. Exact deduplication does not guarantee semantic novelty or infinite unique outputs.
 
+## Structural bisociation
+
+All local model modes use the shared Kotlin graph engine to select remote, structurally linked concepts before synthesis. The procedural grammar remains an independent fallback and generation mode. See [structural bisociation](CREATIVITY.md) for scoring, provenance and evaluation.
+
 ## Preference learning
 
 Plus and minus record independent, reversible votes on the exact trimmed premise. The star is a bookmark, not a vote. [feedback.mjs](../app/feedback.mjs) maintains one vote per rated core. It rebuilds signed word and adjacent content-word-pair associations from the current ratings, excludes common function words and smooths each association by adding two to the observation count. Unseen features score zero; each candidate's score averages its feature associations. This reduces the influence of sparse evidence and length.

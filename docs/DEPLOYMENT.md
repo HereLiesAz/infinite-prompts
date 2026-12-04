@@ -32,8 +32,10 @@ On a push to main or a manual run it vendors the pinned checkpoint when `vendor/
 5. It builds from the resulting asset commit: install, test, reconstruct and verify the assets, check the complete static publication size, upload only the generated site.
 6. Confirm the Pages deployment and test the actual URL, WebGPU inference and offline operation.
 
-The build follows the vendor commit in the same run because a push made with the Actions token starts no other workflow. The model is not committed and the site is not known to be live. See [status](STATUS.md).
+The build follows the vendor commit in the same run because a push made with the Actions token starts no other workflow. The model is committed at 375798a; live Pages operation remains unverified. See [status](STATUS.md).
 
 ## Embedded browser build
 
-The full static build invokes scripts/browser.py to build the pinned guest frame before enforcing the publication budget. For a model-free development build, use npm run build:browser. See [embedded WASM browser](BROWSER_VM.md) for network and redistribution prerequisites. The relay is separate infrastructure and is not provided by GitHub Pages. Pages Actions is enabled per the user; central admission (workflows PR #247) and actual deployment remain outstanding.
+The full static build invokes scripts/browser.py to build the pinned guest frame before enforcing the publication budget. For a model-free development build, use npm run build:browser. See [embedded WASM browser](BROWSER_VM.md) for network and redistribution prerequisites. The relay is separate infrastructure and is not provided by GitHub Pages. Pages Actions is enabled per the user; central admission (workflows PR #247) is merged; actual deployment remains unverified.
+
+The full build also invokes scripts/creativity.py to compile the shared graph engine. It requires Java 17 (or another Gradle-compatible JDK), network access for pinned Gradle/Kotlin dependencies, and includes the emitted module in the same publication size check. See [structural bisociation](CREATIVITY.md).
