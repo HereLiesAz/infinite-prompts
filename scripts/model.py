@@ -115,6 +115,8 @@ def build():
             if (package / name).is_file():
                 shutil.copy2(package / name, target / name)
         assemble(stage / 'models' / ('lfm3-' + REV[:7]))
+        from browser import build_browser
+        build_browser(stage / 'browser-runtime')
         (stage / '.nojekyll').touch()
         size = sum(p.stat().st_size for p in stage.rglob('*') if p.is_file())
         if size > LIMIT:
