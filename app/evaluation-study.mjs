@@ -62,6 +62,6 @@ export async function runStudy(input,{local,ratings=[],associations=[],onProgres
   }
   return {
     blind:{schema:1,study:runId,provider:plan.provider,version:plan.version,settings:plan.settings,seeds:plan.seeds,suffix:SUFFIX,prompts:items},
-    key:{schema:1,study:runId,plannedPerArm:plan.count,studySeed:plan.seed,feedbackCount:feedback.length,initialAssociationCount:initial.length,assignments,failures}
+    key:{schema:1,study:runId,plannedPerArm:plan.count,studySeed:plan.seed,feedbackCount:feedback.length,initialAssociationCount:initial.length,feedbackSnapshot:feedback,initialAssociationSnapshot:initial,assignments,failures}
   };
 }

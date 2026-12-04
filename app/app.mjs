@@ -34,7 +34,7 @@ for(const family of families){const o=document.createElement('option');o.value=f
 $('bridge').value=load('otherwise.bridge','');$('auto').checked=load('otherwise.auto',true);
 $('bridge').addEventListener('change',()=>store('otherwise.bridge',$('bridge').value.trim()));$('auto').addEventListener('change',()=>store('otherwise.auto',$('auto').checked));
 /** Keep a single generation in flight; fall back visibly without silently submitting a fallback. */
-function procedural(){const {rejected}=examples(ratings);const options={family:$('family').value,ratings:learningRatings()};try{return generate({...options,avoid:[...recent,...rejected]}).core;}catch{return generate({...options,avoid:[...recent.slice(0,20),...rejected]}).core;}}
+function procedural(){const learned=learningRatings();const {rejected}=examples(learned);const options={family:$('family').value,ratings:learned};try{return generate({...options,avoid:[...recent,...rejected]}).core;}catch{return generate({...options,avoid:[...recent.slice(0,20),...rejected]}).core;}}
 function display(core){$('premise').value=core;recent=[core,...recent].slice(0,500);store('otherwise.recent',recent);updateFavorite();}
 async function fresh(){
   if(generating)return false;

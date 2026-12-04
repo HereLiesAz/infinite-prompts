@@ -18,6 +18,8 @@ Git chunks -> scripts/model.py -> dist/ -> proposed Pages deployment
 | [app/index.html](../app/index.html), [app/style.css](../app/style.css) | UI |
 | [app/app.mjs](../app/app.mjs) | State, modes, feedback, assembly, dispatch |
 | [app/grammar.mjs](../app/grammar.mjs) | Procedural generation and canonical suffix |
+| [app/download-evidence.mjs](../app/download-evidence.mjs) | Completed guest download ledger, explicit provenance and effective preference labels |
+| [app/evaluation-study.mjs](../app/evaluation-study.mjs) | Isolated randomized four-arm study and blind exports |
 | [app/feedback.mjs](../app/feedback.mjs) | Reversible ratings, explicit examples and learned lexical preference scoring |
 | [app/graph-explorer.mjs](../app/graph-explorer.mjs) | Lazy interactive graph, exact provenance and current rating evidence |
 | [app/creativity.mjs](../app/creativity.mjs) | Curated concepts, association provenance and rating-aware sampling |
@@ -45,6 +47,7 @@ Origin-scoped localStorage keys managed by app/app.mjs:
 | otherwise.kept | Saved cores; empty array; no explicit limit |
 | otherwise.recent | Most recent 500 generated cores |
 | otherwise.associations | Up to 1,000 successful generated-core/structural-pair records |
+| otherwise.downloadEvidence | Bounded local dispatches and completed guest download candidates; explicit attribution |
 | otherwise.ratings | Up to 1,000 distinct rated cores, newest first; values +1 or -1 |
 | otherwise.rejected | Legacy explicit rejections; read only when no ratings list exists |
 | otherwise.mode | grammar |
@@ -58,8 +61,10 @@ The historical namespace remains unchanged to avoid losing existing data after t
 
 The service worker precaches listed shell resources, claims clients on activation and uses cache-first lookup. Successful complete same-origin model/runtime responses are eligible for caching on first use. Range requests, non-GET requests and out-of-scope/cross-origin requests are not intercepted. Cache writes can fail silently; quota or eviction may prevent offline inference. Cache identifiers must be updated when the corresponding shell or model/runtime changes.
 
-The graph explorer update bumps the shell cache to otherwise-v8 but retains the historical namespace and unchanged model cache, avoiding unnecessary weight downloads. No explicit storage-persistence request or full offline readiness check is implemented. Offline generation concerns prompt creation only; image providers still require network access.
+The evaluation and download evidence update bumps the shell cache to otherwise-v9 but retains the historical namespace and unchanged model cache, avoiding unnecessary weight downloads. No explicit storage-persistence request or full offline readiness check is implemented. Offline generation concerns prompt creation only; image providers still require network access.
 
 See [embedded WASM browser](BROWSER_VM.md) for the guest build, isolation and network contract. The relay URL is stored locally as otherwise.wisp; credentials in the relay URL are rejected.
 
 The compiled graph ES module and generated curated-concept embedding table are lazy-loaded and cached in the versioned shell cache, not the long-lived model asset cache. If missing or invalid, local generation fails visibly into the existing grammar fallback; nothing is automatically sent.
+
+The [artistic study](ART_EVALUATION.md) is isolated from normal generation and exports blind packets and private assignment keys. The guest protocol is version 2; download events do not expose file contents or URLs. Download attribution is user-confirmed and produces at most one positive label per core, subordinate to explicit dislikes.

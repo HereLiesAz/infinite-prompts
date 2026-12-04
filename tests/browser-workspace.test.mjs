@@ -25,7 +25,7 @@ test('message identity requires exact origin and frame',()=>{
 });
 test('opening and switching never submit; a subsequent click sends the exact prompt',async()=>{
   const saved=new Map(['location','document','window','crossOriginIsolated','fetch'].map(k=>[k,Object.getOwnPropertyDescriptor(globalThis,k)]));
-  const sent=[], notices=[], classes=new Set();let listener, frame;
+  const sent=[], notices=[], completed=[], dispatches=[], classes=new Set();let listener, frame;
   const source={postMessage:(data,origin)=>sent.push({data,origin})};
   const attrs={};
   const root={hidden:true},view={append:f=>{frame=f;}},state={},panel={setAttribute:(k,v)=>attrs[k]=v},close={};
@@ -38,7 +38,7 @@ test('opening and switching never submit; a subsequent click sends the exact pro
   };
   try{
     for(const [k,v] of Object.entries(globals))Object.defineProperty(globalThis,k,{value:v,configurable:true,writable:true});
-    const workspace=createBrowserWorkspace({root,view,state,panel,close,status:m=>notices.push(m)});
+    const workspace=createBrowserWorkspace({root,view,state,panel,close,status:m=>notices.push(m),onDownload:row=>completed.push(row),onDispatch:row=>dispatches.push(row)});
     const relay='wss://relay.example/';
     await workspace.send('midjourney','Unrealized possibility.',relay,true);
     assert.equal(root.hidden,false);assert.equal(sent.length,0);assert.match(frame.src,/browser-runtime\/vm\.html/);
@@ -52,6 +52,13 @@ test('opening and switching never submit; a subsequent click sends the exact pro
     assert.equal(sent[0].data.submit,false);
     listener({source,origin:location.origin,data:{type:'infinite-result',id:sent[0].data.id,ok:true,message:'Prompt filled.'}});
     await pending;
+    assert.deepEqual(dispatches,[{id:sent[0].data.id,provider:'midjourney',prompt:'Unrealized possibility.'}]);
+    const record={id:'image-1',filename:'render.png',bytes:100};
+    listener({source:{},origin:location.origin,data:{type:'infinite-download',record}});
+    listener({source,origin:location.origin,data:{type:'infinite-download',record:{...record,bytes:0}}});
+    assert.deepEqual(completed,[]);
+    listener({source,origin:location.origin,data:{type:'infinite-download',record}});
+    assert.deepEqual(completed,[record]);
     await workspace.send('chatgpt','Another premise.',relay,true);
     assert.deepEqual(sent[1].data,{type:'navigate',url:'https://chatgpt.com/'});
     close.onclick();assert.equal(root.hidden,true);

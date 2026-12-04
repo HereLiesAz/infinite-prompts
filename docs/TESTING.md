@@ -48,3 +48,5 @@ The creativity build also verifies real encoder inference against related/unrela
 Graph explorer tests exercise the production projection, exact-core matching, and controller interaction; manual acceptance should inspect long labels, keyboard navigation, selection, and the mobile scrollable overlay. Its scores come from the compiled ranking, not a second graph algorithm.
 
 Build-script tests cover supported JDK selection, bounded retry of transient Gradle dependency HTTP errors, and immediate propagation of compiler failures.
+
+Study tests check balanced arms, identical local-model mode, frozen feedback, failure accounting, blind packet separation and review hash binding. Download tests cover CDP completion/cancellation, exact frame identity, deduplication, manual attribution and explicit-vote precedence. Actual guest-browser observation and real image study remain manual acceptance tasks. See [artistic evaluation](ART_EVALUATION.md).
