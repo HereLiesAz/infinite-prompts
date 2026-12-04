@@ -9,7 +9,11 @@
 | Gemini | https://gemini.google.com/app | Generate an image: followed by full prompt |
 | FLUX | https://dashboard.bfl.ai/ | Full prompt |
 
-## Manual mode
+## Embedded mode (default)
+
+See [embedded WASM browser](BROWSER_VM.md). Provider buttons open or operate the guest Chromium browser inside Infinite Prompts. Opening or changing providers does not submit. Subsequent explicit actions fill or optionally submit using the shared composer adapters. This mode requires a trusted relay and a built browser runtime.
+
+## Manual mode (external-tabs checkbox)
 
 Click a provider to open its website in a separate tab and copy the formatted prompt. Paste and submit there. The app does not verify popup success, account sign-in, credit availability or provider acceptance. Clipboard failures are reported. Generate & send creates a new procedural premise and opens/sends it on the same click. Local model modes use Generate (then send), requiring a subsequent provider click because inference is asynchronous.
 
@@ -19,7 +23,7 @@ Install extension/ using Load unpacked on the desktop Chromium extensions page (
 
 The extension accepts ping and validated dispatch requests with fixed provider IDs and a nonempty prompt of at most 8,000 characters. It opens a fresh provider tab, polls for a recognized visible composer for up to approximately 18 seconds, and refuses to overwrite an existing draft. After filling it checks the trimmed text. It attempts one recognized submit-button click if requested; it never automatically retries a dispatched click. Selectors are provider-specific and may become obsolete. An observed click does not establish provider acceptance, completed image generation or absence of billing.
 
-This is not an iframe, login proxy or API integration. Ordinary PWAs cannot control arbitrary third-party frames. Standard Android Chrome cannot load the desktop extension; use manual dispatch there. The extension never handles provider login credentials. Signed-in accounts, subscriptions and provider charges remain outside the app. Midjourney prohibits automated interactions; private use does not remove account risk. Live authenticated dispatch has not been tested.
+The extension route is not an iframe, login proxy or API integration. The separate embedded mode instead renders a guest Chromium VM. Ordinary PWAs cannot control arbitrary third-party frames. Standard Android Chrome cannot load the desktop extension; use manual dispatch there. The extension never handles provider login credentials. Signed-in accounts, subscriptions and provider charges remain outside the app. Midjourney prohibits automated interactions; private use does not remove account risk. Live authenticated dispatch has not been tested.
 
 ## References
 

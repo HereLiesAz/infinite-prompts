@@ -1,12 +1,13 @@
 # Architecture
 
-Static PWA plus optional desktop Chromium extension. No application backend, account database, hosted inference API or embedded provider frame.
+Static PWA plus optional desktop Chromium extension. No application backend, account database or hosted inference API. The embedded workspace uses a same-origin WASM guest frame and an explicitly configured network relay; it does not iframe the provider website directly.
 
 ```text
 User -> app/app.mjs -> grammar.mjs -> editable premise
                    -> model.mjs -> model-worker.mjs -> local WebGPU runtime
                    -> localStorage (feedback, recent cores, preferences)
-                   -> clipboard and provider tab
+                   -> browser-workspace.mjs -> WASM guest -> Wisp relay
+                   -> optional clipboard and provider tab
                    -> optional Chromium bridge
 Service worker -> shell and model/runtime caches
 Git chunks -> scripts/model.py -> dist/ -> proposed Pages deployment
@@ -20,6 +21,8 @@ Git chunks -> scripts/model.py -> dist/ -> proposed Pages deployment
 | [app/model.mjs](../app/model.mjs) | Local-model context, filter, worker client |
 | [app/model-worker.mjs](../app/model-worker.mjs) | Lazy pipeline and sampling |
 | [app/providers.mjs](../app/providers.mjs) | Provider IDs, URLs and formatting |
+| [app/browser-workspace.mjs](../app/browser-workspace.mjs) | Embedded browser lifecycle and validated parent protocol |
+| [scripts/browser.py](../scripts/browser.py) | Pinned guest frame build and narrow control patch |
 | [app/sw.js](../app/sw.js) | Offline shell and asset caching |
 | [extension/background.mjs](../extension/background.mjs) | Desktop bridge and adapters |
 | [scripts/model.py](../scripts/model.py) | Model vendoring, integrity and static build |
@@ -43,10 +46,12 @@ Origin-scoped localStorage keys managed by app/app.mjs:
 | otherwise.auto | true |
 | otherwise.target | midjourney |
 
-The historical namespace remains unchanged to avoid losing existing data after the branding correction. The PWA manifest ID and scope also remain unchanged. Keep removes a newly saved core from negative feedback; Reject removes it from favorites; Remove deletes a favorite without rejecting it. Use restores a saved core to the editor without submitting it. Export writes full kept prompts to infinite-prompts.txt. Recent cores are internal avoidance state, not a visible full-history UI. No synchronization or account identity is implemented.
+The historical namespace remains unchanged to avoid losing existing data after the branding correction. The PWA manifest ID and scope also remain unchanged. Favorite toggles the current core and removes newly favorited cores from negative feedback. Unfavoriting and Remove do not reject; Reject removes the favorite and records negative feedback. Use restores a saved core to the editor without submitting it. Export writes full kept prompts to infinite-prompts.txt. Recent cores are internal avoidance state, not a visible full-history UI. No synchronization or account identity is implemented.
 
 ## Offline lifecycle
 
 The service worker precaches listed shell resources, claims clients on activation and uses cache-first lookup. Successful complete same-origin model/runtime responses are eligible for caching on first use. Range requests, non-GET requests and out-of-scope/cross-origin requests are not intercepted. Cache writes can fail silently; quota or eviction may prevent offline inference. Cache identifiers must be updated when the corresponding shell or model/runtime changes.
 
-The branding correction bumps the shell cache to otherwise-v3 but retains the historical namespace and unchanged model cache, avoiding unnecessary weight downloads. No explicit storage-persistence request or full offline readiness check is implemented. Offline generation concerns prompt creation only; image providers still require network access.
+The WASM/favorites update bumps the shell cache to otherwise-v4 but retains the historical namespace and unchanged model cache, avoiding unnecessary weight downloads. No explicit storage-persistence request or full offline readiness check is implemented. Offline generation concerns prompt creation only; image providers still require network access.
+
+See [embedded WASM browser](BROWSER_VM.md) for the guest build, isolation and network contract. The relay URL is stored locally as otherwise.wisp; credentials in the relay URL are rejected.

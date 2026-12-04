@@ -17,6 +17,7 @@ The target [CI workflow](../.github/workflows/ci.yml) uses Node 22 and Python 3.
 | [grammar.test.mjs](../tests/grammar.test.mjs) | Exact suffix, all families, structural validity and sample diversity, exclusions, unknown family, routing |
 | [model.test.mjs](../tests/model.test.mjs) | Adaptive vs plain context, candidate filtering, suffix removal |
 | [bridge.test.mjs](../tests/bridge.test.mjs) | Exact caller origin, invalid request rejection without navigation |
+| [browser-workspace.test.mjs](../tests/browser-workspace.test.mjs) | Relay and frame validation, source checks, explicit send and navigation lifecycle |
 | [branding.test.mjs](../tests/branding.test.mjs) | Public title, installed name, unchanged manifest ID, extension and package names; added with branding correction |
 | [test_model.py](../tests/test_model.py) | Chunk reconstruction, tampering, preservation of previous output, wrong weight manifest |
 
@@ -24,7 +25,7 @@ The initial [GitHub CI run](https://github.com/HereLiesAz/infinite-prompts/actio
 
 ## Manual acceptance
 
-Record device, browser, model revision, deployment commit and actual results. Verify installation, initial procedural premise, editable core, copy and export, keeping/removing/rejecting, persistence after reload, and grammar generation offline. Verify a fresh local-model download from the same origin, all three inference modes, fallback on unsupported WebGPU, successful repeated inference, and offline inference after reload with network disabled. Observe network requests, browser storage, memory and errors. Verify the full site artifact size rather than assuming the weight-file size is the whole site.
+Record device, browser, model revision, deployment commit and actual results. Verify installation, initial procedural premise, editable core, copy and export, favoriting/unfavoriting/restoring/rejecting, persistence after reload, and grammar generation offline. Verify a fresh local-model download from the same origin, all three inference modes, fallback on unsupported WebGPU, successful repeated inference, and offline inference after reload with network disabled. Observe network requests, browser storage, memory and errors. Verify the full site artifact size rather than assuming the weight-file size is the whole site.
 
 Test provider routing in manual mode. Test bridge fill-only before any submit behavior, checking destination and exact text. Do not run paid or prohibited provider actions just to obtain a green test. Verify that nonempty drafts and unexpected destinations stop the bridge; report a click as unconfirmed until the provider confirms acceptance.
 
@@ -33,3 +34,5 @@ Evaluate artistic variety separately using independent image samples and the sam
 ## Maintenance
 
 Inspect the current code before documenting behavior or adding functions. Search existing implementations and callers before introducing new ones. Keep documentation and invariants synchronized. Use independent expected values in tests. Before marking a task complete, verify a production caller outside tests. Keep one feature per thread and durable state in the repository. Run a cold independent GLEE audit before substantial pushes; verify findings against code. When unavailable, disclose the missing audit rather than recording a false pass. Report changed paths from the actual Git worktree or commit diff.
+
+The wasm-build CI job builds the real pinned frame without model weights. Manual acceptance must additionally verify VM boot, network relay, provider navigation, guest login, overlay visibility, composer filling and an explicitly requested submit; automated tests do not establish these outcomes.

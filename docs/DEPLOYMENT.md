@@ -31,3 +31,7 @@ Use the browser's install option on a supported device. Reload after service wor
 6. Confirm Pages deployment and test the actual URL, WebGPU inference and offline operation.
 
 The proposed chain explicitly builds after the vendor commit because a push using the ordinary Actions token does not trigger another push workflow. Until the central workflow is admitted, these steps are not an executable deployment recipe. The model is not committed and the site is not known to be live. See [status](STATUS.md).
+
+## Embedded browser build
+
+The full static build invokes scripts/browser.py to build the pinned guest frame before enforcing the publication budget. For a model-free development build, use npm run build:browser. See [embedded WASM browser](BROWSER_VM.md) for network and redistribution prerequisites. The relay is separate infrastructure and is not provided by GitHub Pages. Pages Actions is enabled per the user; central admission and actual deployment remain outstanding.

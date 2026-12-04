@@ -5,6 +5,7 @@
 | [Design](DESIGN.md) | Original precedents, aesthetic criteria, semantic grammar and evaluation |
 | [Architecture](ARCHITECTURE.md) | Components, generation, feedback, storage and caching |
 | [Local model](LOCAL_MODEL.md) | Pinned checkpoint, inference, vendoring, integrity and size limits |
+| [Embedded WASM browser](BROWSER_VM.md) | Runtime build, relay, overlay, controls and limitations |
 | [Providers](PROVIDERS.md) | Manual dispatch and optional Chromium bridge |
 | [Deployment](DEPLOYMENT.md) | Development, central workflow admission and GitHub Pages |
 | [Security](SECURITY.md) | Privacy, trust boundaries, provider and supply-chain risks |

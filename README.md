@@ -1,6 +1,6 @@
 # Infinite Prompts
 
-An installable prompt generator for painting references. Generate conceptually specific, visually underdetermined premises using a procedural grammar or optional on-device LFM3 inference. Edit, keep, reject, export and dispatch prompts to external image generators.
+An installable prompt generator for painting references. Generate conceptually specific, visually underdetermined premises using a procedural grammar or optional on-device LFM3 inference. Edit, favorite, reject, export and dispatch prompts. An experimental embedded Chromium VM renders supported providers in the PWA; external tabs remain an explicit alternative.
 
 ## Quick start
 
@@ -20,6 +20,7 @@ The full local model build requires vendored weights and the browser inference r
 - [Artistic design and grammar](docs/DESIGN.md)
 - [Architecture](docs/ARCHITECTURE.md)
 - [Local model](docs/LOCAL_MODEL.md)
+- [Embedded WASM browser](docs/BROWSER_VM.md)
 - [Provider integration](docs/PROVIDERS.md)
 - [Build and deployment](docs/DEPLOYMENT.md)
 - [Privacy and security](docs/SECURITY.md)
@@ -28,7 +29,7 @@ The full local model build requires vendored weights and the browser inference r
 
 ## Current status
 
-The procedural application and local-model integration source are committed. The [initial GitHub CI run](https://github.com/HereLiesAz/infinite-prompts/actions/runs/47061989875) passed. Actual LFM3 inference, complete deployment size, browser installation and authenticated provider submission remain unverified. Model weights are not yet committed.
+The procedural application and local-model integration source are committed. The [initial GitHub CI run](https://github.com/HereLiesAz/infinite-prompts/actions/runs/47061989875) passed. Actual LFM3 inference, WASM browser execution, complete deployment size, browser installation and authenticated provider submission remain unverified. Model weights are not yet committed.
 
 Deployment automation must follow the [central workflow policy](.github/WORKFLOW_POLICY.md). [Central request #242](https://github.com/HereLiesAz/workflows/issues/242) is outstanding. A proposed reusable workflow is present in [draft commit 8bb670c](https://github.com/HereLiesAz/workflows/commit/8bb670cfa247b22c302241efe73d14395d3bb91d), not central main. No live Pages deployment is confirmed.
 
