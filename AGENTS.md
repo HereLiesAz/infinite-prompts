@@ -6,6 +6,7 @@ Read [design](docs/DESIGN.md), [architecture](docs/ARCHITECTURE.md), [model](doc
 
 ## Invariants
 
+- The app is ONLY a prompt overlay on a visible live image-provider browser. The user signs in there and explicitly acknowledges login; the guest must pass a read-only composer probe before exposing generation. Every normal send inserts and submits inside that same guest. No standalone generator, external tab, or extension dispatch route. Closing or changing providers locks the overlay and invalidates in-flight generation. Production: app/index.html, app/browser-workspace.mjs, app/app.mjs, scripts/browser.py.
 - Generate premises rather than prescribing a visual manifestation; aesthetic quality requires empirical evaluation. Grammar rules live in app/grammar.mjs; model instructions and mechanical filtering live in app/model.mjs.
 - Append the exact user-specified style suffix from app/grammar.mjs. Production assembly is in app/app.mjs.
 - Grammar mode requires no model or hosted inference. Local inference is configured for same-origin assets only in app/model-worker.mjs.
@@ -15,7 +16,7 @@ Read [design](docs/DESIGN.md), [architecture](docs/ARCHITECTURE.md), [model](doc
 - Preserve existing browser data and installed app identity when changing branding. Historical persistence identifiers are not product names.
 - Preserve the pinned upstream revision, file set, external weight digest, ordered chunk verification and ordinary Git storage in scripts/model.py. Never bypass the build's site-size guard.
 - Never send a generated fallback automatically. Provider dispatch requires user action; the bridge does not automatically retry a dispatched click. Report actual provider acceptance only when verified.
-- Do not expand the extension trust boundary without an explicit decision and security review.
+- The legacy desktop extension is retired. Do not restore its dispatch or expand the guest trust boundary without an explicit decision and security review.
 - Follow .github/WORKFLOW_POLICY.md and the central repository's current policy. New workflow implementations belong in HereLiesAz/workflows first. Do not bypass reviewed target-local admission.
 
 ## Work discipline
