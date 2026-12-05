@@ -8,6 +8,7 @@
 | [Structural bisociation](CREATIVITY.md) | Shared graph algorithm, KMP reuse, prompt integration and novelty learning |
 | [Local model](LOCAL_MODEL.md) | Pinned checkpoint, inference, vendoring, integrity and size limits |
 | [Embedded WASM browser](BROWSER_VM.md) | Runtime build, relay, overlay, controls and limitations |
+| [Kotlin Multiplatform rewrite](KMP.md) | Direction, rules, shared module layout and migration status |
 | [Android app](ANDROID.md) | Native shell, bottom-sheet overlay, WebView guest, model install and build |
 | [Providers](PROVIDERS.md) | Manual dispatch and optional Chromium bridge |
 | [Deployment](DEPLOYMENT.md) | Development, central workflow admission and GitHub Pages |

@@ -1,0 +1,36 @@
+package com.hereliesaz.infiniteprompts
+
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
+import kotlin.test.assertFalse
+import kotlin.test.assertTrue
+
+class ProvidersCommonTest {
+    @Test fun navigationIsHttpsOnlyWithoutCredentials() {
+        assertTrue(Providers.navigable("https://accounts.google.com/signin"))
+        for (bad in listOf("http://chatgpt.com/", "file:///etc/passwd", "intent://x#Intent;end", "javascript:alert(1)", "content://x", "https://user@evil.example/", null))
+            assertFalse(Providers.navigable(bad), bad.toString())
+    }
+
+    @Test fun providerHostMatchingIsExact() {
+        val chatgpt = Providers.get("chatgpt")!!
+        assertTrue(Providers.onProviderHost(chatgpt, "https://chatgpt.com/c/1?x=1"))
+        assertTrue(Providers.onProviderHost(chatgpt, "https://CHATGPT.com:443/"))
+        for (bad in listOf("https://chatgpt.com.evil.example/", "https://evilchatgpt.com/", "http://chatgpt.com/", "https://evil.example/?https://chatgpt.com/", null))
+            assertFalse(Providers.onProviderHost(chatgpt, bad), bad.toString())
+    }
+
+    @Test fun directProvidersReceiveTheExactPromptAndOthersTheInstruction() {
+        assertEquals("Example.", Providers.prompt("midjourney", "Example."))
+        assertEquals("Example.", Providers.prompt("flux", "Example."))
+        assertEquals("Generate an image: Example.", Providers.prompt("chatgpt", "Example."))
+        assertEquals("Generate an image: Example.", Providers.prompt("gemini", "Example."))
+        assertFailsWith<IllegalArgumentException> { Providers.prompt("bing", "x") }
+    }
+
+    @Test fun originsCoverEveryHostOverHttpsOnly() {
+        assertTrue(Providers.allOrigins.all { it.startsWith("https://") })
+        assertEquals(Providers.all.values.sumOf { it.hosts.size }, Providers.allOrigins.size)
+    }
+}
