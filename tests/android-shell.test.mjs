@@ -14,7 +14,7 @@ test('shared provider table matches app/providers.mjs',()=>{
 });
 
 test('the shell serves the composer and model pins that scripts/model.py enforces',()=>{
-  const py=read('scripts/model.py'),manifest=read(kotlin+'ModelManifest.kt');
+  const py=read('scripts/model.py'),manifest=read(shared+'ModelManifest.kt');
   for(const key of ['REV','WEIGHT_SIZE','WEIGHT_SHA']){
     const value=py.match(new RegExp(`^${key} = ['"]?([0-9a-f_]+)`,'m'))[1].replaceAll('_','');
     assert.ok(manifest.replaceAll('_','').includes(value),key);

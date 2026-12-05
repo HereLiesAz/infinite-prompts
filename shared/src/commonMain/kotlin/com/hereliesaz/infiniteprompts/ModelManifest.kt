@@ -1,6 +1,11 @@
 package com.hereliesaz.infiniteprompts
 
-import org.json.JSONObject
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.jsonArray
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
+import kotlinx.serialization.json.long
 
 /**
  * The pinned LFM3 checkpoint: the same revision, file set and upstream weight digest that
@@ -32,24 +37,25 @@ object ModelManifest {
     const val MANIFEST_URL =
         "https://raw.githubusercontent.com/HereLiesAz/infinite-prompts/$SOURCE_COMMIT/vendor/lfm3/manifest.json"
 
-    /** Parse and require the exact approved revision, file set, weight checksum and well-formed ordered chunks. */
+    private fun JsonObject.field(key: String) = requireNotNull(this[key]) { "Missing $key" }
+
+    /** Parse and require the exact approved revision, file set, weight checksum and well-formed ordered chunks. Every malformed input throws [IllegalArgumentException]. */
     fun parse(text: String): List<Entry> {
-        val root = JSONObject(text)
-        require(root.getString("repo") == REPO && root.getString("revision") == REVISION) { "Unexpected model revision" }
-        val files = root.getJSONObject("files")
-        val names = files.keys().asSequence().toSet()
-        require(names == FILES) { "Unexpected model file set" }
+        val root = Json.parseToJsonElement(text).jsonObject
+        require(root.field("repo").jsonPrimitive.content == REPO && root.field("revision").jsonPrimitive.content == REVISION) { "Unexpected model revision" }
+        val files = root.field("files").jsonObject
+        require(files.keys == FILES) { "Unexpected model file set" }
         val entries = FILES.sorted().map { name ->
-            val f = files.getJSONObject(name)
-            val list = f.getJSONArray("chunks")
-            val chunks = (0 until list.length()).map { i ->
-                val c = list.getJSONObject(i)
-                val chunk = Chunk(c.getString("name"), c.getLong("size"), c.getString("sha256"))
-                require(chunk.name == "%04d.part".format(i) && CHUNK_NAME.matches(chunk.name)) { "Unexpected chunk order in $name" }
+            val f = files.field(name).jsonObject
+            val list = f.field("chunks").jsonArray
+            val chunks = list.mapIndexed { i, element ->
+                val c = element.jsonObject
+                val chunk = Chunk(c.field("name").jsonPrimitive.content, c.field("size").jsonPrimitive.long, c.field("sha256").jsonPrimitive.content)
+                require(chunk.name == "${i.toString().padStart(4, '0')}.part" && CHUNK_NAME.matches(chunk.name)) { "Unexpected chunk order in $name" }
                 require(HEX.matches(chunk.sha256) && chunk.size > 0) { "Invalid chunk in $name" }
                 chunk
             }
-            val entry = Entry(name, f.getLong("size"), f.getString("sha256"), chunks)
+            val entry = Entry(name, f.field("size").jsonPrimitive.long, f.field("sha256").jsonPrimitive.content, chunks)
             require(chunks.isNotEmpty() && chunks.sumOf { it.size } == entry.size && HEX.matches(entry.sha256)) { "Inconsistent sizes for $name" }
             entry
         }

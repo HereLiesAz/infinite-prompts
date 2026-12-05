@@ -22,8 +22,8 @@ app/           web client (JavaScript), retired module by module
 | Step | State |
 | --- | --- |
 | Android shell on main | done (#10) |
-| `shared/` module with provider table, prompt rule, navigation and host rules; Android consumes it | this change |
-| Model pins and manifest verification in `shared/` | pending |
+| `shared/` module with provider table, prompt rule, navigation and host rules; Android consumes it | PR 12 |
+| Model pins and manifest parsing in `shared/` (`ModelManifest`, kotlinx-serialization-json) | this change; per-chunk hashing and install stay in Android `ModelStore` until a common SHA-256 is chosen |
 | Grammar, feedback, download evidence, evaluation study | pending |
 | One workspace state machine behind a transport interface | pending |
 | Compose Multiplatform UI on web (Wasm) and Android | pending |
