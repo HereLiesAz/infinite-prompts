@@ -15,6 +15,8 @@ Android shell (JDK 17 or 21, Android SDK 36): `cd android && ./gradlew :app:test
 
 Shared module (JDK 17 or 21): `gradle -p shared jvmTest compileKotlinWasmJs` (CI runs it with the Android wrapper: `android/gradlew -p shared --no-daemon jvmTest compileKotlinWasmJs`). `ProvidersCommonTest` covers navigation rules, exact host matching and the prompt rule; `ProvidersDriftTest` fails if `app/providers.mjs`, `extension/providers.mjs` or the composer adapter hosts differ from the shared table. The former Android `ProvidersTest` and `ModelManifestTest` moved here; `ModelManifestTest` parses the committed `vendor/lfm3/manifest.json` and rejects wrong revision, file set, weights, chunk names and malformed input with `IllegalArgumentException`.
 
+`FeedbackTest` and `GrammarTest` port `feedback.test.mjs` and `grammar.test.mjs`; `GrammarParityTest` replays the seeded runs and scores committed in [tests/fixtures/grammar-golden.json](../tests/fixtures/grammar-golden.json) and requires identical premises, families and bit-identical scores. [grammar-golden.test.mjs](../tests/grammar-golden.test.mjs) fails if the fixture no longer matches the JavaScript; regenerate deliberately with `UPDATE_GOLDEN=1 node --test tests/grammar-golden.test.mjs` and review the diff.
+
 The target [CI workflow](../.github/workflows/ci.yml) uses Node 22 and Python 3.12 and runs these commands with no model download. The original source baseline contains eight Node tests and two Python tests, counted from the four test files.
 
 | Test file | Coverage |
