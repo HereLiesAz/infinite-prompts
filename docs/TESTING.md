@@ -6,9 +6,12 @@
 npm test
 node --check app/app.mjs
 node --check app/model-worker.mjs
+node --check app/android-workspace.mjs
 node --check app/sw.js
 node --check extension/background.mjs
 ```
+
+Android shell (JDK 17 or 21, Android SDK 36): `cd android && ./gradlew :app:testDebugUnitTest :app:assembleDebug`. The JVM tests cover provider host matching, the composer script, the model manifest, verified install and resume, and path safety; tests/android-shell.test.mjs fails if the native provider URLs or the model revision, weight size and digest drift from the web ones (provider hosts are checked only by the JVM tests, which `npm test` and CI do not run). On-device behavior is covered only by the checklist in [ANDROID.md](ANDROID.md).
 
 The target [CI workflow](../.github/workflows/ci.yml) uses Node 22 and Python 3.12 and runs these commands with no model download. The original source baseline contains eight Node tests and two Python tests, counted from the four test files.
 
@@ -22,6 +25,8 @@ The target [CI workflow](../.github/workflows/ci.yml) uses Node 22 and Python 3.
 | [feedback-ui.test.mjs](../tests/feedback-ui.test.mjs) | Actual application handlers, persistence, independent bookmarks and selection after editing/restoring/reload |
 | [bridge.test.mjs](../tests/bridge.test.mjs) | Retired extension rejects dispatch and has no website permissions |
 | [browser-workspace.test.mjs](../tests/browser-workspace.test.mjs) | Relay and frame validation, source checks, mandatory overlay visibility, login acknowledgment, composer probe, single submit request, stale session rejection and no alternative entry point |
+| [android-workspace.test.mjs](../tests/android-workspace.test.mjs) | Android overlay contract through a fake native bridge: locked until ready plus probe, stale provider events, single send, rejection locking, close and leave invalidation, download filtering, formatted-length limit |
+| [android-workspace-regression.test.mjs](../tests/android-workspace-regression.test.mjs) | Android overlay edge cases: 75 s request and probe timeouts, malformed and replayed native events, stale session numbers after relock, reopen/close races, panel toggle and re-expand on lock, download-unavailable, bridge detection, blob-to-share-sheet interception |
 | [branding.test.mjs](../tests/branding.test.mjs) | Public title, installed name, unchanged manifest ID, extension and package names; added with branding correction |
 | [test_model.py](../tests/test_model.py) | Chunk reconstruction, tampering, preservation of previous output, wrong weight manifest |
 

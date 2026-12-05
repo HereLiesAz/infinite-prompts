@@ -21,7 +21,7 @@ $('start').onclick=async()=>{
   const previous=result;
   controls.forEach(node=>node.disabled=true);
   try{
-    if(!navigator.serviceWorker?.controller)throw Error('Reload once after the app service worker activates.');
+    if(!globalThis.InfiniteAndroid&&!navigator.serviceWorker?.controller)throw Error('Reload once after the app service worker activates.');
     const raw=$('image-seeds').value.split(',').map(x=>x.trim());
     if(raw.some(x=>!/^\d+$/.test(x)))throw Error('Use comma-separated integer seeds.');
     result=await runStudy({count:Number($('count').value),seed:Number($('study-seed').value),seeds:raw.map(Number),provider:$('provider').value,version:$('version').value,settings:JSON.parse($('settings').value)},{

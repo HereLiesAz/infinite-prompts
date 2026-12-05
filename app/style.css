@@ -13,3 +13,9 @@
 
 /* Browser-first layout: the overlay is always within the visible browser stage. */
 #browser-workspace{height:100dvh} .browser-toolbar{flex:0 0 auto;background:#202020;border-bottom:1px solid var(--line)}.browser-toolbar label{margin:0}.browser-toolbar input,.browser-toolbar select{width:auto;max-width:240px;min-width:100px;margin:0;padding:6px}.browser-stage{position:relative;flex:1;min-height:0;overflow:hidden}.browser-stage #browser-view{position:absolute;inset:0}.browser-stage #prompt-overlay{position:absolute;z-index:2;right:10px;top:10px;bottom:10px;width:min(420px,42%);max-width:none;margin:0;padding:16px;overflow:auto;background:#191919f5;border:1px solid var(--line);border-radius:8px;box-shadow:0 8px 24px #0008}.browser-stage #prompt-overlay h1{font-size:2rem;letter-spacing:-.04em}.browser-stage #prompt-overlay header{padding:0 0 12px}.panel-hidden #prompt-overlay{display:none!important}#browser-state{flex:1 1 220px}.browser-stage #prompt-overlay[hidden]{display:none!important}@media(max-width:700px){.browser-stage #prompt-overlay{top:auto;bottom:6px;left:6px;right:6px;width:auto;max-height:45%;padding:12px}.browser-toolbar input{max-width:180px}}
+/* Android shell: the provider is a native view above this one, so the stage is only the overlay. */
+body.android #browser-view,body.android label[for="browser-relay"],body.android #browser-relay{display:none}
+body.android #browser-workspace{position:static;height:100dvh}
+body.android .browser-stage{position:static;flex:1 1 auto;overflow:auto}
+body.android #prompt-overlay{position:static;max-height:none}
+body.android.panel-hidden #prompt-overlay{display:none}
