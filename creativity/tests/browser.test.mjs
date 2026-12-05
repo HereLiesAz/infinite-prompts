@@ -88,3 +88,11 @@ test('compiled association index reproduces the bundled SWOW graph and feeds rem
   assert.deepEqual(plain.map(x=>x[6]),['','']);assert.ok(weighted.every(x=>Number(x[6])>0));
   for(const p of plain)assert.ok(weighted.find(w=>w[1]===p[1])[2]>=p[2]);
 });
+
+test('compiled idiom block reaches the writing modes and never image premises',()=>{
+  const idioms=readFileSync(new URL('../data/idioms.tsv',import.meta.url),'utf8');
+  const writing=synthesisPromptWithContext('a','b','friction','CREATIVE_WRITING','chiasmus','','','',idioms);
+  assert.match(writing,/Idioms \(IdiomKB, matched to each mechanism by embedding at cosine >= 0.4/);
+  assert.equal(synthesisContextFor('IMAGE_PREMISE','friction','','','',idioms),'');
+  assert.doesNotMatch(synthesisPromptWithContext('a','b','friction','PROBLEM_SOLVING','chiasmus','','','',idioms),/Idioms/);
+});

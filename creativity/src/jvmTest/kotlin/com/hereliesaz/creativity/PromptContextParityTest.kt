@@ -26,6 +26,17 @@ class PromptContextParityTest {
     @Test fun lexicalMaterialWithoutNormsMatchesTheSkill() =
         check("prompt-no-norms-golden.txt", SynthesisMode.CREATIVE_WRITING, PromptContext(lexicon = lexicon))
 
+    @Test fun idiomsMatchTheSkillForTheWritingModes() {
+        val gap4 = StructuralGap(ConceptNode("surge_then_lull"), ConceptNode("mast_seeding"), 1.0, 0.0,
+            listOf("buffering", "synchronization", "threshold", "friction"), null, true)
+        val golden = File("tests/fixtures/prompt-creative-idioms-golden.txt").readLines().filter { it.isNotBlank() }
+        val context = PromptContext(lexicon = lexicon, idioms = File("data/idioms.tsv").readText())
+        val actual = synthesisPrompt(gap4, SynthesisMode.CREATIVE_WRITING, context = context).lines().filter { it.isNotBlank() }
+        assertEquals(golden.take(4), actual.take(4))
+        assertEquals(golden.drop(4).toSet(), actual.drop(4).toSet())
+        assertTrue(actual.any { it.startsWith("Idioms (IdiomKB") })
+    }
+
     @Test fun everyMechanismHasADefinitionInTheBundledData() {
         val defined = File("data/definitions.tsv").readLines().filter { it.isNotBlank() && !it.startsWith("#") }.map { it.substringBefore('\t') }.toSet()
         val library = ConceptRows.parse(File("data/library.tsv").readText()).map { it.split('\t') }.filter { it[1] == "MECHANISM_BRIDGE" }.map { it[0] }

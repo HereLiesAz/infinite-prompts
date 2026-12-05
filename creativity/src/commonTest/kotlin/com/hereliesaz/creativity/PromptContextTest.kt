@@ -41,4 +41,23 @@ class PromptContextTest {
         assertTrue("m4" in out && "m5" !in out)
         assertEquals("", PromptContext(definitions).blocks(listOf("unknown"), SynthesisMode.IMAGE_PREMISE))
     }
+
+    private val idioms = "# header\nbuy time\tto delay; stall\tthreshold:0.55|buffering:0.50\nweak one\t\tthreshold:0.30\nrun out\tto exhaust\tbuffering:0.45\nno meaning\t\tthreshold:0.41"
+
+    @Test fun idiomsReachOnlyTheWritingModesAboveTheCosineCutoffBestFirst() {
+        val ctx = PromptContext(idioms = idioms)
+        val creative = ctx.blocks(listOf("threshold", "buffering"), SynthesisMode.CREATIVE_WRITING)
+        assertTrue("- threshold: \"buy time\" (to delay); \"no meaning\"" in creative, creative)
+        assertTrue("- buffering: \"buy time\" (to delay); \"run out\" (to exhaust)" in creative, creative)
+        assertFalse("weak one" in creative)
+        assertTrue("cosine >= 0.4" in creative)
+        assertTrue(ctx.blocks(listOf("threshold"), SynthesisMode.RHETORICAL_REFRAME).contains("Idioms"))
+        assertEquals("", ctx.blocks(listOf("threshold"), SynthesisMode.IMAGE_PREMISE))
+        assertEquals("", ctx.blocks(listOf("threshold"), SynthesisMode.PROBLEM_SOLVING))
+    }
+
+    @Test fun cutoffIsConfigurableAndMissingIdiomsAddNothing() {
+        assertFalse("no meaning" in PromptContext(idioms = idioms, idiomMinCosine = 0.5).blocks(listOf("threshold"), SynthesisMode.CREATIVE_WRITING))
+        assertEquals("", PromptContext().blocks(listOf("threshold"), SynthesisMode.CREATIVE_WRITING))
+    }
 }
