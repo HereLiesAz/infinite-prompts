@@ -9,7 +9,8 @@ Concept and word data used by the creativity module lives in [creativity/data/](
 | `definitions.tsv` | Authored one-line mechanism definitions | Project's own | Mechanism meanings in every prompt (PWA image instruction included); explorer tooltips later. |
 | `lexicon.tsv` | Open English WordNet 2024 (CC BY 4.0, Princeton notice) and VerbNet 3.4 | See NOTICE.md; attribution required | Lexical material in text-mode prompts; never in image premises. |
 | `norms.tsv` | wordfreq Zipf frequencies, 38,382 words | CC BY-SA 4.0 (attribution in NOTICE.md); keep the file under that license | Orders lexical words by familiarity in text-mode prompts. Not shipped to the site. |
-| `swow-words.tsv` | Authored cue-word choices | Project's own | Maps concepts to SWOW words (later PR). |
+| `swow/edges.tsv` | SWOW-EN18, top 20 responses per cue (De Deyne et al. 2019) | CC BY-NC-ND 3.0; see "Licensing choices on record" | Association chains and remoteness. Not yet in the site bundle. |
+| `swow-words.tsv` | Authored cue-word choices; the 40 app concepts added by hand | Project's own | Maps concepts to SWOW words. |
 
 The idiom dataset arrive in later PRs of the creativity redesign and are listed here when they do.
 
