@@ -1,7 +1,8 @@
 import test from 'node:test';
+import {readFileSync} from 'node:fs';
 import assert from 'node:assert/strict';
 import {embeddingRows,embeddingMetadata} from '../../app/creativity-runtime/embeddings.mjs';
-import {rankAssociations,imageSynthesisInstruction,synthesisInstructionFor,synthesisPromptFor} from '../../app/creativity-runtime/index.mjs';
+import {rankAssociations,imageSynthesisInstruction,synthesisInstructionFor,synthesisPromptFor,parseConceptRows} from '../../app/creativity-runtime/index.mjs';
 import {CONCEPT_ROWS,nextAssociation,rememberAssociation,selectAssociation} from '../../app/creativity.mjs';
 
 test('compiled Kotlin export ranks only eligible typed pairs and penalizes actual reuse',()=>{
@@ -54,4 +55,10 @@ test('synthesis exports expose every mode and the exact Kotlin prompt shape',()=
     synthesisInstructionFor('CREATIVE_WRITING')+'\nAnchor: loss\nRemote domain: hysteresis\nShared mechanisms: threshold; irreversibility');
   assert.match(synthesisPromptFor('a','b','','PROBLEM_SOLVING'),/Shared mechanisms: No typed mechanism established/);
   assert.throws(()=>synthesisInstructionFor('NOPE'));
+});
+
+test('compiled row parser accepts the bundled library and names the bad line',()=>{
+  const text=readFileSync(new URL('../data/library.tsv',import.meta.url),'utf8');
+  assert.equal(parseConceptRows(text).length,387);
+  assert.throws(()=>parseConceptRows('a\tDOMAIN_VEHICLE\tx\tmissing'),/missing/);
 });

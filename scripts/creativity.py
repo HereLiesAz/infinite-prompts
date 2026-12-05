@@ -104,7 +104,7 @@ def build_creativity(destination, test=False):
             if path.is_file() and path.suffix in {".mjs", ".js"}:
                 shutil.copy2(path, stage / path.name)
         if entry.name != "index.mjs":
-            (stage / "index.mjs").write_text(f'export {{ rankAssociations, imageSynthesisInstruction, synthesisInstructionFor, synthesisPromptFor }} from "./{entry.name}";\n')
+            (stage / "index.mjs").write_text(f'export {{ rankAssociations, imageSynthesisInstruction, synthesisInstructionFor, synthesisPromptFor, parseConceptRows }} from "./{entry.name}";\n')
         from embeddings import build_embeddings
         build_embeddings(stage)
         destination.parent.mkdir(parents=True, exist_ok=True)
