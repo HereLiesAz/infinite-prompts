@@ -23,7 +23,9 @@ data class StructuralGap(
     val observedCooccurrence: Double,
     val sharedBridges: List<String>,
     val semanticDistance: Double?,
-    val crossDomain: Boolean
+    val crossDomain: Boolean,
+    /** Raw word-association cost between the two concepts (higher is more remote), or null when unknown. */
+    val associativeCost: Double? = null
 )
 
 /** Undirected typed concept graph. Observed co-occurrence and curated mechanism edges
@@ -34,6 +36,7 @@ class BisociativeGraph {
     private val nodes = linkedMapOf<String, ConceptNode>()
     private val observed = mutableMapOf<Pair<String, String>, Double>()
     private val mechanisms = mutableMapOf<String, MutableSet<String>>()
+    private val associative = mutableMapOf<Pair<String, String>, Double>()
 
     /** Insert or replace metadata without discarding existing edges. */
     fun addNode(node: ConceptNode) {
@@ -56,6 +59,12 @@ class BisociativeGraph {
         val weight = (observed[pair] ?: 0.0) + weightDelta
         require(weight.isFinite())
         observed[pair] = weight
+    }
+
+    /** Record the word-association cost between two concepts (see AssociationGraph). Unknown pairs stay unknown. */
+    fun setAssociativeCost(a: String, b: String, cost: Double) {
+        require(a in nodes && b in nodes && cost.isFinite() && cost >= 0)
+        associative[key(a, b)] = cost
     }
 
     /** Explicitly assert a concept's relationship to a typed structural mechanism. */
@@ -121,6 +130,9 @@ class BisociativeGraph {
      * Set maxCooccurrence to allow rare observed pairs; set requireBridge=false for
      * exploratory corpus gaps (shared neighbors alone are not causal evidence).
      * Cross-domain filtering applies when both domains are known.
+     * A positive [remotenessWeight] adds weight x remoteness to novelty, where remoteness is the pair's
+     * association cost scaled to [0,1] between the 10th and 90th percentile of this source's candidates;
+     * pairs without a recorded cost add nothing.
      */
     fun findStructuralGaps(
         sourceId: String,
@@ -128,13 +140,14 @@ class BisociativeGraph {
         topK: Int = 10,
         maxCooccurrence: Double = 0.0,
         requireBridge: Boolean = true,
-        requireCrossDomain: Boolean = true
+        requireCrossDomain: Boolean = true,
+        remotenessWeight: Double = 0.0
     ): List<StructuralGap> {
         require(topK >= 0 && maxCooccurrence >= 0 && !maxCooccurrence.isNaN())
         val source = nodes[sourceId] ?: return emptyList()
         val sourceBridges = mechanisms[sourceId].orEmpty()
         val communities = detectCommunities()
-        return nodes.values.asSequence().filter { candidate ->
+        val candidates = nodes.values.asSequence().filter { candidate ->
             candidate.id != sourceId && candidate.role != NodeRole.MECHANISM_BRIDGE &&
                 (targetRole == null || candidate.role == targetRole)
         }.mapNotNull { candidate ->
@@ -151,8 +164,23 @@ class BisociativeGraph {
             // is bounded so generic mechanisms cannot overwhelm the novelty objective.
             val novelty = 1.0 / (1.0 + frequency) + (if (separate) 0.5 else 0.0) +
                 (distance ?: 0.0) * 0.5 + minOf(shared.size, 3) * 0.1
-            StructuralGap(source, candidate, novelty, frequency, shared, distance, crossDomain)
-        }.sortedWith(compareByDescending<StructuralGap> { it.noveltyScore }.thenBy { it.nodeB.id }).take(topK).toList()
+            StructuralGap(source, candidate, novelty, frequency, shared, distance, crossDomain, associative[key(sourceId, candidate.id)])
+        }.toList()
+        val scale = if (remotenessWeight > 0.0) percentileScale(candidates.mapNotNull { it.associativeCost }) else null
+        return candidates.map { gap ->
+            val cost = gap.associativeCost
+            if (scale == null || cost == null) gap
+            else gap.copy(noveltyScore = gap.noveltyScore + remotenessWeight * scale(cost))
+        }.sortedWith(compareByDescending<StructuralGap> { it.noveltyScore }.thenBy { it.nodeB.id }).take(topK)
+    }
+
+    /** Map a cost to [0,1] between the 10th and 90th percentile of [costs]; null when fewer than two costs. */
+    private fun percentileScale(costs: List<Double>): ((Double) -> Double)? {
+        if (costs.size < 2) return null
+        val sorted = costs.sorted()
+        val low = sorted[((sorted.size - 1) * 0.1).toInt()]
+        val high = sorted[((sorted.size - 1) * 0.9).toInt()]
+        return { cost -> if (high <= low) 0.0 else ((cost - low) / (high - low)).coerceIn(0.0, 1.0) }
     }
 
     /** Export the current graph for Gephi/Cytoscape, including both edge kinds. */

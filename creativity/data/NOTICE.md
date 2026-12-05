@@ -1,6 +1,6 @@
 # Notice
 
-Status in this repository: `library.tsv`, `definitions.tsv`, `app-concepts.tsv` and `swow-words.tsv` are the project's own authored data; `lexicon.tsv` is derived as described below. The SWOW graph, `idioms.tsv` and `norms.tsv` described below are added by later pull requests of the creativity redesign; their notices are kept here so the terms are on record before the data lands. See docs/DATASETS.md for the licensing choices the project owner made on record.
+Status in this repository: `library.tsv`, `definitions.tsv`, `app-concepts.tsv` and `swow-words.tsv` are the project's own authored data; `lexicon.tsv` is derived as described below. `norms.tsv` and `swow/edges.tsv` (the SWOW graph; `nodes.tsv` is not carried) are present; `idioms.tsv` arrives in a later pull request and its notice is kept here so the terms are on record first. See docs/DATASETS.md for the licensing choices the project owner made on record.
 
 `lexicon.tsv` is derived from:
 

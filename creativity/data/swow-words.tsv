@@ -1,4 +1,4 @@
-# id<TAB>plain SWOW cue word standing in for the concept; verified present in references/swow/nodes.tsv. Author judgment.
+# id<TAB>plain SWOW cue word standing in for the concept; verified present in references/swow/nodes.tsv. Author judgment. The last 40 rows are the app's own concepts (added by hand; review them).
 surge_then_lull	wave
 bottleneck_jam	traffic
 drop_off_funnel	funnel
@@ -226,3 +226,43 @@ weimar_hyperinflation	inflation
 willow_and_oak	willow
 zoning_laws	laws
 reservoir_siltation	dam
+unrealized potential	promise
+the necessity of giving up	surrender
+the right to be disappointed	disappointment
+the obligation to be grateful	gratitude
+the disappearance of a meaningful distinction	blur
+the cost of being understood	vulnerable
+the success of a failed intention	irony
+the consequences of being correct	consequence
+the normalization of an exception	habit
+the incompatibility of innocence and responsibility	innocence
+the generosity that made an alternative impossible	generosity
+the inadequacy of a perfect outcome	perfect
+the privilege of not knowing	ignorance
+the need to preserve something no longer useful	hoarding
+the disappearance of an original purpose	purpose
+the quiet obligation to remain unchanged	obligation
+hysteresis	magnet
+phase transitions	melting
+lossy compression	compression
+error correction	mistake
+the principal-agent problem	agent
+sunk cost	investment
+adverse selection	selection
+ecological succession	forest
+competitive exclusion	competition
+immune tolerance	immune
+desensitization	numb
+irreversible aggregation	glue
+limiting reagents	chemistry
+map generalization	map
+sampling aliasing	signal
+positive feedback instability	feedback
+resource starvation	starvation
+consensus under partial information	consensus
+archival appraisal	archive
+ratification	treaty
+adverse possession	squatter
+redundancy allocation	backup
+protocol ossification	protocol
+competitive inhibition	enzyme

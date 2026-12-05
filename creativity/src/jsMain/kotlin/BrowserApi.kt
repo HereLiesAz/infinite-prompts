@@ -5,10 +5,11 @@ import com.hereliesaz.creativity.*
 /** Narrow JS boundary: rows contain id, role, domain, and pipe-separated mechanism IDs.
  * Observations contain two tab-separated concept IDs per successful use.
  * Embedding rows contain id and comma-separated genuine vectors from a single encoder.
- * Results contain anchor, remote concept, novelty, observed count, shared mechanisms and optional cosine distance.
+ * Remoteness rows are `anchor<TAB>remote<TAB>cost` from [AssociationIndex.costs]; the weight (default 0) scales them into novelty.
+ * Results contain anchor, remote concept, novelty, observed count, shared mechanisms, optional cosine distance and optional association cost.
  */
 @JsExport
-fun rankAssociations(rows: Array<String>, observations: Array<String>, embeddings: Array<String> = emptyArray()): Array<String> {
+fun rankAssociations(rows: Array<String>, observations: Array<String>, embeddings: Array<String> = emptyArray(), remoteness: Array<String> = emptyArray(), remotenessWeight: Double = 0.0): Array<String> {
     val graph = BisociativeGraph()
     val parsed = rows.map { it.split('\t').also { fields -> require(fields.size == 4) } }
     val vectors = mutableMapOf<String, List<Double>>()
@@ -29,10 +30,15 @@ fun rankAssociations(rows: Array<String>, observations: Array<String>, embedding
         val pair = observation.split('\t')
         if (pair.size == 2 && pair[0] in ids && pair[1] in ids) graph.addEdge(pair[0], pair[1])
     }
+    for (entry in remoteness) {
+        val f = entry.split('\t')
+        require(f.size == 3 && f[0] in ids && f[1] in ids)
+        graph.setAssociativeCost(f[0], f[1], f[2].toDouble())
+    }
     return graph.concepts().filter { it.role == NodeRole.PROBLEM_TENSION }.flatMap { anchor ->
-        graph.findStructuralGaps(anchor.id, NodeRole.DOMAIN_VEHICLE, rows.size, Double.POSITIVE_INFINITY)
+        graph.findStructuralGaps(anchor.id, NodeRole.DOMAIN_VEHICLE, rows.size, Double.POSITIVE_INFINITY, remotenessWeight = remotenessWeight)
     }.sortedWith(compareByDescending<StructuralGap> { it.noveltyScore }.thenBy { it.nodeA.id }.thenBy { it.nodeB.id })
-        .map { listOf(it.nodeA.id, it.nodeB.id, it.noveltyScore.toString(), it.observedCooccurrence.toString(), it.sharedBridges.joinToString("|"), it.semanticDistance?.toString().orEmpty()).joinToString("\t") }.toTypedArray()
+        .map { listOf(it.nodeA.id, it.nodeB.id, it.noveltyScore.toString(), it.observedCooccurrence.toString(), it.sharedBridges.joinToString("|"), it.semanticDistance?.toString().orEmpty(), it.associativeCost?.toString().orEmpty()).joinToString("\t") }.toTypedArray()
 }
 
 /** Export the shared image-premise synthesis instruction without a second implementation. */
@@ -68,6 +74,25 @@ fun synthesisPromptWithContext(anchor: String, remote: String, bridges: String, 
 /** Parse and validate concept row text; throws with the offending line named. */
 @JsExport
 fun parseConceptRows(text: String): Array<String> = ConceptRows.parse(text).toTypedArray()
+
+/** A parsed word-association graph. Build once from the edges text, then query. */
+@JsExport
+class AssociationIndex(edges: String) {
+    private val graph = AssociationGraph.parse(edges)
+    val words: Int get() = graph.size
+
+    /** `anchor<TAB>remote<TAB>cost` for every tension x vehicle with cue words (id<TAB>word text) and a path. */
+    fun costs(words: String, rows: Array<String>): Array<String> = associationCosts(graph, words, rows.toList()).toTypedArray()
+
+    /** `hops<TAB>cost<TAB>w1 > w2 > ...`, or an empty string when there is no path in the stored edges. */
+    fun path(a: String, b: String): String = graph.path(a, b)?.let { "${it.hops}\t${it.cost}\t${it.chain.joinToString(" > ")}" }.orEmpty()
+
+    /** `word<TAB>strength` lines, strongest first. */
+    fun near(word: String, count: Int = 15): Array<String> = graph.near(word, count).map { "${it.first}\t${it.second}" }.toTypedArray()
+
+    /** Cosine of response vectors, or NaN when either word is not a cue. */
+    fun cosine(a: String, b: String): Double = graph.responseCosine(a, b) ?: Double.NaN
+}
 
 /** Executable linking root; exported functions are called by the PWA, not main. */
 fun main() = Unit
