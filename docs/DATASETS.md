@@ -11,7 +11,7 @@ Concept and word data used by the creativity module lives in [creativity/data/](
 | `norms.tsv` | wordfreq Zipf frequencies, 38,382 words | CC BY-SA 4.0 (attribution in NOTICE.md); keep the file under that license | Orders lexical words by familiarity in text-mode prompts. Not shipped to the site. |
 | `swow-words.tsv` | Authored cue-word choices | Project's own | Maps concepts to SWOW words (later PR). |
 
-Larger datasets (idioms, the SWOW association graph) arrive in later PRs of the creativity redesign and are listed here when they do.
+The idiom dataset arrive in later PRs of the creativity redesign and are listed here when they do.
 
 ## Licensing choices on record
 

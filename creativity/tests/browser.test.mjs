@@ -2,7 +2,7 @@ import test from 'node:test';
 import {readFileSync} from 'node:fs';
 import assert from 'node:assert/strict';
 import {embeddingRows,embeddingMetadata} from '../../app/creativity-runtime/embeddings.mjs';
-import {rankAssociations,imageSynthesisInstruction,synthesisInstructionFor,synthesisPromptFor,parseConceptRows,synthesisContextFor,synthesisPromptWithContext} from '../../app/creativity-runtime/index.mjs';
+import {rankAssociations,imageSynthesisInstruction,synthesisInstructionFor,synthesisPromptFor,parseConceptRows,synthesisContextFor,synthesisPromptWithContext,AssociationIndex} from '../../app/creativity-runtime/index.mjs';
 import {CONCEPT_ROWS,nextAssociation,rememberAssociation,selectAssociation} from '../../app/creativity.mjs';
 
 test('compiled Kotlin export ranks only eligible typed pairs and penalizes actual reuse',()=>{
@@ -71,4 +71,20 @@ test('compiled prompt context: meanings for images, words only for text modes, p
   assert.match(image,/^Mechanism meanings:\n- threshold: A state change/);assert.doesNotMatch(image,/Lexical material/);
   const text=synthesisPromptWithContext('a','b','threshold','CREATIVE_WRITING','chiasmus',defs,lex,'');
   assert.match(text,/Lexical material \(WordNet, VerbNet/);assert.match(text,/- threshold: threshold|- threshold: limen/);
+});
+
+test('compiled association index reproduces the bundled SWOW graph and feeds remoteness into ranking',()=>{
+  const index=new AssociationIndex(readFileSync(new URL('../data/swow/edges.tsv',import.meta.url),'utf8'));
+  assert.equal(index.words,24907);
+  const [hops,cost,chain]=index.path('wave','forest').split('\t');
+  assert.equal(chain.split(' > ')[0],'wave');assert.equal(Number(hops),chain.split(' > ').length-1);assert.ok(Number(cost)>0);
+  assert.equal(index.path('wave','no-such-word'),'');
+  const words=readFileSync(new URL('../data/swow-words.tsv',import.meta.url),'utf8');
+  const rows=['surge_then_lull\tPROBLEM_TENSION\tgeneral\tb','mast_seeding\tDOMAIN_VEHICLE\tbiology\tb','coral_bleaching\tDOMAIN_VEHICLE\tecology\tb','b\tMECHANISM_BRIDGE\t\t'];
+  const costs=index.costs(words,rows);
+  assert.equal(costs.length,2);
+  const plain=rankAssociations(rows,[]).map(x=>x.split('\t'));
+  const weighted=rankAssociations(rows,[],[],costs,0.25).map(x=>x.split('\t'));
+  assert.deepEqual(plain.map(x=>x[6]),['','']);assert.ok(weighted.every(x=>Number(x[6])>0));
+  for(const p of plain)assert.ok(weighted.find(w=>w[1]===p[1])[2]>=p[2]);
 });
