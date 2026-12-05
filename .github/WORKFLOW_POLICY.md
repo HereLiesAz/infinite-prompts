@@ -13,6 +13,6 @@ Automation for HereLiesAz repositories is centralized in `HereLiesAz/workflows`.
   - what system/API it authenticates to;
   - what operation the workflow needs it for.
 - A missing required secret must fail explicitly with its name and purpose.
-- Generated target repositories should contain only controller-managed proxies, not copied central implementations.
+- Target repositories keep only controller-managed trackers, reviewed admitted callers and their own CI (declared with the `ci-report` action), not copied central implementations. See the central [onboarding contract](https://github.com/HereLiesAz/workflows/blob/main/docs/REPOSITORY_ONBOARDING.md).
 
 See `.github/workflow-request.yml` for the current menu and request shape.
