@@ -1,6 +1,6 @@
 # Provider integration
 
-[app/providers.mjs](../app/providers.mjs) defines the destinations; [extension/providers.mjs](../extension/providers.mjs) contains a separate matching copy.
+[shared/](../shared/src/commonMain/kotlin/com/hereliesaz/infiniteprompts/Providers.kt) is the authoritative table; [app/providers.mjs](../app/providers.mjs) is the web client's copy and a jvm test fails if they differ; [extension/providers.mjs](../extension/providers.mjs) contains a separate matching copy.
 
 | Provider | Destination | Prompt |
 | --- | --- | --- |

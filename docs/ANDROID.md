@@ -24,7 +24,7 @@ Android cannot pass touches through a WebView to another WebView beneath it, so 
 | [app/android-workspace.mjs](../app/android-workspace.mjs) | Same contract as `createBrowserWorkspace`: lock, confirm, send, session invalidation. Also routes blob "downloads" (favorites, study packets) to the share sheet |
 | `MainActivity.kt` | Both views, navigation policy (HTTPS only), the composer probe loop, download observation |
 | `ComposerScript.kt` | Builds the page script from the shared `extension/composer.mjs` (bundled as `composer.js`); the prompt is a quoted literal |
-| `Providers.kt` | Fixed provider ids, URLs and hosts. Native code owns destinations; the overlay names only an id |
+| [shared/](../shared/) `Providers` | Fixed provider ids, URLs, hosts and prompt rule, one Kotlin Multiplatform source also meant for the web client. Native code owns destinations; the overlay names only an id |
 | `OverlayBridge.kt` | The sole native surface (`InfiniteAndroid`), validated, overlay origin only |
 | `LocalContent.kt` | Serves bundled files and the verified model from one secure origin |
 | `ModelStore.kt`, `ModelManifest.kt` | Pinned LFM3 download, per-chunk and whole-file SHA-256 verification, resume |
