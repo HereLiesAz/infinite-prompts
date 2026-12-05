@@ -68,7 +68,7 @@ def run_gradle(args, environment):
         time.sleep(delay)
 
 
-def build_creativity(destination, test=False):
+def build_creativity(destination, test=False, encode=True):
     """Use a checksum-pinned Gradle distribution and stage the compiled ES module."""
     destination = Path(destination).resolve()
     environment = java_environment()
@@ -108,8 +108,9 @@ def build_creativity(destination, test=False):
         # The SWOW graph the concept explorer reads lazily (see docs/DATASETS.md for its terms).
         (stage / "data").mkdir()
         shutil.copy2(MODULE / "data" / "swow" / "edges.tsv", stage / "data" / "swow-edges.tsv")
-        from embeddings import build_embeddings
-        build_embeddings(stage)
+        if encode:
+            from embeddings import build_embeddings
+            build_embeddings(stage)
         destination.parent.mkdir(parents=True, exist_ok=True)
         if destination.exists():
             shutil.rmtree(destination)

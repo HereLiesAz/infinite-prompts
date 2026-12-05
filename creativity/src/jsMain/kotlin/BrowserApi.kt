@@ -61,15 +61,15 @@ fun synthesisPromptFor(anchor: String, remote: String, bridges: String, mode: St
  * Arguments are raw TSV texts; pass an empty string for any that is not needed.
  */
 @JsExport
-fun synthesisContextFor(mode: String, bridges: String, definitions: String = "", lexicon: String = "", norms: String = "", idioms: String = ""): String =
-    PromptContext(definitions, lexicon, norms, idioms).blocks(bridges.split('|').filter { it.isNotEmpty() }, SynthesisMode.valueOf(mode))
+fun synthesisContextFor(mode: String, bridges: String, definitions: String = "", lexicon: String = "", norms: String = "", idioms: String = "", idiomMinCosine: Double = 0.4): String =
+    PromptContext(definitions, lexicon, norms, idioms, idiomMinCosine).blocks(bridges.split('|').filter { it.isNotEmpty() }, SynthesisMode.valueOf(mode))
 
 /** synthesisPromptFor followed by the context blocks, exactly as the Kotlin synthesisPrompt builds it. */
 @JsExport
-fun synthesisPromptWithContext(anchor: String, remote: String, bridges: String, mode: String, rhetoricalDevice: String = "chiasmus", definitions: String = "", lexicon: String = "", norms: String = "", idioms: String = ""): String =
+fun synthesisPromptWithContext(anchor: String, remote: String, bridges: String, mode: String, rhetoricalDevice: String = "chiasmus", definitions: String = "", lexicon: String = "", norms: String = "", idioms: String = "", idiomMinCosine: Double = 0.4): String =
     synthesisPrompt(
         StructuralGap(ConceptNode(anchor), ConceptNode(remote), 0.0, 0.0, bridges.split('|').filter { it.isNotEmpty() }, null, true),
-        SynthesisMode.valueOf(mode), rhetoricalDevice, PromptContext(definitions, lexicon, norms, idioms))
+        SynthesisMode.valueOf(mode), rhetoricalDevice, PromptContext(definitions, lexicon, norms, idioms, idiomMinCosine))
 
 /** Parse and validate concept row text; throws with the offending line named. */
 @JsExport

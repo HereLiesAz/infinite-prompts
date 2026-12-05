@@ -10,6 +10,7 @@ Concept and word data used by the creativity module lives in [creativity/data/](
 | `lexicon.tsv` | Open English WordNet 2024 (CC BY 4.0, Princeton notice) and VerbNet 3.4 | See NOTICE.md; attribution required | Lexical material in text-mode prompts; never in image premises. |
 | `norms.tsv` | wordfreq Zipf frequencies, 38,382 words | CC BY-SA 4.0 (attribution in NOTICE.md); keep the file under that license | Orders lexical words by familiarity in text-mode prompts. Not shipped to the site. |
 | `idioms.tsv` | IdiomKB (4,002 idioms, model-written meanings) plus 12 MAGPIE idioms, with MiniLM cosines to each mechanism | IdiomKB states no license; MAGPIE CC BY 4.0; see "Licensing choices on record" | "Idioms" block for the two writing modes. Not in the site bundle. |
+| skill `vectors.tsv` | all-MiniLM-L6-v2 (Apache-2.0) embeddings of every library and app concept id; built into the skill, not stored in the repo | Apache-2.0 model; vectors.json records the weights' digest and whether they are the pinned file | Cosine term for the skill's ranking. |
 | `swow/edges.tsv` | SWOW-EN18, top 20 responses per cue (De Deyne et al. 2019) | CC BY-NC-ND 3.0; see "Licensing choices on record" | Association chains in the concept explorer (copied to the site as `creativity-runtime/data/swow-edges.tsv`, fetched only when the explorer shows a pair) and remoteness. |
 | `swow-words.tsv` | Authored cue-word choices; the 40 app concepts added by hand | Project's own | Maps concepts to SWOW words. |
 
