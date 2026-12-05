@@ -1,4 +1,4 @@
-import {CONCEPT_ROWS,rankCurrentAssociations} from './creativity.mjs';
+import {CONCEPT_ROWS,MECHANISM_DEFINITIONS,rankCurrentAssociations} from './creativity.mjs';
 
 const concepts=new Map(CONCEPT_ROWS.map(row=>{
   const [id,role,domain]=row.split('\t');return [id,{id,role,domain}];
@@ -76,7 +76,7 @@ function draw(view,projection,selectRemote){
     const title=el('text',{x:x+nodeWidth/2,y:y+16,'text-anchor':'middle',class:'graph-label'});
     const textLines=lines(node.id);
     textLines.slice(0,3).forEach((line,i)=>title.append(el('tspan',{x:x+nodeWidth/2,dy:i===0?0:15},line)));
-    group.append(title,el('title',{},node.id+(node.domain?' ('+node.domain+')':'')));
+    group.append(title,el('title',{},node.id+(node.domain?' ('+node.domain+')':'')+(node.role==='bridge'&&MECHANISM_DEFINITIONS[node.id]?': '+MECHANISM_DEFINITIONS[node.id]:'')));
     if(node.role==='remote'){
       group.setAttribute('tabindex','0');group.setAttribute('role','button');
       group.setAttribute('aria-label','Inspect '+node.id+(node.domain?', '+node.domain:''));
@@ -96,7 +96,7 @@ function options(select,values,selected){
 }
 
 /** Lazy, read-only explorer backed by the exact generation ranking and local provenance. */
-export function createGraphExplorer({details,anchor,remote,current,view,metrics,history,notice,readState,rank=rankCurrentAssociations}){
+export function createGraphExplorer({details,anchor,remote,current,view,metrics,history,notice,readState,rank=rankCurrentAssociations,explain=null}){
   let ranked=[],loadedHistory=null,loadedRatings=null,pendingHistory=null,selectedRemote='',epoch=0,loading=false;
   const anchors=[...concepts.values()].filter(n=>n.role==='PROBLEM_TENSION').map(n=>n.id);
   options(anchor,anchors,anchors[0]);
@@ -113,6 +113,13 @@ export function createGraphExplorer({details,anchor,remote,current,view,metrics,
     const row=model.selected;
     const distance=Number.isFinite(row.semanticDistance)?row.semanticDistance.toFixed(3):'not available';
     metrics.textContent='Cosine distance: '+distance+' · Novelty score: '+row.novelty.toFixed(3)+' · Recorded uses: '+row.observed+' · Shared mechanisms: '+row.bridges.join(', ')+'.';
+    if(explain){
+      const base=metrics.textContent,pair=row;
+      explain(row).then(info=>{
+        if(selectedRemote!==pair.remote||anchor.value!==pair.anchor||!info?.chain)return;
+        metrics.textContent=base+' Association chain ('+info.from+' to '+info.to+', cost '+info.cost.toFixed(2)+'): '+info.chain.join(' > ')+'.';
+      }).catch(()=>{});
+    }
     history.replaceChildren();
     if(!model.evidence.length){const p=document.createElement('p');p.textContent='No locally recorded generated prompts for this pair.';history.append(p);}
     for(const item of model.evidence){

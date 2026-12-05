@@ -12,13 +12,13 @@ class CreativityData(unittest.TestCase):
                          "run: python3 scripts/creativity_data.py")
 
     def test_library_tensions_are_not_in_the_image_pool(self):
-        rows, _ = creativity_data.build()
+        rows, _, _ = creativity_data.build()
         library = {l.split("\t")[0] for l in (ROOT / "creativity/data/library.tsv").read_text(encoding="utf-8").splitlines()
                    if "\tPROBLEM_TENSION\t" in l}
         self.assertFalse(library & {r.split("\t")[0] for r in rows})
 
     def test_library_hysteresis_mechanism_does_not_replace_the_app_vehicle(self):
-        rows, definitions = creativity_data.build()
+        rows, definitions, _ = creativity_data.build()
         roles = {r.split("\t")[0]: r.split("\t")[1] for r in rows}
         self.assertEqual(roles["hysteresis"], "DOMAIN_VEHICLE")
         self.assertEqual(roles["hysteresis (mechanism)"], "MECHANISM_BRIDGE")
