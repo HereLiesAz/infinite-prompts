@@ -49,15 +49,28 @@ def download(name, target, expected=None):
     return actual
 
 
-def build_embeddings(destination):
-    """Build the vectors in an isolated dependency environment; publish no encoder."""
+def build_embeddings(destination, labels=None, source_dir=None):
+    """Build the vectors in an isolated dependency environment; publish no encoder.
+
+    By default the labels are the app catalog and the encoder files are the pinned upstream revision.
+    The otherwise skill passes its own labels and may pass source_dir (a folder holding model.onnx and
+    tokenizer.json from another export of the same checkpoint); the metadata then records the digests
+    and whether the weights are the pinned file.
+    """
     destination = Path(destination)
     with tempfile.TemporaryDirectory() as tmp:
         work = Path(tmp)
-        labels = curated_labels()
+        labels = list(labels) if labels is not None else curated_labels()
         (work / "labels.json").write_text(json.dumps(labels), encoding="utf-8")
-        weight_sha = download("onnx/model.onnx", work / "model.onnx", WEIGHT_SHA)
-        tokenizer_sha = download("tokenizer.json", work / "tokenizer.json")
+        if source_dir is None:
+            weight_sha = download("onnx/model.onnx", work / "model.onnx", WEIGHT_SHA)
+            tokenizer_sha = download("tokenizer.json", work / "tokenizer.json")
+        else:
+            source = Path(source_dir)
+            for name in ("model.onnx", "tokenizer.json"):
+                (work / name).write_bytes((source / name).read_bytes())
+            weight_sha = hashlib.sha256((work / "model.onnx").read_bytes()).hexdigest()
+            tokenizer_sha = hashlib.sha256((work / "tokenizer.json").read_bytes()).hexdigest()
         env = work / "venv"
         venv.EnvBuilder(with_pip=True).create(env)
         python = env / ("Scripts/python.exe" if sys.platform == "win32" else "bin/python")
@@ -71,6 +84,10 @@ def build_embeddings(destination):
             raise ValueError("Invalid encoder output shape")
         metadata = {"model": MODEL, "revision": REVISION, "dimension": DIMENSION,
                     "weightsSha256": weight_sha, "tokenizerSha256": tokenizer_sha}
+        if source_dir is not None:
+            metadata["pinnedWeights"] = weight_sha == WEIGHT_SHA
+            if not metadata["pinnedWeights"]:
+                metadata["revision"] = "not the pinned upstream file: an export of the same checkpoint supplied by the caller"
         rows = [label + "\t" + ",".join(format(x, ".9g") for x in vector)
                 for label, vector in zip(labels, vectors, strict=True)]
         destination.mkdir(parents=True, exist_ok=True)
