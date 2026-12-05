@@ -13,7 +13,7 @@ Concept and word data used by the creativity module lives in [creativity/data/](
 | `swow/edges.tsv` | SWOW-EN18, top 20 responses per cue (De Deyne et al. 2019) | CC BY-NC-ND 3.0; see "Licensing choices on record" | Association chains and remoteness. Not yet in the site bundle. |
 | `swow-words.tsv` | Authored cue-word choices; the 40 app concepts added by hand | Project's own | Maps concepts to SWOW words. |
 
-Nothing further is pending arrive in later PRs of the creativity redesign and are listed here when they do.
+All datasets of the creativity redesign are now present; none of the large ones is in the site bundle yet.
 
 ## Licensing choices on record
 
