@@ -3,6 +3,7 @@ import {ASSOCIATION_KEY,associationHistory,nextAssociation,rememberAssociation} 
 import {createGraphExplorer} from './graph-explorer.mjs';
 import {RATING_KEY,loadRatings,rate,examples} from './feedback.mjs';
 import {createBrowserWorkspace} from './browser-workspace.mjs';
+import {createAndroidWorkspace,isAndroid,installBlobSharing} from './android-workspace.mjs';
 import {DOWNLOAD_KEY,loadDownloadEvidence,recordDispatch,recordDownload,effectiveRatings,createDownloadEvidence} from './download-evidence.mjs';
 import {generate,SUFFIX,families} from './grammar.mjs';
 import {providers} from './providers.mjs';
@@ -21,7 +22,9 @@ const downloads=createDownloadEvidence({details:$('download-evidence'),list:$('d
 downloads.render();
 function learningRatings(){return effectiveRatings(ratings,downloadEvidence);}
 const local=localGenerator(status);
-const workspace=createBrowserWorkspace({root:$('browser-workspace'),view:$('browser-view'),state:$('browser-state'),panel:$('browser-panel'),close:$('browser-close'),confirm:$('browser-confirm'),overlay:$('prompt-overlay'),status,onDispatch:row=>{writeDownloads(recordDispatch(downloadEvidence,row));downloads.render();},onDownload:row=>{writeDownloads(recordDownload(downloadEvidence,row));downloads.render();}});
+const android=isAndroid();
+if(android){document.body.classList.add('android');installBlobSharing();}
+const workspace=(android?createAndroidWorkspace:createBrowserWorkspace)({root:$('browser-workspace'),view:$('browser-view'),state:$('browser-state'),panel:$('browser-panel'),close:$('browser-close'),confirm:$('browser-confirm'),overlay:$('prompt-overlay'),status,onDispatch:row=>{writeDownloads(recordDispatch(downloadEvidence,row));downloads.render();},onDownload:row=>{writeDownloads(recordDownload(downloadEvidence,row));downloads.render();}});
 $('browser-relay').value=load('otherwise.wisp','');
 let generating=false;
 $('mode').value=load('otherwise.mode','grammar');
@@ -41,7 +44,7 @@ async function fresh(session){
   generating=true;
   const controls=['mode','family','premise','new-send','send-current','save','like','dislike'].map($);
   const old=controls.map(c=>c.disabled);controls.forEach(c=>c.disabled=true);
-  try{if(!navigator.serviceWorker?.controller)throw Error('Reload after PWA installation to enable local asset caching.');const seed=mode==='lfm'?'':procedural();status('Finding a remote conceptual association…');const learned=learningRatings();const gap=await nextAssociation(associations,learned);if(workspace.session()!==session)return false;const core=await local({mode,seed,gap,...examples(learned),recent});if(workspace.session()!==session)return false;display(core);associations=rememberAssociation(associations,core,gap);store(ASSOCIATION_KEY,associations);graph.sync();status('Generated on device from a structural gap.');return true;}
+  try{if(android){if(globalThis.InfiniteAndroid.modelState()!=='ready')throw Error('Install the local model first (Local model, below the mode selector).');}else if(!navigator.serviceWorker?.controller)throw Error('Reload after PWA installation to enable local asset caching.');const seed=mode==='lfm'?'':procedural();status('Finding a remote conceptual association…');const learned=learningRatings();const gap=await nextAssociation(associations,learned);if(workspace.session()!==session)return false;const core=await local({mode,seed,gap,...examples(learned),recent});if(workspace.session()!==session)return false;display(core);associations=rememberAssociation(associations,core,gap);store(ASSOCIATION_KEY,associations);graph.sync();status('Generated on device from a structural gap.');return true;}
   catch(e){if(workspace.session()!==session)return false;try{display(procedural());status(`Local model unavailable: ${e.message} Grammar fallback shown; not automatically sent.`);}catch(fallback){status(`Local model unavailable: ${e.message}. Grammar fallback unavailable: ${fallback.message}`);}return false;}
   finally{generating=false;controls.forEach((c,i)=>c.disabled=old[i]);}
 }
@@ -77,13 +80,20 @@ async function openProvider(){
   catch(error){$('browser-state').textContent=error.message;status(error.message);}
 }
 $('browser-open').onclick=openProvider;
-$('target').onchange=()=>{ $('browser-close').onclick();store('otherwise.target',$('target').value);if($('browser-relay').value.trim())void openProvider();};
+$('target').onchange=()=>{ $('browser-close').onclick();store('otherwise.target',$('target').value);if(android||$('browser-relay').value.trim())void openProvider();};
 $('browser-relay').onchange=()=>{$('browser-close').onclick();store('otherwise.wisp',$('browser-relay').value.trim());};
 $('new-send').onclick=()=>send(true);
 $('send-current').onclick=()=>send(false);
 initEvaluation({session:()=>workspace.session(),local});
 render();
-if('serviceWorker' in navigator){
+if(android){
+  /** No service worker in the shell: bundled assets and the verified model are served natively. */
+  const model=$('model-install');
+  const modelUI=()=>{const state=globalThis.InfiniteAndroid.modelState();model.hidden=state==='ready';model.disabled=state==='installing';};
+  model.onclick=()=>{globalThis.InfiniteAndroid.installModel();modelUI();status('Downloading and verifying the local model (about 900 MB)…');};
+  globalThis.InfiniteAndroidEvents.emit=(emit=>json=>{emit(json);try{const d=JSON.parse(json);if(d.type==='model'){modelUI();if(d.message)status(d.message);}}catch{}})(globalThis.InfiniteAndroidEvents.emit);
+  modelUI();
+} else if('serviceWorker' in navigator){
   navigator.serviceWorker.register('./sw.js').then(()=>{
     if(!globalThis.crossOriginIsolated){$('browser-state').textContent='Reload once after service worker activation to open the browser.';return;}
     if($('browser-relay').value.trim())void openProvider();

@@ -58,7 +58,7 @@ The historical namespace remains unchanged to avoid losing existing data after t
 
 The service worker precaches listed shell resources, claims clients on activation and uses cache-first lookup. Successful complete same-origin model/runtime responses are eligible for caching on first use. Range requests, non-GET requests and out-of-scope/cross-origin requests are not intercepted. Cache writes can fail silently; quota or eviction may prevent offline inference. Cache identifiers must be updated when the corresponding shell or model/runtime changes.
 
-The mandatory overlay update bumps the shell cache to otherwise-v10 but retains the historical namespace and unchanged model cache, avoiding unnecessary weight downloads. No explicit storage-persistence request or full offline readiness check is implemented. Cached local inference avoids model redownloads, but the interactive app requires a live provider; there is no offline standalone UI.
+The mandatory overlay update bumps the shell cache to otherwise-v10 but retains the historical namespace and unchanged model cache, avoiding unnecessary weight downloads. Adding app/android-workspace.mjs to the shell (the PWA imports it on every platform) bumped the shell cache to otherwise-v11. No explicit storage-persistence request or full offline readiness check is implemented. Cached local inference avoids model redownloads, but the interactive app requires a live provider; there is no offline standalone UI.
 
 See [embedded WASM browser](BROWSER_VM.md) for the guest build, isolation and network contract. The relay URL is stored locally as otherwise.wisp; credentials in the relay URL are rejected.
 

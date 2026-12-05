@@ -1,9 +1,9 @@
 // Retain the historical cache namespace so upgrades remove stale shells without re-downloading the model.
-const SHELL_CACHE='otherwise-v10';
+const SHELL_CACHE='otherwise-v11';
 const ASSET_CACHE='otherwise-lfm3-9cda8fa-runtime-4.3.2';
 /** Cross-origin isolation for the WASM kernel and workers on static HTTPS hosts. */
 function isolated(response){if(!response||response.status!==200||response.type==='opaque')return response;const headers=new Headers(response.headers);headers.set('Cross-Origin-Opener-Policy','same-origin');headers.set('Cross-Origin-Embedder-Policy','require-corp');return new Response(response.body,{status:response.status,statusText:response.statusText,headers});}
-const SHELL=['./','./index.html','./evaluation.html','./evaluation.mjs','./evaluation-study.mjs','./download-evidence.mjs','./style.css','./app.mjs','./browser-workspace.mjs','./grammar.mjs','./feedback.mjs','./creativity.mjs','./graph-explorer.mjs','./model.mjs','./model-worker.mjs','./providers.mjs','./manifest.webmanifest','./icon.svg','./icon-192.png','./icon-512.png'];
+const SHELL=['./','./index.html','./evaluation.html','./evaluation.mjs','./evaluation-study.mjs','./download-evidence.mjs','./style.css','./app.mjs','./browser-workspace.mjs','./android-workspace.mjs','./grammar.mjs','./feedback.mjs','./creativity.mjs','./graph-explorer.mjs','./model.mjs','./model-worker.mjs','./providers.mjs','./manifest.webmanifest','./icon.svg','./icon-192.png','./icon-512.png'];
 self.addEventListener('install',event=>event.waitUntil(caches.open(SHELL_CACHE).then(c=>c.addAll(SHELL)).then(()=>self.skipWaiting())));
 self.addEventListener('activate',event=>event.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(k=>k.startsWith('otherwise-')&&![SHELL_CACHE,ASSET_CACHE].includes(k)).map(k=>caches.delete(k)))).then(()=>self.clients.claim())));
 self.addEventListener('fetch',event=>{

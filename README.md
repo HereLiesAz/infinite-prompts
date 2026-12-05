@@ -2,6 +2,10 @@
 
 An installable live image-provider browser with a prompt-generator overlay for painting references. Generate conceptually specific, visually underdetermined premises using a procedural grammar or optional on-device LFM3 inference. Edit, favorite, like (+), dislike (−), export and dispatch prompts. Votes personalize future grammar candidates and local LFM examples; favorites are independent bookmarks. Open Concept graph to inspect ranked structural paths and local preference evidence. The embedded Chromium VM is mandatory: load the actual provider, sign in there, confirm the visible composer, then generate and send from the overlay. No standalone generator, separate-tab route or extension dispatch is available.
 
+## Android
+
+A native Android shell hosts the provider in a real WebView with the prompt overlay as a bottom sheet. See [Android app](docs/ANDROID.md); it is built and unit-tested but not yet run on a device.
+
 ## Quick start
 
 From the repository root:
