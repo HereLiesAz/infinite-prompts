@@ -25,6 +25,8 @@ The target [CI workflow](../.github/workflows/ci.yml) uses Node 22 and Python 3.
 | [feedback-ui.test.mjs](../tests/feedback-ui.test.mjs) | Actual application handlers, persistence, independent bookmarks and selection after editing/restoring/reload |
 | [bridge.test.mjs](../tests/bridge.test.mjs) | Retired extension rejects dispatch and has no website permissions |
 | [browser-workspace.test.mjs](../tests/browser-workspace.test.mjs) | Relay and frame validation, source checks, mandatory overlay visibility, login acknowledgment, composer probe, single submit request, stale session rejection and no alternative entry point |
+| [android-workspace.test.mjs](../tests/android-workspace.test.mjs) | Android overlay contract through a fake native bridge: locked until ready plus probe, stale provider events, single send, rejection locking, close and leave invalidation, download filtering, formatted-length limit |
+| [android-workspace-regression.test.mjs](../tests/android-workspace-regression.test.mjs) | Android overlay edge cases: 75 s request and probe timeouts, malformed and replayed native events, stale session numbers after relock, reopen/close races, panel toggle and re-expand on lock, download-unavailable, bridge detection, blob-to-share-sheet interception |
 | [branding.test.mjs](../tests/branding.test.mjs) | Public title, installed name, unchanged manifest ID, extension and package names; added with branding correction |
 | [test_model.py](../tests/test_model.py) | Chunk reconstruction, tampering, preservation of previous output, wrong weight manifest |
 
