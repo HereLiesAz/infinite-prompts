@@ -13,8 +13,10 @@ fun synthesisInstruction(mode: SynthesisMode, rhetoricalDevice: String = "chiasm
 
 /** Assemble a provider-neutral prompt for callers to send to their own local or remote model.
  * This module never makes a network request, holds credentials or claims to validate a synthesis.
+ * With a [context], mechanism meanings (and, outside IMAGE_PREMISE, lexical material) follow the evidence.
  */
-fun synthesisPrompt(gap: StructuralGap, mode: SynthesisMode, rhetoricalDevice: String = "chiasmus"): String =
+fun synthesisPrompt(gap: StructuralGap, mode: SynthesisMode, rhetoricalDevice: String = "chiasmus", context: PromptContext? = null): String =
     synthesisInstruction(mode, rhetoricalDevice) + "\nAnchor: " + gap.nodeA.id +
         "\nRemote domain: " + gap.nodeB.id +
-        "\nShared mechanisms: " + gap.sharedBridges.joinToString("; ").ifEmpty { "No typed mechanism established; treat the analogy as a hypothesis." }
+        "\nShared mechanisms: " + gap.sharedBridges.joinToString("; ").ifEmpty { "No typed mechanism established; treat the analogy as a hypothesis." } +
+        (context?.blocks(gap.sharedBridges, mode)?.takeIf { it.isNotEmpty() }?.let { "\n" + it } ?: "")

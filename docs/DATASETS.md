@@ -6,11 +6,12 @@ Concept and word data used by the creativity module lives in [creativity/data/](
 | --- | --- | --- | --- |
 | `library.tsv` | Authored (160 mechanisms, 60 tensions, 167 domain vehicles) | Project's own | Mechanisms and vehicles join the image-premise pool. The 60 generic tensions are held out of it (they suit the text modes). |
 | `app-concepts.tsv` | Authored: the app's 16 tensions and 24 vehicles, ids frozen | Project's own | Anchors of the image-premise pool. Added links to library mechanisms are author judgment. |
-| `definitions.tsv` | Authored one-line mechanism definitions | Project's own | Prompt text and explorer tooltips (later PRs). |
-| `lexicon.tsv` | Open English WordNet 2024 (CC BY 4.0, Princeton notice) and VerbNet 3.4 | See NOTICE.md; attribution required | Lexical material for text modes (later PR). |
+| `definitions.tsv` | Authored one-line mechanism definitions | Project's own | Mechanism meanings in every prompt (PWA image instruction included); explorer tooltips later. |
+| `lexicon.tsv` | Open English WordNet 2024 (CC BY 4.0, Princeton notice) and VerbNet 3.4 | See NOTICE.md; attribution required | Lexical material in text-mode prompts; never in image premises. |
+| `norms.tsv` | wordfreq Zipf frequencies, 38,382 words | CC BY-SA 4.0 (attribution in NOTICE.md); keep the file under that license | Orders lexical words by familiarity in text-mode prompts. Not shipped to the site. |
 | `swow-words.tsv` | Authored cue-word choices | Project's own | Maps concepts to SWOW words (later PR). |
 
-Larger datasets (word norms, idioms, the SWOW association graph) arrive in later PRs of the creativity redesign and are listed here when they do.
+Larger datasets (idioms, the SWOW association graph) arrive in later PRs of the creativity redesign and are listed here when they do.
 
 ## Licensing choices on record
 

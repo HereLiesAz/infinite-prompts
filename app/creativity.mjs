@@ -61,7 +61,7 @@ async function loadRuntime(){
 
 /** Load and validate the built vector catalog before ranking. No private text is encoded. */
 export async function rankCurrentAssociations(history,load=loadRuntime){
-  const {rankAssociations,imageSynthesisInstruction,embeddingRows,embeddingMetadata}=await load();
+  const {rankAssociations,imageSynthesisInstruction,synthesisContextFor,embeddingRows,embeddingMetadata}=await load();
   const known=CONCEPT_ROWS.map(x=>x.split('\t')).filter(x=>x[1]!=='MECHANISM_BRIDGE').map(x=>x[0]);
   if(embeddingMetadata?.dimension!==384||embeddingMetadata?.model!=='sentence-transformers/all-MiniLM-L6-v2'||embeddingMetadata?.revision!=='8b3219a92973c328a8e22fadcfa821b5dc75636a'||!Array.isArray(embeddingRows)||embeddingRows.length!==known.length)throw Error('Invalid semantic vector catalog.');
   const ids=new Set();for(const row of embeddingRows){const [id,raw]=row.split('\t');const values=raw?.split(',').map(Number);if(!known.includes(id)||ids.has(id)||values?.length!==embeddingMetadata.dimension||values.some(x=>!Number.isFinite(x))||Math.abs(values.reduce((sum,x)=>sum+x*x,0)-1)>0.001)throw Error('Invalid semantic vector.');ids.add(id);}
@@ -71,11 +71,20 @@ export async function rankCurrentAssociations(history,load=loadRuntime){
     return {anchor,remote,novelty:Number(novelty),observed:Number(observed),bridges:bridgeList.split('|'),semanticDistance:distance?Number(distance):null};
   });
   if(ranked.some(x=>!Number.isFinite(x.novelty)||!Number.isFinite(x.observed)||!x.bridges[0]||!Number.isFinite(x.semanticDistance)||x.semanticDistance<0||x.semanticDistance>2))throw Error('Invalid graph runtime response.');
-  return {ranked,instruction:imageSynthesisInstruction(),embeddingMetadata};
+  return {ranked,instruction:imageSynthesisInstruction(),context:synthesisContextFor,embeddingMetadata};
+}
+
+const DEFINITION_ROWS=Object.entries(MECHANISM_DEFINITIONS).map(([id,text])=>id+'\t'+text).join('\n');
+
+/** Append what the shared mechanisms mean. Image premises get meanings only, never word lists (Kotlin enforces it). */
+export function withMeanings(instruction,context,bridges){
+  const extra=typeof context==='function'?context('IMAGE_PREMISE',bridges.join('|'),DEFINITION_ROWS):'';
+  return extra?instruction+'\n'+extra:instruction;
 }
 
 /** Select a least-used pair from the genuine semantic ranking. */
 export async function nextAssociation(history,ratings,rng=Math.random,load=loadRuntime){
-  const {ranked,instruction,embeddingMetadata}=await rankCurrentAssociations(history,load);
-  return {...selectAssociation(ranked,history,ratings,rng),instruction,embeddingRevision:embeddingMetadata.revision};
+  const {ranked,instruction,context,embeddingMetadata}=await rankCurrentAssociations(history,load);
+  const gap=selectAssociation(ranked,history,ratings,rng);
+  return {...gap,instruction:withMeanings(instruction,context,gap.bridges),embeddingRevision:embeddingMetadata.revision};
 }

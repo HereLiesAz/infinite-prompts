@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {CONCEPT_ROWS,associationHistory,rememberAssociation,selectAssociation,nextAssociation} from '../app/creativity.mjs';
+import {CONCEPT_ROWS,associationHistory,rememberAssociation,selectAssociation,nextAssociation,withMeanings} from '../app/creativity.mjs';
 
 const gap=(anchor,remote,observed=0)=>({anchor,remote,bridges:['threshold'],novelty:1.6,observed});
 test('pair usage outranks preference; history credits only one record per core',()=>{
@@ -37,3 +37,13 @@ test('adapter passes observed pairs into Kotlin and forwards the shared synthesi
 });
 
 test('missing encoder data fails visibly rather than pretending to have semantic vectors',async()=>{await assert.rejects(nextAssociation([],[],Math.random,async()=>({rankAssociations(){throw Error('Must not rank without vectors');}})),/Invalid semantic vector catalog/);});
+
+test('mechanism meanings extend the instruction only when the Kotlin export supplies them',()=>{
+  assert.equal(withMeanings('Base.',undefined,['threshold']),'Base.');
+  assert.equal(withMeanings('Base.',()=>'','threshold'.split('|')),'Base.');
+  let seen;
+  const out=withMeanings('Base.',(mode,bridges,defs)=>{seen={mode,bridges,defs};return 'Mechanism meanings:\n- threshold: x';},['threshold','scarcity']);
+  assert.equal(out,'Base.\nMechanism meanings:\n- threshold: x');
+  assert.equal(seen.mode,'IMAGE_PREMISE');assert.equal(seen.bridges,'threshold|scarcity');
+  assert.match(seen.defs,/^irreversible commitment\t/m);assert.match(seen.defs,/^threshold\tA state change/m);
+});
