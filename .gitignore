@@ -15,3 +15,7 @@ app/browser-runtime/
 app/creativity-runtime/
 .gradle/
 .kotlin/
+android/.gradle/
+android/build/
+android/app/build/
+android/local.properties

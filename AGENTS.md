@@ -16,6 +16,7 @@ Read [design](docs/DESIGN.md), [architecture](docs/ARCHITECTURE.md), [model](doc
 - Preserve existing browser data and installed app identity when changing branding. Historical persistence identifiers are not product names.
 - Preserve the pinned upstream revision, file set, external weight digest, ordered chunk verification and ordinary Git storage in scripts/model.py. Never bypass the build's site-size guard.
 - Never send a generated fallback automatically. Provider dispatch requires user action; the bridge does not automatically retry a dispatched click. Report actual provider acceptance only when verified.
+- The Android shell (android/, docs/ANDROID.md) is the sanctioned Android form of the same overlay: its guest is the device WebView, native code runs the fixed composer adapters from extension/composer.mjs, and no native object is ever exposed to the provider page. Do not widen that bridge or add a send path that skips the probe.
 - The legacy desktop extension is retired. Do not restore its dispatch or expand the guest trust boundary without an explicit decision and security review.
 - Follow .github/WORKFLOW_POLICY.md and the central repository's current policy. New workflow implementations belong in HereLiesAz/workflows first. Do not bypass reviewed target-local admission.
 
