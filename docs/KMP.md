@@ -22,9 +22,10 @@ app/           web client (JavaScript), retired module by module
 | Step | State |
 | --- | --- |
 | Android shell on main | done (#10) |
-| `shared/` module with provider table, prompt rule, navigation and host rules; Android consumes it | PR 12 |
-| Model pins and manifest parsing in `shared/` (`ModelManifest`, kotlinx-serialization-json) | this change; per-chunk hashing and install stay in Android `ModelStore` until a common SHA-256 is chosen |
-| Grammar, feedback, download evidence, evaluation study | pending |
+| `shared/` module with provider table, prompt rule, navigation and host rules; Android consumes it | done (#12) |
+| Model pins and manifest parsing in `shared/` (`ModelManifest`, kotlinx-serialization-json) | done (#13); per-chunk hashing and install stay in Android `ModelStore` until a common SHA-256 is chosen |
+| Grammar and feedback in `shared/` (`Grammar`, `GrammarData`, `Feedback`) | this change; `app/grammar.mjs` and `app/feedback.mjs` stay until the web client moves over, guarded by golden parity (`tests/grammar-golden.test.mjs`, `GrammarParityTest`) |
+| Download evidence, evaluation study | pending |
 | One workspace state machine behind a transport interface | pending |
 | Compose Multiplatform UI on web (Wasm) and Android | pending |
 | Android native ONNX Runtime inference behind an `InferenceEngine` interface | pending; spike results in the project notes: ORT 1.30.0 loads and runs the graph on CPU, ARM unverified |

@@ -24,7 +24,7 @@ Git chunks -> scripts/model.py -> dist/ -> proposed Pages deployment
 | [creativity/](../creativity/) | Reusable Kotlin Multiplatform graph and synthesis contracts |
 | [app/model.mjs](../app/model.mjs) | Local-model context, filter, worker client |
 | [app/model-worker.mjs](../app/model-worker.mjs) | Lazy pipeline and sampling |
-| [shared/](../shared/) | Kotlin Multiplatform module (jvm, wasmJs): provider table and prompt rule today; the single source for logic shared by the PWA and Android as the rewrite in [KMP.md](KMP.md) proceeds |
+| [shared/](../shared/) | Kotlin Multiplatform module (jvm, wasmJs): provider table and prompt rule, model manifest, grammar and feedback today; the single source for logic shared by the PWA and Android as the rewrite in [KMP.md](KMP.md) proceeds |
 | [app/providers.mjs](../app/providers.mjs) | Provider IDs, URLs and formatting; a copy guarded against drift from `shared/` until the web client moves over |
 | [app/browser-workspace.mjs](../app/browser-workspace.mjs) | Embedded browser lifecycle and validated parent protocol |
 | [scripts/browser.py](../scripts/browser.py) | Pinned guest frame build and narrow control patch |

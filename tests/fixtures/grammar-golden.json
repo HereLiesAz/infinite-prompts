@@ -1,0 +1,3354 @@
+{
+ "runs": [
+  {
+   "seed": 71,
+   "family": "consequence",
+   "ratings": [],
+   "avoid": [],
+   "out": [
+    {
+     "core": "How an act of decency inadvertently made it necessary to give up the difference it was supposed to make.",
+     "family": "consequence"
+    },
+    {
+     "core": "How an act of decency inadvertently made it necessary to give up the right to expect more.",
+     "family": "consequence"
+    },
+    {
+     "core": "The peculiar things that became necessary because of an act of decency.",
+     "family": "consequence"
+    },
+    {
+     "core": "Everything that became possible at the expense of what had made it worthwhile.",
+     "family": "consequence"
+    },
+    {
+     "core": "The extraordinarily considerate consequences of being content.",
+     "family": "consequence"
+    },
+    {
+     "core": "What was sacrificed in the interest of generosity.",
+     "family": "consequence"
+    },
+    {
+     "core": "Everything that became possible at the expense of the freedom to choose otherwise.",
+     "family": "consequence"
+    },
+    {
+     "core": "What was sacrificed in the interest of modesty.",
+     "family": "consequence"
+    },
+    {
+     "core": "Everything that became possible at the expense of what had made it worthwhile.",
+     "family": "consequence"
+    },
+    {
+     "core": "Everything that became possible at the expense of the little that had been promised.",
+     "family": "consequence"
+    },
+    {
+     "core": "What was sacrificed in the interest of independence.",
+     "family": "consequence"
+    },
+    {
+     "core": "Everything that became possible at the expense of the freedom to choose otherwise.",
+     "family": "consequence"
+    },
+    {
+     "core": "The inexplicably generous consequences of being content.",
+     "family": "consequence"
+    },
+    {
+     "core": "The entirely avoidable consequences of making oneself indispensable.",
+     "family": "consequence"
+    },
+    {
+     "core": "What was sacrificed in the interest of generosity.",
+     "family": "consequence"
+    },
+    {
+     "core": "The painstakingly sincere consequences of refusing to compromise.",
+     "family": "consequence"
+    },
+    {
+     "core": "The unforeseen difficulty of being content once nothing could be changed without making things worse.",
+     "family": "consequence"
+    },
+    {
+     "core": "How an innocent preference inadvertently made it necessary to give up the only thing that mattered.",
+     "family": "consequence"
+    },
+    {
+     "core": "The peculiar things that became necessary because of an admirable intention.",
+     "family": "consequence"
+    },
+    {
+     "core": "How an admirable intention inadvertently made it necessary to give up the difference it was supposed to make.",
+     "family": "consequence"
+    },
+    {
+     "core": "Everything that became possible at the expense of the possibility of being understood.",
+     "family": "consequence"
+    },
+    {
+     "core": "How an extraordinary achievement inadvertently made it necessary to give up the little that had been promised.",
+     "family": "consequence"
+    },
+    {
+     "core": "How a little independence inadvertently made it necessary to give up the little that had been promised.",
+     "family": "consequence"
+    },
+    {
+     "core": "Everything that became possible at the expense of the right to expect more.",
+     "family": "consequence"
+    },
+    {
+     "core": "How an admirable intention inadvertently made it necessary to give up the freedom to choose otherwise.",
+     "family": "consequence"
+    },
+    {
+     "core": "The completely inadvertent consequences of refusing to compromise.",
+     "family": "consequence"
+    },
+    {
+     "core": "The entirely rational consequences of trying to help.",
+     "family": "consequence"
+    },
+    {
+     "core": "The unnecessarily permanent consequences of trying to belong.",
+     "family": "consequence"
+    },
+    {
+     "core": "What was sacrificed in the interest of independence.",
+     "family": "consequence"
+    },
+    {
+     "core": "Everything that became possible at the expense of the only thing that mattered.",
+     "family": "consequence"
+    },
+    {
+     "core": "The inexplicably generous consequences of being reasonable.",
+     "family": "consequence"
+    },
+    {
+     "core": "What was sacrificed in the interest of faithfulness.",
+     "family": "consequence"
+    },
+    {
+     "core": "The peculiar things that became necessary because of an admirable intention.",
+     "family": "consequence"
+    },
+    {
+     "core": "What was sacrificed in the interest of decency.",
+     "family": "consequence"
+    },
+    {
+     "core": "The unforeseen difficulty of trying to be useful once nothing could be changed without making things worse.",
+     "family": "consequence"
+    },
+    {
+     "core": "The peculiar things that became necessary because of a reasonable expectation.",
+     "family": "consequence"
+    },
+    {
+     "core": "Everything that became possible at the expense of everything worth preserving.",
+     "family": "consequence"
+    },
+    {
+     "core": "The perfectly innocent consequences of being taken seriously.",
+     "family": "consequence"
+    },
+    {
+     "core": "The meticulously justified consequences of being considerate.",
+     "family": "consequence"
+    },
+    {
+     "core": "The unforeseen difficulty of being considerate once there was no longer any need to pretend.",
+     "family": "consequence"
+    },
+    {
+     "core": "How an extraordinary achievement inadvertently made it necessary to give up the possibility of being understood.",
+     "family": "consequence"
+    },
+    {
+     "core": "The unforeseen difficulty of being forgiven once everyone agreed that nothing had been lost.",
+     "family": "consequence"
+    },
+    {
+     "core": "The peculiar things that became necessary because of a perfectly modest hope.",
+     "family": "consequence"
+    },
+    {
+     "core": "The peculiar things that became necessary because of a harmless indulgence.",
+     "family": "consequence"
+    },
+    {
+     "core": "How an act of decency inadvertently made it necessary to give up the reason for continuing.",
+     "family": "consequence"
+    },
+    {
+     "core": "The unforeseen difficulty of being entirely correct once nothing could be changed without making things worse.",
+     "family": "consequence"
+    },
+    {
+     "core": "How an honest mistake inadvertently made it necessary to give up the only thing that mattered.",
+     "family": "consequence"
+    },
+    {
+     "core": "The unforeseen difficulty of being spared the consequences once the distinction could no longer be maintained.",
+     "family": "consequence"
+    },
+    {
+     "core": "The unforeseen difficulty of trying to belong once nobody could afford to want anything else.",
+     "family": "consequence"
+    },
+    {
+     "core": "How a harmless indulgence inadvertently made it necessary to give up what had made it worthwhile.",
+     "family": "consequence"
+    }
+   ]
+  },
+  {
+   "seed": 71,
+   "family": "reversal",
+   "ratings": [],
+   "avoid": [],
+   "out": [
+    {
+     "core": "The circumstances under which the only alternative became unthinkable.",
+     "family": "reversal"
+    },
+    {
+     "core": "The day the original intention became an inconvenience.",
+     "family": "reversal"
+    },
+    {
+     "core": "The last time faithfulness could be mistaken for something worthwhile.",
+     "family": "reversal"
+    },
+    {
+     "core": "How what had been mistaken for progress became the only acceptable alternative.",
+     "family": "reversal"
+    },
+    {
+     "core": "When a harmless indulgence was no longer an adequate excuse.",
+     "family": "reversal"
+    },
+    {
+     "core": "How independence eventually became a purely ceremonial distinction.",
+     "family": "reversal"
+    },
+    {
+     "core": "The day the exception became indispensable.",
+     "family": "reversal"
+    },
+    {
+     "core": "When a sincere conviction was no longer an adequate excuse.",
+     "family": "reversal"
+    },
+    {
+     "core": "The day there was nothing left to disagree about.",
+     "family": "reversal"
+    },
+    {
+     "core": "When a sincere conviction was no longer an adequate excuse.",
+     "family": "reversal"
+    },
+    {
+     "core": "When an honest mistake was no longer an adequate excuse.",
+     "family": "reversal"
+    },
+    {
+     "core": "The day being understood became undesirable.",
+     "family": "reversal"
+    },
+    {
+     "core": "When a sincere conviction was no longer an adequate excuse.",
+     "family": "reversal"
+    },
+    {
+     "core": "How optimism eventually became a purely ceremonial distinction.",
+     "family": "reversal"
+    },
+    {
+     "core": "How sincerity eventually became an administrative inconvenience.",
+     "family": "reversal"
+    },
+    {
+     "core": "The day the exception became indispensable.",
+     "family": "reversal"
+    },
+    {
+     "core": "How certainty eventually became a customary indulgence.",
+     "family": "reversal"
+    },
+    {
+     "core": "The last time optimism could be mistaken for something worthwhile.",
+     "family": "reversal"
+    },
+    {
+     "core": "The circumstances under which the exception became indispensable.",
+     "family": "reversal"
+    },
+    {
+     "core": "The circumstances under which being understood became undesirable.",
+     "family": "reversal"
+    },
+    {
+     "core": "How what nobody had intended became the only acceptable alternative.",
+     "family": "reversal"
+    },
+    {
+     "core": "The circumstances under which it was no longer reasonable to try.",
+     "family": "reversal"
+    },
+    {
+     "core": "The day success became a liability.",
+     "family": "reversal"
+    },
+    {
+     "core": "The last time generosity could be mistaken for something worthwhile.",
+     "family": "reversal"
+    },
+    {
+     "core": "The day it became necessary to be grateful.",
+     "family": "reversal"
+    },
+    {
+     "core": "The circumstances under which it became impolite to remember.",
+     "family": "reversal"
+    },
+    {
+     "core": "How what was meant to be temporary became the only acceptable alternative.",
+     "family": "reversal"
+    },
+    {
+     "core": "The last time innocence could be mistaken for something worthwhile.",
+     "family": "reversal"
+    },
+    {
+     "core": "How compassion eventually became a condition of acceptance.",
+     "family": "reversal"
+    },
+    {
+     "core": "The day the difference no longer mattered.",
+     "family": "reversal"
+    },
+    {
+     "core": "How honesty eventually became a condition of acceptance.",
+     "family": "reversal"
+    },
+    {
+     "core": "How fairness eventually became a prerequisite for forgiveness.",
+     "family": "reversal"
+    },
+    {
+     "core": "The day being understood became undesirable.",
+     "family": "reversal"
+    },
+    {
+     "core": "When an innocent preference was no longer an adequate excuse.",
+     "family": "reversal"
+    },
+    {
+     "core": "How optimism eventually became a matter of convenience.",
+     "family": "reversal"
+    },
+    {
+     "core": "The day the only alternative became unthinkable.",
+     "family": "reversal"
+    },
+    {
+     "core": "How what nobody had intended became the only acceptable alternative.",
+     "family": "reversal"
+    },
+    {
+     "core": "The day it was no longer reasonable to try.",
+     "family": "reversal"
+    },
+    {
+     "core": "The last time consistency could be mistaken for something worthwhile.",
+     "family": "reversal"
+    },
+    {
+     "core": "The circumstances under which the original question became irrelevant.",
+     "family": "reversal"
+    },
+    {
+     "core": "The circumstances under which there was nothing left to disagree about.",
+     "family": "reversal"
+    },
+    {
+     "core": "How sincerity eventually became a reasonable compromise.",
+     "family": "reversal"
+    },
+    {
+     "core": "How patience eventually became an obligation.",
+     "family": "reversal"
+    },
+    {
+     "core": "The last time discretion could be mistaken for something worthwhile.",
+     "family": "reversal"
+    },
+    {
+     "core": "The last time modesty could be mistaken for something worthwhile.",
+     "family": "reversal"
+    },
+    {
+     "core": "The circumstances under which the best possible outcome became unacceptable.",
+     "family": "reversal"
+    },
+    {
+     "core": "The last time faithfulness could be mistaken for something worthwhile.",
+     "family": "reversal"
+    },
+    {
+     "core": "The circumstances under which nothing better could be permitted.",
+     "family": "reversal"
+    },
+    {
+     "core": "How what had once been unthinkable became the only acceptable alternative.",
+     "family": "reversal"
+    },
+    {
+     "core": "How what was meant to be temporary became the only acceptable alternative.",
+     "family": "reversal"
+    }
+   ]
+  },
+  {
+   "seed": 71,
+   "family": "complicity",
+   "ratings": [],
+   "avoid": [],
+   "out": [
+    {
+     "core": "The thoroughly well-intentioned way in which everyone came to believe that there would always be another opportunity.",
+     "family": "complicity"
+    },
+    {
+     "core": "The thoroughly well-intentioned way in which everyone came to believe that everything could be made right.",
+     "family": "complicity"
+    },
+    {
+     "core": "The day nothing could be improved without admitting what had happened.",
+     "family": "complicity"
+    },
+    {
+     "core": "How everyone managed to justify what was meant to be temporary.",
+     "family": "complicity"
+    },
+    {
+     "core": "Everything that happened while everyone concentrated on getting precisely what was wanted.",
+     "family": "complicity"
+    },
+    {
+     "core": "The day everyone had been proved right.",
+     "family": "complicity"
+    },
+    {
+     "core": "The peculiarly dignified way in which everyone came to believe that good intentions were sufficient.",
+     "family": "complicity"
+    },
+    {
+     "core": "What nobody was willing to prevent for fear of being unreasonable.",
+     "family": "complicity"
+    },
+    {
+     "core": "How everyone managed to justify what was meant to be temporary.",
+     "family": "complicity"
+    },
+    {
+     "core": "How everyone managed to justify what had never been promised.",
+     "family": "complicity"
+    },
+    {
+     "core": "The day no one was entitled to complain.",
+     "family": "complicity"
+    },
+    {
+     "core": "What nobody was willing to prevent for fear of being unreasonable.",
+     "family": "complicity"
+    },
+    {
+     "core": "How everyone managed to justify what had never been promised.",
+     "family": "complicity"
+    },
+    {
+     "core": "Everything that happened while everyone concentrated on being content.",
+     "family": "complicity"
+    },
+    {
+     "core": "The day nobody could afford to want anything else.",
+     "family": "complicity"
+    },
+    {
+     "core": "Everything that happened while everyone concentrated on making oneself indispensable.",
+     "family": "complicity"
+    },
+    {
+     "core": "What nobody was willing to prevent for fear of being unreasonable.",
+     "family": "complicity"
+    },
+    {
+     "core": "The unnecessarily elaborate way in which everyone came to believe that there would always be another opportunity.",
+     "family": "complicity"
+    },
+    {
+     "core": "How everyone managed to justify what had been mistaken for progress.",
+     "family": "complicity"
+    },
+    {
+     "core": "The day nothing could be changed without making things worse.",
+     "family": "complicity"
+    },
+    {
+     "core": "The extraordinarily considerate way in which everyone came to believe that everyone wanted the same thing.",
+     "family": "complicity"
+    },
+    {
+     "core": "The day everyone agreed that nothing had been lost.",
+     "family": "complicity"
+    },
+    {
+     "core": "The perfectly reasonable way in which everyone came to believe that there would always be another opportunity.",
+     "family": "complicity"
+    },
+    {
+     "core": "How everyone managed to justify what everyone had meant to prevent.",
+     "family": "complicity"
+    },
+    {
+     "core": "The completely inadvertent way in which everyone came to believe that the alternative was worse.",
+     "family": "complicity"
+    },
+    {
+     "core": "The unnecessarily permanent way in which everyone came to believe that the alternative was worse.",
+     "family": "complicity"
+    },
+    {
+     "core": "How everyone managed to justify what had been mistaken for progress.",
+     "family": "complicity"
+    },
+    {
+     "core": "The perfectly reasonable way in which everyone came to believe that being useful was enough.",
+     "family": "complicity"
+    },
+    {
+     "core": "Everything that happened while everyone concentrated on keeping a promise.",
+     "family": "complicity"
+    },
+    {
+     "core": "How everyone managed to justify what nobody had intended.",
+     "family": "complicity"
+    },
+    {
+     "core": "The day nobody could afford to want anything else.",
+     "family": "complicity"
+    },
+    {
+     "core": "Everything that happened while everyone concentrated on making oneself indispensable.",
+     "family": "complicity"
+    },
+    {
+     "core": "What happened instead of what had never been promised.",
+     "family": "complicity"
+    },
+    {
+     "core": "What nobody was willing to prevent for fear of being unreasonable.",
+     "family": "complicity"
+    },
+    {
+     "core": "How everyone managed to justify what everyone had agreed to forget.",
+     "family": "complicity"
+    },
+    {
+     "core": "Everything that happened while everyone concentrated on being content.",
+     "family": "complicity"
+    },
+    {
+     "core": "Everything that happened while everyone concentrated on keeping a promise.",
+     "family": "complicity"
+    },
+    {
+     "core": "What happened instead of what had previously required no explanation.",
+     "family": "complicity"
+    },
+    {
+     "core": "Everything that happened while everyone concentrated on being forgiven.",
+     "family": "complicity"
+    },
+    {
+     "core": "Everything that happened while everyone concentrated on being considerate.",
+     "family": "complicity"
+    },
+    {
+     "core": "What nobody was willing to prevent for fear of being unreasonable.",
+     "family": "complicity"
+    },
+    {
+     "core": "The entirely rational way in which everyone came to believe that the distinction was necessary.",
+     "family": "complicity"
+    },
+    {
+     "core": "How everyone managed to justify what nobody had intended.",
+     "family": "complicity"
+    },
+    {
+     "core": "Everything that happened while everyone concentrated on being entirely correct.",
+     "family": "complicity"
+    },
+    {
+     "core": "Everything that happened while everyone concentrated on doing exactly what was expected.",
+     "family": "complicity"
+    },
+    {
+     "core": "The thoroughly well-intentioned way in which everyone came to believe that nothing worthwhile had been lost.",
+     "family": "complicity"
+    },
+    {
+     "core": "What happened instead of what was meant to be temporary.",
+     "family": "complicity"
+    },
+    {
+     "core": "The completely inadvertent way in which everyone came to believe that nothing worthwhile had been lost.",
+     "family": "complicity"
+    },
+    {
+     "core": "What happened instead of what everyone had agreed to forget.",
+     "family": "complicity"
+    },
+    {
+     "core": "Everything that happened while everyone concentrated on being spared the consequences.",
+     "family": "complicity"
+    }
+   ]
+  },
+  {
+   "seed": 71,
+   "family": "epistemic",
+   "ratings": [],
+   "avoid": [],
+   "out": [
+    {
+     "core": "What could only be understood after the distinction ceased to matter.",
+     "family": "epistemic"
+    },
+    {
+     "core": "The extraordinary misunderstanding that made something nobody had thought worth preserving indispensable.",
+     "family": "epistemic"
+    },
+    {
+     "core": "The unfortunate necessity of believing that everything could be made right.",
+     "family": "epistemic"
+    },
+    {
+     "core": "The quietly disproportionate discovery that there was no longer any need to pretend.",
+     "family": "epistemic"
+    },
+    {
+     "core": "Why what nobody had intended was never considered worth explaining.",
+     "family": "epistemic"
+    },
+    {
+     "core": "The extraordinary misunderstanding that made something that had once seemed sufficient indispensable.",
+     "family": "epistemic"
+    },
+    {
+     "core": "The extraordinary misunderstanding that made something everyone had understood differently indispensable.",
+     "family": "epistemic"
+    },
+    {
+     "core": "Why what was meant to be temporary was never considered worth explaining.",
+     "family": "epistemic"
+    },
+    {
+     "core": "The extraordinary misunderstanding that made something everyone had taken for granted indispensable.",
+     "family": "epistemic"
+    },
+    {
+     "core": "Why what was meant to be temporary was never considered worth explaining.",
+     "family": "epistemic"
+    },
+    {
+     "core": "Why what had previously required no explanation was never considered worth explaining.",
+     "family": "epistemic"
+    },
+    {
+     "core": "The extraordinary misunderstanding that made something that was never meant to last indispensable.",
+     "family": "epistemic"
+    },
+    {
+     "core": "Why what had never been promised was never considered worth explaining.",
+     "family": "epistemic"
+    },
+    {
+     "core": "The implications of discovering that the alternative was worse after everyone had learned to do without it.",
+     "family": "epistemic"
+    },
+    {
+     "core": "The implications of discovering that everything was negotiable before there was any reason for it.",
+     "family": "epistemic"
+    },
+    {
+     "core": "The extraordinary misunderstanding that made something everyone had understood differently indispensable.",
+     "family": "epistemic"
+    },
+    {
+     "core": "The implications of discovering that there would always be another opportunity before anyone had agreed what it meant.",
+     "family": "epistemic"
+    },
+    {
+     "core": "The unfortunate necessity of believing that the alternative was worse.",
+     "family": "epistemic"
+    },
+    {
+     "core": "What could only be understood after it was no longer possible.",
+     "family": "epistemic"
+    },
+    {
+     "core": "What could only be understood long before anyone thought to ask.",
+     "family": "epistemic"
+    },
+    {
+     "core": "The perfectly reasonable discovery that the distinction could no longer be maintained.",
+     "family": "epistemic"
+    },
+    {
+     "core": "The implications of discovering that there would always be another opportunity after the distinction ceased to matter.",
+     "family": "epistemic"
+    },
+    {
+     "core": "The unfortunate necessity of believing that the distinction was necessary.",
+     "family": "epistemic"
+    },
+    {
+     "core": "The extraordinary misunderstanding that made something that had once seemed sufficient indispensable.",
+     "family": "epistemic"
+    },
+    {
+     "core": "What could only be understood before there was any reason for it.",
+     "family": "epistemic"
+    },
+    {
+     "core": "The peculiarly dignified discovery that nothing could be improved without admitting what had happened.",
+     "family": "epistemic"
+    },
+    {
+     "core": "What could only be understood before it was necessary.",
+     "family": "epistemic"
+    },
+    {
+     "core": "Why what had always been considered sufficient was never considered worth explaining.",
+     "family": "epistemic"
+    },
+    {
+     "core": "The extraordinary misunderstanding that made something that should have been unnecessary indispensable.",
+     "family": "epistemic"
+    },
+    {
+     "core": "The implications of discovering that everyone understood the terms before it was necessary.",
+     "family": "epistemic"
+    },
+    {
+     "core": "The implications of discovering that nothing worthwhile had been lost after the distinction ceased to matter.",
+     "family": "epistemic"
+    },
+    {
+     "core": "The extraordinary misunderstanding that made something that was never meant to last indispensable.",
+     "family": "epistemic"
+    },
+    {
+     "core": "Why what everyone had agreed to forget was never considered worth explaining.",
+     "family": "epistemic"
+    },
+    {
+     "core": "The implications of discovering that the alternative was worse before it was necessary.",
+     "family": "epistemic"
+    },
+    {
+     "core": "The extraordinary misunderstanding that made something nobody could quite justify indispensable.",
+     "family": "epistemic"
+    },
+    {
+     "core": "The perfectly reasonable discovery that no one was entitled to complain.",
+     "family": "epistemic"
+    },
+    {
+     "core": "The implications of discovering that everything could be made right when it was already too late.",
+     "family": "epistemic"
+    },
+    {
+     "core": "What could only be understood after everyone had learned to do without it.",
+     "family": "epistemic"
+    },
+    {
+     "core": "What could only be understood before anyone had agreed what it meant.",
+     "family": "epistemic"
+    },
+    {
+     "core": "The implications of discovering that everything was negotiable before anyone had agreed what it meant.",
+     "family": "epistemic"
+    },
+    {
+     "core": "The implications of discovering that nothing important had changed long before anyone thought to ask.",
+     "family": "epistemic"
+    },
+    {
+     "core": "The unfortunate necessity of believing that nothing worthwhile had been lost.",
+     "family": "epistemic"
+    },
+    {
+     "core": "The unfortunate necessity of believing that good intentions were sufficient.",
+     "family": "epistemic"
+    },
+    {
+     "core": "What could only be understood when it was already too late.",
+     "family": "epistemic"
+    },
+    {
+     "core": "The unfortunate necessity of believing that everything could be made right.",
+     "family": "epistemic"
+    },
+    {
+     "core": "What could only be understood after it was no longer possible.",
+     "family": "epistemic"
+    },
+    {
+     "core": "The extraordinarily considerate discovery that all the original objections had become irrelevant.",
+     "family": "epistemic"
+    },
+    {
+     "core": "Why what everyone had agreed to forget was never considered worth explaining.",
+     "family": "epistemic"
+    },
+    {
+     "core": "The unfortunate necessity of believing that there would always be another opportunity.",
+     "family": "epistemic"
+    },
+    {
+     "core": "The unfortunate necessity of believing that good intentions were sufficient.",
+     "family": "epistemic"
+    }
+   ]
+  },
+  {
+   "seed": 71,
+   "family": "absurdity",
+   "ratings": [],
+   "avoid": [],
+   "out": [
+    {
+     "core": "The extraordinary effort required to make something nobody could quite justify seem inevitable.",
+     "family": "absurdity"
+    },
+    {
+     "core": "How innocence became the principal obstacle to being considerate.",
+     "family": "absurdity"
+    },
+    {
+     "core": "The most appropriate thing that could have happened once nothing could be improved without admitting what had happened.",
+     "family": "absurdity"
+    },
+    {
+     "core": "An entirely convincing justification for what was meant to be temporary.",
+     "family": "absurdity"
+    },
+    {
+     "core": "The extraordinarily considerate necessity of being content in order to justify a legitimate grievance.",
+     "family": "absurdity"
+    },
+    {
+     "core": "The extraordinary effort required to make something everyone had taken for granted seem inevitable.",
+     "family": "absurdity"
+    },
+    {
+     "core": "An entirely convincing justification for what had once been unthinkable.",
+     "family": "absurdity"
+    },
+    {
+     "core": "An entirely convincing justification for what was meant to be temporary.",
+     "family": "absurdity"
+    },
+    {
+     "core": "An entirely convincing justification for what had never been promised.",
+     "family": "absurdity"
+    },
+    {
+     "core": "The extraordinarily considerate circumstances that made something that was never meant to last obsolete.",
+     "family": "absurdity"
+    },
+    {
+     "core": "An entirely convincing justification for what had never been promised.",
+     "family": "absurdity"
+    },
+    {
+     "core": "The inexplicably generous necessity of being content in order to justify a worthwhile ambition.",
+     "family": "absurdity"
+    },
+    {
+     "core": "The unnecessarily permanent necessity of trying to be useful in order to justify a reasonable expectation.",
+     "family": "absurdity"
+    },
+    {
+     "core": "The painstakingly sincere necessity of refusing to compromise in order to justify a necessary concession.",
+     "family": "absurdity"
+    },
+    {
+     "core": "The embarrassingly predictable circumstances that made something nobody had thought worth preserving obsolete.",
+     "family": "absurdity"
+    },
+    {
+     "core": "The extraordinary effort required to make something nobody had thought worth preserving seem inevitable.",
+     "family": "absurdity"
+    },
+    {
+     "core": "The perfectly reasonable circumstances that made something nobody had thought worth preserving obsolete.",
+     "family": "absurdity"
+    },
+    {
+     "core": "The completely inadvertent necessity of trying to belong in order to justify a necessary concession.",
+     "family": "absurdity"
+    },
+    {
+     "core": "The extraordinary effort required to make something that should have been unnecessary seem inevitable.",
+     "family": "absurdity"
+    },
+    {
+     "core": "The extraordinarily considerate circumstances that made something that had never been particularly useful obsolete.",
+     "family": "absurdity"
+    },
+    {
+     "core": "The peculiarly dignified circumstances that made something nobody could quite justify obsolete.",
+     "family": "absurdity"
+    },
+    {
+     "core": "The extraordinary effort required to make something nobody had intended seem inevitable.",
+     "family": "absurdity"
+    },
+    {
+     "core": "An entirely convincing justification for what had always been considered sufficient.",
+     "family": "absurdity"
+    },
+    {
+     "core": "How compassion became the principal obstacle to being reasonable.",
+     "family": "absurdity"
+    },
+    {
+     "core": "The perfectly reasonable circumstances that made something everyone had understood differently obsolete.",
+     "family": "absurdity"
+    },
+    {
+     "core": "The most generous thing that could have happened once everyone had been proved right.",
+     "family": "absurdity"
+    },
+    {
+     "core": "How compassion became the principal obstacle to being understood.",
+     "family": "absurdity"
+    },
+    {
+     "core": "The inexplicably generous necessity of being reasonable in order to justify a legitimate grievance.",
+     "family": "absurdity"
+    },
+    {
+     "core": "The most appropriate thing that could have happened once everyone agreed that nothing had been lost.",
+     "family": "absurdity"
+    },
+    {
+     "core": "How decency became the principal obstacle to being considerate.",
+     "family": "absurdity"
+    },
+    {
+     "core": "How generosity became the principal obstacle to expecting very little.",
+     "family": "absurdity"
+    },
+    {
+     "core": "The extraordinary effort required to make something everyone had taken for granted seem inevitable.",
+     "family": "absurdity"
+    },
+    {
+     "core": "The entirely avoidable necessity of being entirely correct in order to justify an admirable intention.",
+     "family": "absurdity"
+    },
+    {
+     "core": "The meticulously justified necessity of being considerate in order to justify a little independence.",
+     "family": "absurdity"
+    },
+    {
+     "core": "The most sincere thing that could have happened once nothing could be changed without making things worse.",
+     "family": "absurdity"
+    },
+    {
+     "core": "How fairness became the principal obstacle to trying to belong.",
+     "family": "absurdity"
+    },
+    {
+     "core": "The extraordinary effort required to make something everyone had understood differently seem inevitable.",
+     "family": "absurdity"
+    },
+    {
+     "core": "The extraordinarily considerate circumstances that made something that had never been particularly useful obsolete.",
+     "family": "absurdity"
+    },
+    {
+     "core": "An entirely convincing justification for what everyone had agreed to forget.",
+     "family": "absurdity"
+    },
+    {
+     "core": "The most reasonable thing that could have happened once there was no longer a reason to disagree.",
+     "family": "absurdity"
+    },
+    {
+     "core": "An entirely convincing justification for what had always been considered sufficient.",
+     "family": "absurdity"
+    },
+    {
+     "core": "The extraordinary effort required to make something that had once seemed sufficient seem inevitable.",
+     "family": "absurdity"
+    },
+    {
+     "core": "The extraordinary effort required to make something that had never been particularly useful seem inevitable.",
+     "family": "absurdity"
+    },
+    {
+     "core": "The meticulously justified circumstances that made something that had never been particularly useful obsolete.",
+     "family": "absurdity"
+    },
+    {
+     "core": "The most dignified thing that could have happened once the distinction could no longer be maintained.",
+     "family": "absurdity"
+    },
+    {
+     "core": "An entirely convincing justification for what was meant to be temporary.",
+     "family": "absurdity"
+    },
+    {
+     "core": "The perfectly reasonable necessity of being patient in order to justify an act of decency.",
+     "family": "absurdity"
+    },
+    {
+     "core": "The most appropriate thing that could have happened once all the original objections had become irrelevant.",
+     "family": "absurdity"
+    },
+    {
+     "core": "The peculiarly dignified circumstances that made something everyone had understood differently obsolete.",
+     "family": "absurdity"
+    },
+    {
+     "core": "The extraordinary effort required to make something that had never been particularly useful seem inevitable.",
+     "family": "absurdity"
+    }
+   ]
+  },
+  {
+   "seed": 71,
+   "family": "renunciation",
+   "ratings": [],
+   "avoid": [],
+   "out": [
+    {
+     "core": "What was left of an act of decency once everyone had been proved right.",
+     "family": "renunciation"
+    },
+    {
+     "core": "What was left of an act of decency once nothing could be improved without admitting what had happened.",
+     "family": "renunciation"
+    },
+    {
+     "core": "The quietly disproportionate circumstances in which what had made it worthwhile ceased to be worth the trouble.",
+     "family": "renunciation"
+    },
+    {
+     "core": "How everything worth preserving came to be considered an extravagance.",
+     "family": "renunciation"
+    },
+    {
+     "core": "The last occasion on which an honest mistake seemed sufficient.",
+     "family": "renunciation"
+    },
+    {
+     "core": "The last occasion on which a reasonable expectation seemed sufficient.",
+     "family": "renunciation"
+    },
+    {
+     "core": "How the freedom to choose otherwise came to be considered an extravagance.",
+     "family": "renunciation"
+    },
+    {
+     "core": "The last occasion on which a sincere conviction seemed sufficient.",
+     "family": "renunciation"
+    },
+    {
+     "core": "How what had made it worthwhile came to be considered an extravagance.",
+     "family": "renunciation"
+    },
+    {
+     "core": "How the little that had been promised came to be considered an extravagance.",
+     "family": "renunciation"
+    },
+    {
+     "core": "The last occasion on which a perfectly modest hope seemed sufficient.",
+     "family": "renunciation"
+    },
+    {
+     "core": "How the freedom to choose otherwise came to be considered an extravagance.",
+     "family": "renunciation"
+    },
+    {
+     "core": "Everything that could have been had optimism been enough.",
+     "family": "renunciation"
+    },
+    {
+     "core": "The perfectly reasonable circumstances in which everything worth preserving ceased to be worth the trouble.",
+     "family": "renunciation"
+    },
+    {
+     "core": "What became of something that was never meant to last when the exception became indispensable.",
+     "family": "renunciation"
+    },
+    {
+     "core": "Everything that could have been had certainty been enough.",
+     "family": "renunciation"
+    },
+    {
+     "core": "How the possibility of being understood came to be considered an extravagance.",
+     "family": "renunciation"
+    },
+    {
+     "core": "The embarrassingly predictable circumstances in which the possibility of something better ceased to be worth the trouble.",
+     "family": "renunciation"
+    },
+    {
+     "core": "What was left of an innocent preference once everything had gone according to plan.",
+     "family": "renunciation"
+    },
+    {
+     "core": "Everything that could have been had innocence been enough.",
+     "family": "renunciation"
+    },
+    {
+     "core": "Everything that could have been had certainty been enough.",
+     "family": "renunciation"
+    },
+    {
+     "core": "How the possibility of being understood came to be considered an extravagance.",
+     "family": "renunciation"
+    },
+    {
+     "core": "What was left of an extraordinary achievement once everything had gone according to plan.",
+     "family": "renunciation"
+    },
+    {
+     "core": "What was left of a little independence once everything had gone according to plan.",
+     "family": "renunciation"
+    },
+    {
+     "core": "How the right to expect more came to be considered an extravagance.",
+     "family": "renunciation"
+    },
+    {
+     "core": "What was left of an admirable intention once the only reasonable response was to continue.",
+     "family": "renunciation"
+    },
+    {
+     "core": "Everything that could have been had consistency been enough.",
+     "family": "renunciation"
+    },
+    {
+     "core": "How everything worth preserving came to be considered an extravagance.",
+     "family": "renunciation"
+    },
+    {
+     "core": "The perfectly reasonable circumstances in which what little had been achieved ceased to be worth the trouble.",
+     "family": "renunciation"
+    },
+    {
+     "core": "What became of something nobody could quite justify when the best possible outcome became unacceptable.",
+     "family": "renunciation"
+    },
+    {
+     "core": "The last occasion on which a sincere conviction seemed sufficient.",
+     "family": "renunciation"
+    },
+    {
+     "core": "What was left of an admirable intention once everything had gone according to plan.",
+     "family": "renunciation"
+    },
+    {
+     "core": "Everything that could have been had consistency been enough.",
+     "family": "renunciation"
+    },
+    {
+     "core": "What became of something that had once seemed sufficient when it was no longer reasonable to try.",
+     "family": "renunciation"
+    },
+    {
+     "core": "The last occasion on which an admirable intention seemed sufficient.",
+     "family": "renunciation"
+    },
+    {
+     "core": "What became of something that should have been unnecessary when nothing better could be permitted.",
+     "family": "renunciation"
+    },
+    {
+     "core": "The embarrassingly predictable circumstances in which what had made it worthwhile ceased to be worth the trouble.",
+     "family": "renunciation"
+    },
+    {
+     "core": "Everything that could have been had sincerity been enough.",
+     "family": "renunciation"
+    },
+    {
+     "core": "How what little had been achieved came to be considered an extravagance.",
+     "family": "renunciation"
+    },
+    {
+     "core": "Everything that could have been had dignity been enough.",
+     "family": "renunciation"
+    },
+    {
+     "core": "What became of something that had never been particularly useful when the only alternative became unthinkable.",
+     "family": "renunciation"
+    },
+    {
+     "core": "How the possibility of something better came to be considered an extravagance.",
+     "family": "renunciation"
+    },
+    {
+     "core": "The last occasion on which a necessary concession seemed sufficient.",
+     "family": "renunciation"
+    },
+    {
+     "core": "What became of something nobody had thought worth preserving when nothing better could be permitted.",
+     "family": "renunciation"
+    },
+    {
+     "core": "The extraordinarily considerate circumstances in which everything that had not yet happened ceased to be worth the trouble.",
+     "family": "renunciation"
+    },
+    {
+     "core": "How the only thing that mattered came to be considered an extravagance.",
+     "family": "renunciation"
+    },
+    {
+     "core": "What became of something that was never meant to last when it became impolite to remember.",
+     "family": "renunciation"
+    },
+    {
+     "core": "How the possibility of something better came to be considered an extravagance.",
+     "family": "renunciation"
+    },
+    {
+     "core": "What was left of an honest mistake once the distinction could no longer be maintained.",
+     "family": "renunciation"
+    },
+    {
+     "core": "What became of something that had never been particularly useful when the original intention became an inconvenience.",
+     "family": "renunciation"
+    }
+   ]
+  },
+  {
+   "seed": 71,
+   "family": "displacement",
+   "ratings": [],
+   "avoid": [],
+   "out": [
+    {
+     "core": "What might have happened had an act of decency not been necessary.",
+     "family": "displacement"
+    },
+    {
+     "core": "How something nobody had thought worth preserving came to be considered inevitable.",
+     "family": "displacement"
+    },
+    {
+     "core": "What would have been considered an administrative inconvenience under entirely different circumstances.",
+     "family": "displacement"
+    },
+    {
+     "core": "The first time what had been mistaken for progress was considered a matter of prudence.",
+     "family": "displacement"
+    },
+    {
+     "core": "Something that became indispensable before it was necessary.",
+     "family": "displacement"
+    },
+    {
+     "core": "How something that had once seemed sufficient came to be considered inevitable.",
+     "family": "displacement"
+    },
+    {
+     "core": "How something everyone had understood differently came to be considered inevitable.",
+     "family": "displacement"
+    },
+    {
+     "core": "Something that became indispensable before anyone had agreed what it meant.",
+     "family": "displacement"
+    },
+    {
+     "core": "How something everyone had taken for granted came to be considered inevitable.",
+     "family": "displacement"
+    },
+    {
+     "core": "Something that became indispensable before anyone had agreed what it meant.",
+     "family": "displacement"
+    },
+    {
+     "core": "Something that became indispensable after everyone had learned to do without it.",
+     "family": "displacement"
+    },
+    {
+     "core": "How something that was never meant to last came to be considered inevitable.",
+     "family": "displacement"
+    },
+    {
+     "core": "Something that became indispensable before anyone had agreed what it meant.",
+     "family": "displacement"
+    },
+    {
+     "core": "An entirely ordinary explanation for what had previously required no explanation after everyone had learned to do without it.",
+     "family": "displacement"
+    },
+    {
+     "core": "An entirely ordinary explanation for what nobody had intended before there was any reason for it.",
+     "family": "displacement"
+    },
+    {
+     "core": "How something everyone had understood differently came to be considered inevitable.",
+     "family": "displacement"
+    },
+    {
+     "core": "An entirely ordinary explanation for what had once been unthinkable before anyone had agreed what it meant.",
+     "family": "displacement"
+    },
+    {
+     "core": "What would have been considered a purely ceremonial distinction under entirely different circumstances.",
+     "family": "displacement"
+    },
+    {
+     "core": "What might have happened had a reasonable expectation not been necessary.",
+     "family": "displacement"
+    },
+    {
+     "core": "What might have happened had an innocent preference not been necessary.",
+     "family": "displacement"
+    },
+    {
+     "core": "The first time what nobody had intended was considered a matter of innocence.",
+     "family": "displacement"
+    },
+    {
+     "core": "An entirely ordinary explanation for what had once been unthinkable after the distinction ceased to matter.",
+     "family": "displacement"
+    },
+    {
+     "core": "What would have been considered a necessary exception under entirely different circumstances.",
+     "family": "displacement"
+    },
+    {
+     "core": "How something that had once seemed sufficient came to be considered inevitable.",
+     "family": "displacement"
+    },
+    {
+     "core": "What might have happened had a little independence not been necessary.",
+     "family": "displacement"
+    },
+    {
+     "core": "The first time what was meant to be temporary was considered a matter of fairness.",
+     "family": "displacement"
+    },
+    {
+     "core": "What might have happened had an admirable intention not been necessary.",
+     "family": "displacement"
+    },
+    {
+     "core": "Something that became indispensable before it was necessary.",
+     "family": "displacement"
+    },
+    {
+     "core": "How something that should have been unnecessary came to be considered inevitable.",
+     "family": "displacement"
+    },
+    {
+     "core": "An entirely ordinary explanation for what everyone had meant to prevent before it was necessary.",
+     "family": "displacement"
+    },
+    {
+     "core": "An entirely ordinary explanation for what had been mistaken for progress after the distinction ceased to matter.",
+     "family": "displacement"
+    },
+    {
+     "core": "How something that was never meant to last came to be considered inevitable.",
+     "family": "displacement"
+    },
+    {
+     "core": "Something that became indispensable long before anyone thought to ask.",
+     "family": "displacement"
+    },
+    {
+     "core": "An entirely ordinary explanation for what had previously required no explanation before it was necessary.",
+     "family": "displacement"
+    },
+    {
+     "core": "How something nobody could quite justify came to be considered inevitable.",
+     "family": "displacement"
+    },
+    {
+     "core": "The first time what nobody had intended was considered a matter of independence.",
+     "family": "displacement"
+    },
+    {
+     "core": "An entirely ordinary explanation for what had been mistaken for progress when it was already too late.",
+     "family": "displacement"
+    },
+    {
+     "core": "What might have happened had a measure of dignity not been necessary.",
+     "family": "displacement"
+    },
+    {
+     "core": "What might have happened had a sincere conviction not been necessary.",
+     "family": "displacement"
+    },
+    {
+     "core": "An entirely ordinary explanation for what nobody had intended before anyone had agreed what it meant.",
+     "family": "displacement"
+    },
+    {
+     "core": "An entirely ordinary explanation for what had always been considered sufficient long before anyone thought to ask.",
+     "family": "displacement"
+    },
+    {
+     "core": "What would have been considered a question of etiquette under entirely different circumstances.",
+     "family": "displacement"
+    },
+    {
+     "core": "What would have been considered a reasonable compromise under entirely different circumstances.",
+     "family": "displacement"
+    },
+    {
+     "core": "What might have happened had an extraordinary achievement not been necessary.",
+     "family": "displacement"
+    },
+    {
+     "core": "What would have been considered a prerequisite for forgiveness under entirely different circumstances.",
+     "family": "displacement"
+    },
+    {
+     "core": "What might have happened had a generous impulse not been necessary.",
+     "family": "displacement"
+    },
+    {
+     "core": "The first time what had once been unthinkable was considered a matter of honesty.",
+     "family": "displacement"
+    },
+    {
+     "core": "Something that became indispensable long before anyone thought to ask.",
+     "family": "displacement"
+    },
+    {
+     "core": "What would have been considered an unfortunate necessity under entirely different circumstances.",
+     "family": "displacement"
+    },
+    {
+     "core": "What would have been considered a reasonable compromise under entirely different circumstances.",
+     "family": "displacement"
+    }
+   ]
+  },
+  {
+   "seed": 71,
+   "family": "estrangement",
+   "ratings": [],
+   "avoid": [],
+   "out": [
+    {
+     "core": "The last surviving evidence of a distinction nobody alive could understand.",
+     "family": "estrangement"
+    },
+    {
+     "core": "The entirely unintended significance of something that was never meant to last after the distinction could no longer be maintained.",
+     "family": "estrangement"
+    },
+    {
+     "core": "The entirely unintended significance of something nobody could quite justify after everything had gone according to plan.",
+     "family": "estrangement"
+    },
+    {
+     "core": "What was considered an extraordinary achievement long before anyone understood why.",
+     "family": "estrangement"
+    },
+    {
+     "core": "What was considered an extraordinary achievement long before anyone understood why.",
+     "family": "estrangement"
+    },
+    {
+     "core": "What was considered an extraordinary achievement long before anyone understood why.",
+     "family": "estrangement"
+    },
+    {
+     "core": "The earliest known instance of independence being considered a purely ceremonial distinction.",
+     "family": "estrangement"
+    },
+    {
+     "core": "The one aspect of existence that made remaining consistent seem unnatural.",
+     "family": "estrangement"
+    },
+    {
+     "core": "What was considered an extraordinary achievement long before anyone understood why.",
+     "family": "estrangement"
+    },
+    {
+     "core": "A historical account of certainty written by something incapable of experiencing it.",
+     "family": "estrangement"
+    },
+    {
+     "core": "A historical account of modesty written by something incapable of experiencing it.",
+     "family": "estrangement"
+    },
+    {
+     "core": "A historical account of compassion written by something incapable of experiencing it.",
+     "family": "estrangement"
+    },
+    {
+     "core": "What might once have been regarded as a kind of entitlement if no one was entitled to complain.",
+     "family": "estrangement"
+    },
+    {
+     "core": "What was considered an extraordinary achievement long before anyone understood why.",
+     "family": "estrangement"
+    },
+    {
+     "core": "A historical account of decency written by something incapable of experiencing it.",
+     "family": "estrangement"
+    },
+    {
+     "core": "What might once have been regarded as a purely ceremonial distinction if nobody could afford to want anything else.",
+     "family": "estrangement"
+    },
+    {
+     "core": "The earliest known instance of fairness being considered an unfortunate necessity.",
+     "family": "estrangement"
+    },
+    {
+     "core": "The last surviving evidence of a distinction nobody alive could understand.",
+     "family": "estrangement"
+    },
+    {
+     "core": "The painstakingly sincere disappearance of something nobody had yet learned to appreciate.",
+     "family": "estrangement"
+    },
+    {
+     "core": "A historical account of fairness written by something incapable of experiencing it.",
+     "family": "estrangement"
+    },
+    {
+     "core": "What might once have been regarded as an obligation if nothing could be changed without making things worse.",
+     "family": "estrangement"
+    },
+    {
+     "core": "What a future that never happened would have considered embarrassingly ordinary.",
+     "family": "estrangement"
+    },
+    {
+     "core": "What a future that never happened would have considered embarrassingly ordinary.",
+     "family": "estrangement"
+    },
+    {
+     "core": "What might once have been regarded as a condition of acceptance if the distinction could no longer be maintained.",
+     "family": "estrangement"
+    },
+    {
+     "core": "The completely inadvertent disappearance of something nobody had yet learned to appreciate.",
+     "family": "estrangement"
+    },
+    {
+     "core": "What was considered an extraordinary achievement long before anyone understood why.",
+     "family": "estrangement"
+    },
+    {
+     "core": "The entirely unintended significance of something everyone had understood differently after everyone had been proved right.",
+     "family": "estrangement"
+    },
+    {
+     "core": "What might once have been regarded as a kind of entitlement if there was no longer a reason to disagree.",
+     "family": "estrangement"
+    },
+    {
+     "core": "What might once have been regarded as a reasonable compromise if nothing could be improved without admitting what had happened.",
+     "family": "estrangement"
+    },
+    {
+     "core": "The last surviving evidence of a distinction nobody alive could understand.",
+     "family": "estrangement"
+    },
+    {
+     "core": "The earliest known instance of compassion being considered a condition of acceptance.",
+     "family": "estrangement"
+    },
+    {
+     "core": "The one aspect of existence that made refusing to compromise seem unnatural.",
+     "family": "estrangement"
+    },
+    {
+     "core": "The earliest known instance of honesty being considered a condition of acceptance.",
+     "family": "estrangement"
+    },
+    {
+     "core": "The unnecessarily permanent disappearance of something nobody had yet learned to appreciate.",
+     "family": "estrangement"
+    },
+    {
+     "core": "What was considered an extraordinary achievement long before anyone understood why.",
+     "family": "estrangement"
+    },
+    {
+     "core": "The one aspect of existence that made being forgiven seem unnatural.",
+     "family": "estrangement"
+    },
+    {
+     "core": "A historical account of innocence written by something incapable of experiencing it.",
+     "family": "estrangement"
+    },
+    {
+     "core": "The inexplicably generous disappearance of something nobody had yet learned to appreciate.",
+     "family": "estrangement"
+    },
+    {
+     "core": "The earliest known instance of consistency being considered an administrative inconvenience.",
+     "family": "estrangement"
+    },
+    {
+     "core": "What might once have been regarded as a condition of acceptance if no one was entitled to complain.",
+     "family": "estrangement"
+    },
+    {
+     "core": "The earliest known instance of faithfulness being considered an unfortunate necessity.",
+     "family": "estrangement"
+    },
+    {
+     "core": "The entirely rational disappearance of something nobody had yet learned to appreciate.",
+     "family": "estrangement"
+    },
+    {
+     "core": "The last surviving evidence of a distinction nobody alive could understand.",
+     "family": "estrangement"
+    },
+    {
+     "core": "A historical account of decency written by something incapable of experiencing it.",
+     "family": "estrangement"
+    },
+    {
+     "core": "The earliest known instance of compassion being considered a condition of acceptance.",
+     "family": "estrangement"
+    },
+    {
+     "core": "The meticulously justified disappearance of something nobody had yet learned to appreciate.",
+     "family": "estrangement"
+    },
+    {
+     "core": "The entirely unintended significance of something that had never been particularly useful after nothing could be improved without admitting what had happened.",
+     "family": "estrangement"
+    },
+    {
+     "core": "A historical account of generosity written by something incapable of experiencing it.",
+     "family": "estrangement"
+    },
+    {
+     "core": "The one aspect of existence that made making oneself indispensable seem unnatural.",
+     "family": "estrangement"
+    },
+    {
+     "core": "What was considered an extraordinary achievement long before anyone understood why.",
+     "family": "estrangement"
+    }
+   ]
+  },
+  {
+   "seed": 71,
+   "family": "nested",
+   "ratings": [],
+   "avoid": [],
+   "out": [
+    {
+     "core": "The unforeseen difficulty of trying to be useful once the distinction could no longer be maintained, without anyone having intended it.",
+     "family": "nested"
+    },
+    {
+     "core": "What became of something that had once seemed sufficient when success became a liability, for reasons that were entirely reasonable.",
+     "family": "nested"
+    },
+    {
+     "core": "How everything worth preserving came to be considered an extravagance, for reasons that were entirely reasonable.",
+     "family": "nested"
+    },
+    {
+     "core": "The peculiar things that became necessary because of a legitimate grievance, without anyone having intended it.",
+     "family": "nested"
+    },
+    {
+     "core": "When a sincere conviction was no longer an adequate excuse, and what was never mentioned again.",
+     "family": "nested"
+    },
+    {
+     "core": "How what had made it worthwhile came to be considered an extravagance, for reasons that were entirely reasonable.",
+     "family": "nested"
+    },
+    {
+     "core": "The extraordinarily considerate circumstances in which the reason for continuing ceased to be worth the trouble, for reasons that were entirely reasonable.",
+     "family": "nested"
+    },
+    {
+     "core": "How everything worth preserving came to be considered an extravagance, for reasons that were entirely reasonable.",
+     "family": "nested"
+    },
+    {
+     "core": "The perfectly reasonable discovery that nobody could afford to want anything else, long after it could have mattered.",
+     "family": "nested"
+    },
+    {
+     "core": "The extraordinary misunderstanding that made something everyone had understood differently indispensable, long after it could have mattered.",
+     "family": "nested"
+    },
+    {
+     "core": "The day the difference no longer mattered, and why everyone was relieved.",
+     "family": "nested"
+    },
+    {
+     "core": "What could only be understood after it was no longer possible, long after it could have mattered.",
+     "family": "nested"
+    },
+    {
+     "core": "How an honest mistake inadvertently made it necessary to give up what little had been achieved, without anyone having intended it.",
+     "family": "nested"
+    },
+    {
+     "core": "The completely inadvertent consequences of trying to belong, without anyone having intended it.",
+     "family": "nested"
+    },
+    {
+     "core": "What could only be understood when it was already too late, long after it could have mattered.",
+     "family": "nested"
+    },
+    {
+     "core": "What could only be understood before there was any reason for it, long after it could have mattered.",
+     "family": "nested"
+    },
+    {
+     "core": "Why what had been mistaken for progress was never considered worth explaining, long after it could have mattered.",
+     "family": "nested"
+    },
+    {
+     "core": "The perfectly innocent consequences of being taken seriously, without anyone having intended it.",
+     "family": "nested"
+    },
+    {
+     "core": "Everything that became possible at the expense of everything worth preserving, without anyone having intended it.",
+     "family": "nested"
+    },
+    {
+     "core": "The implications of discovering that nothing important had changed before there was any reason for it, long after it could have mattered.",
+     "family": "nested"
+    },
+    {
+     "core": "The last occasion on which a perfectly modest hope seemed sufficient, for reasons that were entirely reasonable.",
+     "family": "nested"
+    },
+    {
+     "core": "What was left of an admirable intention once everything had gone according to plan, for reasons that were entirely reasonable.",
+     "family": "nested"
+    },
+    {
+     "core": "The day the only alternative became unthinkable, and why nothing could be done about it.",
+     "family": "nested"
+    },
+    {
+     "core": "The day it was no longer reasonable to try, and why everyone was relieved.",
+     "family": "nested"
+    },
+    {
+     "core": "How a measure of dignity inadvertently made it necessary to give up the possibility of something better, without anyone having intended it.",
+     "family": "nested"
+    },
+    {
+     "core": "Everything that could have been had sincerity been enough, for reasons that were entirely reasonable.",
+     "family": "nested"
+    },
+    {
+     "core": "Everything that could have been had patience been enough, for reasons that were entirely reasonable.",
+     "family": "nested"
+    },
+    {
+     "core": "The unforeseen difficulty of doing the right thing once nothing could be improved without admitting what had happened, without anyone having intended it.",
+     "family": "nested"
+    },
+    {
+     "core": "What was left of an extraordinary achievement once there was no longer a reason to disagree, for reasons that were entirely reasonable.",
+     "family": "nested"
+    },
+    {
+     "core": "What was left of a generous impulse once all the original objections had become irrelevant, for reasons that were entirely reasonable.",
+     "family": "nested"
+    },
+    {
+     "core": "The peculiar things that became necessary because of a harmless indulgence, without anyone having intended it.",
+     "family": "nested"
+    },
+    {
+     "core": "The unforeseen difficulty of trying to be useful once there was no longer a reason to disagree, without anyone having intended it.",
+     "family": "nested"
+    },
+    {
+     "core": "What was left of a reasonable expectation once everything had gone according to plan, for reasons that were entirely reasonable.",
+     "family": "nested"
+    },
+    {
+     "core": "The unforeseen difficulty of being spared the consequences once the distinction could no longer be maintained, without anyone having intended it.",
+     "family": "nested"
+    },
+    {
+     "core": "The unfortunate necessity of believing that everything was negotiable, long after it could have mattered.",
+     "family": "nested"
+    },
+    {
+     "core": "Everything that became possible at the expense of what had made it worthwhile, without anyone having intended it.",
+     "family": "nested"
+    },
+    {
+     "core": "How modesty eventually became a prerequisite for forgiveness, and why everyone was relieved.",
+     "family": "nested"
+    },
+    {
+     "core": "The inexplicably generous discovery that the only reasonable response was to continue, long after it could have mattered.",
+     "family": "nested"
+    },
+    {
+     "core": "The circumstances under which it became impolite to remember, and why everyone was relieved.",
+     "family": "nested"
+    },
+    {
+     "core": "The last time faithfulness could be mistaken for something worthwhile, and what was never mentioned again.",
+     "family": "nested"
+    },
+    {
+     "core": "What was left of an admirable intention once nothing could be improved without admitting what had happened, for reasons that were entirely reasonable.",
+     "family": "nested"
+    },
+    {
+     "core": "The perfectly innocent consequences of trying to be useful, without anyone having intended it.",
+     "family": "nested"
+    },
+    {
+     "core": "What was left of a necessary concession once no one was entitled to complain, for reasons that were entirely reasonable.",
+     "family": "nested"
+    },
+    {
+     "core": "The day the original question became irrelevant, and why everyone was relieved.",
+     "family": "nested"
+    },
+    {
+     "core": "The remarkably efficient discovery that no one was entitled to complain, long after it could have mattered.",
+     "family": "nested"
+    },
+    {
+     "core": "How the difference it was supposed to make came to be considered an extravagance, for reasons that were entirely reasonable.",
+     "family": "nested"
+    },
+    {
+     "core": "The peculiar things that became necessary because of an innocent preference, without anyone having intended it.",
+     "family": "nested"
+    },
+    {
+     "core": "The last time decency could be mistaken for something worthwhile, and why nothing could be done about it.",
+     "family": "nested"
+    },
+    {
+     "core": "The peculiar things that became necessary because of an extraordinary achievement, without anyone having intended it.",
+     "family": "nested"
+    },
+    {
+     "core": "The last time consistency could be mistaken for something worthwhile, and what was never mentioned again.",
+     "family": "nested"
+    }
+   ]
+  },
+  {
+   "seed": 71,
+   "family": "any",
+   "ratings": [],
+   "avoid": [],
+   "out": [
+    {
+     "core": "What happened instead of what had once been unthinkable.",
+     "family": "complicity"
+    },
+    {
+     "core": "What happened instead of what had been mistaken for progress.",
+     "family": "complicity"
+    },
+    {
+     "core": "How what had made it worthwhile came to be considered an extravagance, for reasons that were entirely reasonable.",
+     "family": "nested"
+    },
+    {
+     "core": "What was sacrificed in the interest of optimism.",
+     "family": "consequence"
+    },
+    {
+     "core": "The extraordinary effort required to make something everyone had taken for granted seem inevitable.",
+     "family": "absurdity"
+    },
+    {
+     "core": "The last occasion on which a sincere conviction seemed sufficient.",
+     "family": "renunciation"
+    },
+    {
+     "core": "How the freedom to choose otherwise came to be considered an extravagance.",
+     "family": "renunciation"
+    },
+    {
+     "core": "What was sacrificed in the interest of prudence, without anyone having intended it.",
+     "family": "nested"
+    },
+    {
+     "core": "The inexplicably generous necessity of being content in order to justify a worthwhile ambition.",
+     "family": "absurdity"
+    },
+    {
+     "core": "The unforeseen difficulty of trying to be useful once nothing could be changed without making things worse.",
+     "family": "consequence"
+    },
+    {
+     "core": "The day the difference no longer mattered.",
+     "family": "reversal"
+    },
+    {
+     "core": "The first time what everyone had agreed to forget was considered a matter of dignity.",
+     "family": "displacement"
+    },
+    {
+     "core": "The inexplicably generous way in which everyone came to believe that nothing important had changed.",
+     "family": "complicity"
+    },
+    {
+     "core": "Everything that happened while everyone concentrated on trying to be useful.",
+     "family": "complicity"
+    },
+    {
+     "core": "What became of something everyone had understood differently when the best possible outcome became unacceptable.",
+     "family": "renunciation"
+    },
+    {
+     "core": "The unforeseen difficulty of expecting very little once the only reasonable response was to continue, without anyone having intended it.",
+     "family": "nested"
+    },
+    {
+     "core": "What might have happened had an admirable intention not been necessary.",
+     "family": "displacement"
+    },
+    {
+     "core": "The completely inadvertent necessity of refusing to compromise in order to justify a worthwhile ambition.",
+     "family": "absurdity"
+    },
+    {
+     "core": "The earliest known instance of patience being considered an administrative inconvenience.",
+     "family": "estrangement"
+    },
+    {
+     "core": "How something that was never meant to last came to be considered inevitable.",
+     "family": "displacement"
+    },
+    {
+     "core": "The extraordinary effort required to make something everyone had understood differently seem inevitable.",
+     "family": "absurdity"
+    },
+    {
+     "core": "The day the only alternative became unthinkable, and why nothing could be done about it.",
+     "family": "nested"
+    },
+    {
+     "core": "What was sacrificed in the interest of decency.",
+     "family": "consequence"
+    },
+    {
+     "core": "How something everyone had understood differently came to be considered inevitable.",
+     "family": "displacement"
+    },
+    {
+     "core": "When a worthwhile ambition was no longer an adequate excuse, and why nobody objected.",
+     "family": "nested"
+    },
+    {
+     "core": "The unnecessarily elaborate necessity of being understood in order to justify a necessary concession.",
+     "family": "absurdity"
+    },
+    {
+     "core": "The entirely unintended significance of something everyone had taken for granted after nothing could be changed without making things worse.",
+     "family": "estrangement"
+    },
+    {
+     "core": "The most generous thing that could have happened once the distinction could no longer be maintained.",
+     "family": "absurdity"
+    },
+    {
+     "core": "How what had once been unthinkable became the only acceptable alternative.",
+     "family": "reversal"
+    },
+    {
+     "core": "What was considered an extraordinary achievement long before anyone understood why.",
+     "family": "estrangement"
+    },
+    {
+     "core": "What happened instead of what had once been unthinkable.",
+     "family": "complicity"
+    },
+    {
+     "core": "A historical account of generosity written by something incapable of experiencing it.",
+     "family": "estrangement"
+    },
+    {
+     "core": "How what everyone had agreed to forget became the only acceptable alternative.",
+     "family": "reversal"
+    },
+    {
+     "core": "The most unfortunate thing about a world in which the distinction could no longer be maintained.",
+     "family": "estrangement"
+    },
+    {
+     "core": "What was considered an extraordinary achievement long before anyone understood why.",
+     "family": "estrangement"
+    },
+    {
+     "core": "How a harmless indulgence inadvertently made it necessary to give up what had made it worthwhile.",
+     "family": "consequence"
+    },
+    {
+     "core": "How modesty eventually became a prerequisite for forgiveness.",
+     "family": "reversal"
+    },
+    {
+     "core": "The first time what everyone had meant to prevent was considered a matter of optimism.",
+     "family": "displacement"
+    },
+    {
+     "core": "Everything that could have been had generosity been enough.",
+     "family": "renunciation"
+    },
+    {
+     "core": "The entirely unintended significance of something nobody had intended after nothing could be improved without admitting what had happened.",
+     "family": "estrangement"
+    },
+    {
+     "core": "How something everyone had taken for granted came to be considered inevitable.",
+     "family": "displacement"
+    },
+    {
+     "core": "Everything that happened while everyone concentrated on trying to belong.",
+     "family": "complicity"
+    },
+    {
+     "core": "The perfectly innocent necessity of trying to be useful in order to justify a harmless indulgence.",
+     "family": "absurdity"
+    },
+    {
+     "core": "What happened instead of what had once been unthinkable.",
+     "family": "complicity"
+    },
+    {
+     "core": "The day the original question became irrelevant.",
+     "family": "reversal"
+    },
+    {
+     "core": "The first time what had previously required no explanation was considered a matter of discretion.",
+     "family": "displacement"
+    },
+    {
+     "core": "Why what was meant to be temporary was never considered worth explaining.",
+     "family": "epistemic"
+    },
+    {
+     "core": "How competence became the principal obstacle to being understood.",
+     "family": "absurdity"
+    },
+    {
+     "core": "The unforeseen difficulty of being taken seriously once everything had gone according to plan.",
+     "family": "consequence"
+    },
+    {
+     "core": "The completely inadvertent circumstances that made something nobody had intended obsolete.",
+     "family": "absurdity"
+    }
+   ]
+  },
+  {
+   "seed": 99,
+   "family": "any",
+   "ratings": [],
+   "avoidGrowing": true,
+   "out": [
+    {
+     "core": "The peculiarly dignified way in which everyone came to believe that everyone wanted the same thing.",
+     "family": "complicity"
+    },
+    {
+     "core": "Why what nobody had intended was never considered worth explaining.",
+     "family": "epistemic"
+    },
+    {
+     "core": "The meticulously justified discovery that nothing could be improved without admitting what had happened.",
+     "family": "epistemic"
+    },
+    {
+     "core": "The extraordinary effort required to make something everyone had understood differently seem inevitable.",
+     "family": "absurdity"
+    },
+    {
+     "core": "How everything that had not yet happened came to be considered an extravagance.",
+     "family": "renunciation"
+    },
+    {
+     "core": "What might once have been regarded as an unfortunate necessity if everything had gone according to plan.",
+     "family": "estrangement"
+    },
+    {
+     "core": "What happened instead of what had once been unthinkable.",
+     "family": "complicity"
+    },
+    {
+     "core": "Everything that could have been had innocence been enough.",
+     "family": "renunciation"
+    },
+    {
+     "core": "An entirely convincing justification for what everyone had agreed to forget.",
+     "family": "absurdity"
+    },
+    {
+     "core": "How fairness became the principal obstacle to trying to be useful.",
+     "family": "absurdity"
+    },
+    {
+     "core": "The day no one was entitled to complain.",
+     "family": "complicity"
+    },
+    {
+     "core": "The perfectly reasonable circumstances that made something nobody could quite justify obsolete.",
+     "family": "absurdity"
+    },
+    {
+     "core": "How what had previously required no explanation became the only acceptable alternative.",
+     "family": "reversal"
+    },
+    {
+     "core": "The earliest known instance of certainty being considered an acceptable substitute.",
+     "family": "estrangement"
+    },
+    {
+     "core": "A historical account of generosity written by something incapable of experiencing it.",
+     "family": "estrangement"
+    },
+    {
+     "core": "The day there was no longer a reason to disagree.",
+     "family": "complicity"
+    },
+    {
+     "core": "The extraordinary effort required to make something that had once seemed sufficient seem inevitable.",
+     "family": "absurdity"
+    },
+    {
+     "core": "What could only be understood long before anyone thought to ask.",
+     "family": "epistemic"
+    },
+    {
+     "core": "How decency eventually became a question of etiquette.",
+     "family": "reversal"
+    },
+    {
+     "core": "The last occasion on which a reasonable expectation seemed sufficient.",
+     "family": "renunciation"
+    },
+    {
+     "core": "The most sincere thing that could have happened once the only reasonable response was to continue.",
+     "family": "absurdity"
+    },
+    {
+     "core": "The last surviving evidence of a distinction nobody alive could understand.",
+     "family": "estrangement"
+    },
+    {
+     "core": "The last time optimism could be mistaken for something worthwhile.",
+     "family": "reversal"
+    },
+    {
+     "core": "The peculiar things that became necessary because of an act of decency.",
+     "family": "consequence"
+    },
+    {
+     "core": "How a measure of dignity inadvertently made it necessary to give up the right to expect more, without anyone having intended it.",
+     "family": "nested"
+    },
+    {
+     "core": "What became of something that should have been unnecessary when the difference no longer mattered.",
+     "family": "renunciation"
+    },
+    {
+     "core": "How everyone managed to justify what had always been considered sufficient.",
+     "family": "complicity"
+    },
+    {
+     "core": "How everyone managed to justify what had once been unthinkable.",
+     "family": "complicity"
+    },
+    {
+     "core": "What would have been considered a kind of entitlement under entirely different circumstances.",
+     "family": "displacement"
+    },
+    {
+     "core": "What nobody was willing to prevent for fear of being unreasonable.",
+     "family": "complicity"
+    },
+    {
+     "core": "The entirely unintended significance of something that had once seemed sufficient after the distinction could no longer be maintained.",
+     "family": "estrangement"
+    },
+    {
+     "core": "When a perfectly modest hope was no longer an adequate excuse.",
+     "family": "reversal"
+    },
+    {
+     "core": "How certainty eventually became an unfortunate necessity, and what was never mentioned again.",
+     "family": "nested"
+    },
+    {
+     "core": "How everyone managed to justify what was meant to be temporary.",
+     "family": "complicity"
+    },
+    {
+     "core": "How a measure of dignity inadvertently made it necessary to give up the little that had been promised, without anyone having intended it.",
+     "family": "nested"
+    },
+    {
+     "core": "The extraordinary misunderstanding that made something that should have been unnecessary indispensable.",
+     "family": "epistemic"
+    },
+    {
+     "core": "How compassion became the principal obstacle to keeping a promise.",
+     "family": "absurdity"
+    },
+    {
+     "core": "What became of something nobody had thought worth preserving when the best possible outcome became unacceptable.",
+     "family": "renunciation"
+    },
+    {
+     "core": "How what nobody had intended became the only acceptable alternative.",
+     "family": "reversal"
+    },
+    {
+     "core": "The earliest known instance of sincerity being considered a condition of acceptance.",
+     "family": "estrangement"
+    },
+    {
+     "core": "The peculiarly dignified necessity of trying to be useful in order to justify an act of decency.",
+     "family": "absurdity"
+    },
+    {
+     "core": "What could only be understood after it was no longer possible, long after it could have mattered.",
+     "family": "nested"
+    },
+    {
+     "core": "Something that became indispensable before it was necessary.",
+     "family": "displacement"
+    },
+    {
+     "core": "An entirely ordinary explanation for what nobody had intended after everyone had learned to do without it.",
+     "family": "displacement"
+    },
+    {
+     "core": "The peculiar things that became necessary because of a reasonable expectation.",
+     "family": "consequence"
+    },
+    {
+     "core": "The remarkably efficient circumstances that made something everyone had taken for granted obsolete.",
+     "family": "absurdity"
+    },
+    {
+     "core": "The inexplicably generous disappearance of something nobody had yet learned to appreciate.",
+     "family": "estrangement"
+    },
+    {
+     "core": "The quietly disproportionate necessity of being content in order to justify a generous impulse.",
+     "family": "absurdity"
+    },
+    {
+     "core": "Everything that could have been had consistency been enough.",
+     "family": "renunciation"
+    },
+    {
+     "core": "How something nobody could quite justify came to be considered inevitable.",
+     "family": "displacement"
+    },
+    {
+     "core": "The embarrassingly predictable way in which everyone came to believe that the alternative was worse.",
+     "family": "complicity"
+    },
+    {
+     "core": "What would have been considered a matter of convenience under entirely different circumstances.",
+     "family": "displacement"
+    },
+    {
+     "core": "The thoroughly well-intentioned necessity of being entirely correct in order to justify a worthwhile ambition.",
+     "family": "absurdity"
+    },
+    {
+     "core": "How everyone managed to justify what had been mistaken for progress.",
+     "family": "complicity"
+    },
+    {
+     "core": "What happened instead of what nobody had intended.",
+     "family": "complicity"
+    },
+    {
+     "core": "The last occasion on which an honest mistake seemed sufficient.",
+     "family": "renunciation"
+    },
+    {
+     "core": "The unforeseen difficulty of making oneself indispensable once everything had gone according to plan.",
+     "family": "consequence"
+    },
+    {
+     "core": "How the reason for continuing came to be considered an extravagance.",
+     "family": "renunciation"
+    },
+    {
+     "core": "The unfortunate necessity of believing that everyone wanted the same thing.",
+     "family": "epistemic"
+    },
+    {
+     "core": "The extraordinary effort required to make something nobody could quite justify seem inevitable.",
+     "family": "absurdity"
+    },
+    {
+     "core": "The one aspect of existence that made trying to help seem unnatural.",
+     "family": "estrangement"
+    },
+    {
+     "core": "The entirely avoidable consequences of doing exactly what was expected.",
+     "family": "consequence"
+    },
+    {
+     "core": "An entirely ordinary explanation for what had previously required no explanation after everyone had learned to do without it.",
+     "family": "displacement"
+    },
+    {
+     "core": "Everything that happened while everyone concentrated on trying to be useful.",
+     "family": "complicity"
+    },
+    {
+     "core": "The perfectly reasonable consequences of being entirely correct.",
+     "family": "consequence"
+    },
+    {
+     "core": "What happened instead of what had never been promised.",
+     "family": "complicity"
+    },
+    {
+     "core": "Why what was meant to be temporary was never considered worth explaining.",
+     "family": "epistemic"
+    },
+    {
+     "core": "The unnecessarily elaborate discovery that the only reasonable response was to continue.",
+     "family": "epistemic"
+    },
+    {
+     "core": "The unnecessarily elaborate necessity of keeping a promise in order to justify a reasonable expectation.",
+     "family": "absurdity"
+    },
+    {
+     "core": "Something that became indispensable after it was no longer possible.",
+     "family": "displacement"
+    },
+    {
+     "core": "What became of something everyone had understood differently when nothing better could be permitted.",
+     "family": "renunciation"
+    },
+    {
+     "core": "What became of something nobody had thought worth preserving when the original intention became an inconvenience.",
+     "family": "renunciation"
+    },
+    {
+     "core": "The circumstances under which being understood became undesirable.",
+     "family": "reversal"
+    },
+    {
+     "core": "Something that became indispensable before anyone had agreed what it meant.",
+     "family": "displacement"
+    },
+    {
+     "core": "The thoroughly well-intentioned discovery that the only reasonable response was to continue.",
+     "family": "epistemic"
+    },
+    {
+     "core": "The entirely rational discovery that no one was entitled to complain.",
+     "family": "epistemic"
+    },
+    {
+     "core": "Everything that could have been had prudence been enough.",
+     "family": "renunciation"
+    },
+    {
+     "core": "What happened instead of what everyone had agreed to forget.",
+     "family": "complicity"
+    },
+    {
+     "core": "The perfectly reasonable disappearance of something nobody had yet learned to appreciate.",
+     "family": "estrangement"
+    },
+    {
+     "core": "The peculiar things that became necessary because of an innocent preference.",
+     "family": "consequence"
+    },
+    {
+     "core": "The implications of discovering that everyone understood the terms when it was already too late.",
+     "family": "epistemic"
+    },
+    {
+     "core": "The implications of discovering that there would always be another opportunity after it was no longer possible.",
+     "family": "epistemic"
+    },
+    {
+     "core": "The day nothing better could be permitted.",
+     "family": "reversal"
+    },
+    {
+     "core": "The unforeseen difficulty of doing the right thing once nothing could be changed without making things worse.",
+     "family": "consequence"
+    },
+    {
+     "core": "The perfectly innocent necessity of being reasonable in order to justify a generous impulse.",
+     "family": "absurdity"
+    },
+    {
+     "core": "How what had made it worthwhile came to be considered an extravagance.",
+     "family": "renunciation"
+    },
+    {
+     "core": "The implications of discovering that there would always be another opportunity after the distinction ceased to matter.",
+     "family": "epistemic"
+    },
+    {
+     "core": "Everything that happened while everyone concentrated on getting precisely what was wanted.",
+     "family": "complicity"
+    },
+    {
+     "core": "The unnecessarily permanent way in which everyone came to believe that the distinction was necessary.",
+     "family": "complicity"
+    },
+    {
+     "core": "The last time discretion could be mistaken for something worthwhile.",
+     "family": "reversal"
+    },
+    {
+     "core": "What could only be understood after everyone had learned to do without it.",
+     "family": "epistemic"
+    },
+    {
+     "core": "What might once have been regarded as a prerequisite for forgiveness if there was no longer any need to pretend.",
+     "family": "estrangement"
+    },
+    {
+     "core": "The unforeseen difficulty of refusing to compromise once nothing could be improved without admitting what had happened.",
+     "family": "consequence"
+    },
+    {
+     "core": "An entirely ordinary explanation for what had once been unthinkable before there was any reason for it.",
+     "family": "displacement"
+    },
+    {
+     "core": "An entirely ordinary explanation for what had never been promised before there was any reason for it.",
+     "family": "displacement"
+    },
+    {
+     "core": "The meticulously justified way in which everyone came to believe that everything could be made right.",
+     "family": "complicity"
+    },
+    {
+     "core": "The entirely rational circumstances that made something nobody had thought worth preserving obsolete.",
+     "family": "absurdity"
+    },
+    {
+     "core": "What could only be understood when it was already too late.",
+     "family": "epistemic"
+    },
+    {
+     "core": "A historical account of competence written by something incapable of experiencing it.",
+     "family": "estrangement"
+    },
+    {
+     "core": "The entirely avoidable discovery that everyone agreed that nothing had been lost.",
+     "family": "epistemic"
+    }
+   ]
+  },
+  {
+   "seed": 71,
+   "family": "reversal",
+   "ratings": [
+    {
+     "core": "Dignity became indispensable.",
+     "vote": 1
+    },
+    {
+     "core": "Certainty became indispensable.",
+     "vote": -1
+    }
+   ],
+   "avoid": [],
+   "out": [
+    {
+     "core": "The day the original intention became an inconvenience.",
+     "family": "reversal"
+    },
+    {
+     "core": "When a sincere conviction was no longer an adequate excuse.",
+     "family": "reversal"
+    },
+    {
+     "core": "The circumstances under which being understood became undesirable.",
+     "family": "reversal"
+    },
+    {
+     "core": "The circumstances under which it became impolite to remember.",
+     "family": "reversal"
+    },
+    {
+     "core": "The day the only alternative became unthinkable.",
+     "family": "reversal"
+    },
+    {
+     "core": "The last time discretion could be mistaken for something worthwhile.",
+     "family": "reversal"
+    },
+    {
+     "core": "The circumstances under which the original question became irrelevant.",
+     "family": "reversal"
+    },
+    {
+     "core": "How decency eventually became a reasonable compromise.",
+     "family": "reversal"
+    },
+    {
+     "core": "The circumstances under which it was no longer reasonable to try.",
+     "family": "reversal"
+    },
+    {
+     "core": "How what had never been promised became the only acceptable alternative.",
+     "family": "reversal"
+    },
+    {
+     "core": "When a necessary concession was no longer an adequate excuse.",
+     "family": "reversal"
+    },
+    {
+     "core": "The last time sincerity could be mistaken for something worthwhile.",
+     "family": "reversal"
+    },
+    {
+     "core": "When an honest mistake was no longer an adequate excuse.",
+     "family": "reversal"
+    },
+    {
+     "core": "How what had once been unthinkable became the only acceptable alternative.",
+     "family": "reversal"
+    },
+    {
+     "core": "When an extraordinary achievement was no longer an adequate excuse.",
+     "family": "reversal"
+    },
+    {
+     "core": "The last time modesty could be mistaken for something worthwhile.",
+     "family": "reversal"
+    },
+    {
+     "core": "The last time honesty could be mistaken for something worthwhile.",
+     "family": "reversal"
+    },
+    {
+     "core": "When a generous impulse was no longer an adequate excuse.",
+     "family": "reversal"
+    },
+    {
+     "core": "How prudence eventually became an unfortunate necessity.",
+     "family": "reversal"
+    },
+    {
+     "core": "The day being understood became undesirable.",
+     "family": "reversal"
+    },
+    {
+     "core": "The last time faithfulness could be mistaken for something worthwhile.",
+     "family": "reversal"
+    },
+    {
+     "core": "How what was meant to be temporary became the only acceptable alternative.",
+     "family": "reversal"
+    },
+    {
+     "core": "The circumstances under which it was no longer reasonable to try.",
+     "family": "reversal"
+    },
+    {
+     "core": "How faithfulness eventually became an acceptable substitute.",
+     "family": "reversal"
+    },
+    {
+     "core": "The last time decency could be mistaken for something worthwhile.",
+     "family": "reversal"
+    },
+    {
+     "core": "When a sincere conviction was no longer an adequate excuse.",
+     "family": "reversal"
+    },
+    {
+     "core": "The last time faithfulness could be mistaken for something worthwhile.",
+     "family": "reversal"
+    },
+    {
+     "core": "The day success became a liability.",
+     "family": "reversal"
+    },
+    {
+     "core": "When an admirable intention was no longer an adequate excuse.",
+     "family": "reversal"
+    },
+    {
+     "core": "When a reasonable expectation was no longer an adequate excuse.",
+     "family": "reversal"
+    },
+    {
+     "core": "The day the only alternative became unthinkable.",
+     "family": "reversal"
+    },
+    {
+     "core": "The day expecting more became inappropriate.",
+     "family": "reversal"
+    },
+    {
+     "core": "The circumstances under which expecting more became inappropriate.",
+     "family": "reversal"
+    },
+    {
+     "core": "The day it became impolite to remember.",
+     "family": "reversal"
+    },
+    {
+     "core": "The day nothing better could be permitted.",
+     "family": "reversal"
+    },
+    {
+     "core": "The circumstances under which disappointment became a privilege.",
+     "family": "reversal"
+    },
+    {
+     "core": "When a reasonable expectation was no longer an adequate excuse.",
+     "family": "reversal"
+    },
+    {
+     "core": "How what everyone had agreed to forget became the only acceptable alternative.",
+     "family": "reversal"
+    },
+    {
+     "core": "When a measure of dignity was no longer an adequate excuse.",
+     "family": "reversal"
+    },
+    {
+     "core": "The last time decency could be mistaken for something worthwhile.",
+     "family": "reversal"
+    },
+    {
+     "core": "How competence eventually became a customary indulgence.",
+     "family": "reversal"
+    },
+    {
+     "core": "When a measure of dignity was no longer an adequate excuse.",
+     "family": "reversal"
+    },
+    {
+     "core": "How generosity eventually became a condition of acceptance.",
+     "family": "reversal"
+    },
+    {
+     "core": "How faithfulness eventually became a necessary exception.",
+     "family": "reversal"
+    },
+    {
+     "core": "The last time sincerity could be mistaken for something worthwhile.",
+     "family": "reversal"
+    },
+    {
+     "core": "The circumstances under which there was nothing left to disagree about.",
+     "family": "reversal"
+    },
+    {
+     "core": "The day the best possible outcome became unacceptable.",
+     "family": "reversal"
+    },
+    {
+     "core": "The circumstances under which the exception became indispensable.",
+     "family": "reversal"
+    },
+    {
+     "core": "How what everyone had agreed to forget became the only acceptable alternative.",
+     "family": "reversal"
+    },
+    {
+     "core": "The day there was nothing left to disagree about.",
+     "family": "reversal"
+    },
+    {
+     "core": "When a measure of dignity was no longer an adequate excuse.",
+     "family": "reversal"
+    },
+    {
+     "core": "The last time patience could be mistaken for something worthwhile.",
+     "family": "reversal"
+    },
+    {
+     "core": "How discretion eventually became a kind of entitlement.",
+     "family": "reversal"
+    },
+    {
+     "core": "How what nobody had intended became the only acceptable alternative.",
+     "family": "reversal"
+    },
+    {
+     "core": "How what everyone had meant to prevent became the only acceptable alternative.",
+     "family": "reversal"
+    },
+    {
+     "core": "How modesty eventually became a prerequisite for forgiveness.",
+     "family": "reversal"
+    },
+    {
+     "core": "How what had previously required no explanation became the only acceptable alternative.",
+     "family": "reversal"
+    },
+    {
+     "core": "How what nobody had intended became the only acceptable alternative.",
+     "family": "reversal"
+    },
+    {
+     "core": "The last time discretion could be mistaken for something worthwhile.",
+     "family": "reversal"
+    },
+    {
+     "core": "How what had previously required no explanation became the only acceptable alternative.",
+     "family": "reversal"
+    },
+    {
+     "core": "How what nobody had intended became the only acceptable alternative.",
+     "family": "reversal"
+    },
+    {
+     "core": "The day nothing better could be permitted.",
+     "family": "reversal"
+    },
+    {
+     "core": "How what everyone had meant to prevent became the only acceptable alternative.",
+     "family": "reversal"
+    },
+    {
+     "core": "The circumstances under which the only alternative became unthinkable.",
+     "family": "reversal"
+    },
+    {
+     "core": "The circumstances under which there was nothing left to disagree about.",
+     "family": "reversal"
+    },
+    {
+     "core": "How what had previously required no explanation became the only acceptable alternative.",
+     "family": "reversal"
+    },
+    {
+     "core": "How dignity eventually became a matter of convenience.",
+     "family": "reversal"
+    },
+    {
+     "core": "When a necessary concession was no longer an adequate excuse.",
+     "family": "reversal"
+    },
+    {
+     "core": "How dignity eventually became a kind of entitlement.",
+     "family": "reversal"
+    },
+    {
+     "core": "When a measure of dignity was no longer an adequate excuse.",
+     "family": "reversal"
+    },
+    {
+     "core": "The last time dignity could be mistaken for something worthwhile.",
+     "family": "reversal"
+    },
+    {
+     "core": "The circumstances under which there was nothing left to disagree about.",
+     "family": "reversal"
+    },
+    {
+     "core": "The last time compassion could be mistaken for something worthwhile.",
+     "family": "reversal"
+    },
+    {
+     "core": "How what had once been unthinkable became the only acceptable alternative.",
+     "family": "reversal"
+    },
+    {
+     "core": "When a necessary concession was no longer an adequate excuse.",
+     "family": "reversal"
+    },
+    {
+     "core": "How what was meant to be temporary became the only acceptable alternative.",
+     "family": "reversal"
+    },
+    {
+     "core": "How modesty eventually became a kind of entitlement.",
+     "family": "reversal"
+    },
+    {
+     "core": "How what had always been considered sufficient became the only acceptable alternative.",
+     "family": "reversal"
+    },
+    {
+     "core": "The circumstances under which the exception became indispensable.",
+     "family": "reversal"
+    },
+    {
+     "core": "When a worthwhile ambition was no longer an adequate excuse.",
+     "family": "reversal"
+    },
+    {
+     "core": "When a worthwhile ambition was no longer an adequate excuse.",
+     "family": "reversal"
+    },
+    {
+     "core": "The last time innocence could be mistaken for something worthwhile.",
+     "family": "reversal"
+    },
+    {
+     "core": "The last time dignity could be mistaken for something worthwhile.",
+     "family": "reversal"
+    },
+    {
+     "core": "How what nobody had intended became the only acceptable alternative.",
+     "family": "reversal"
+    },
+    {
+     "core": "The last time dignity could be mistaken for something worthwhile.",
+     "family": "reversal"
+    },
+    {
+     "core": "When an innocent preference was no longer an adequate excuse.",
+     "family": "reversal"
+    },
+    {
+     "core": "The last time independence could be mistaken for something worthwhile.",
+     "family": "reversal"
+    },
+    {
+     "core": "How decency eventually became a question of etiquette.",
+     "family": "reversal"
+    },
+    {
+     "core": "The day disappointment became a privilege.",
+     "family": "reversal"
+    },
+    {
+     "core": "The last time independence could be mistaken for something worthwhile.",
+     "family": "reversal"
+    },
+    {
+     "core": "The last time faithfulness could be mistaken for something worthwhile.",
+     "family": "reversal"
+    },
+    {
+     "core": "When an extraordinary achievement was no longer an adequate excuse.",
+     "family": "reversal"
+    },
+    {
+     "core": "The last time fairness could be mistaken for something worthwhile.",
+     "family": "reversal"
+    },
+    {
+     "core": "When a measure of dignity was no longer an adequate excuse.",
+     "family": "reversal"
+    },
+    {
+     "core": "The last time dignity could be mistaken for something worthwhile.",
+     "family": "reversal"
+    },
+    {
+     "core": "The last time discretion could be mistaken for something worthwhile.",
+     "family": "reversal"
+    },
+    {
+     "core": "When an admirable intention was no longer an adequate excuse.",
+     "family": "reversal"
+    },
+    {
+     "core": "When an act of decency was no longer an adequate excuse.",
+     "family": "reversal"
+    },
+    {
+     "core": "The circumstances under which there was nothing left to disagree about.",
+     "family": "reversal"
+    },
+    {
+     "core": "The day there was nothing left to disagree about.",
+     "family": "reversal"
+    }
+   ]
+  },
+  {
+   "seed": 5,
+   "family": "any",
+   "ratings": [
+    {
+     "core": "Dignity became indispensable.",
+     "vote": 1
+    },
+    {
+     "core": "Certainty became indispensable.",
+     "vote": -1
+    }
+   ],
+   "avoid": [],
+   "out": [
+    {
+     "core": "What happened instead of what everyone had agreed to forget.",
+     "family": "complicity"
+    },
+    {
+     "core": "An entirely convincing justification for what had always been considered sufficient.",
+     "family": "absurdity"
+    },
+    {
+     "core": "Why what had always been considered sufficient was never considered worth explaining.",
+     "family": "epistemic"
+    },
+    {
+     "core": "The extraordinarily considerate circumstances in which the little that had been promised ceased to be worth the trouble.",
+     "family": "renunciation"
+    },
+    {
+     "core": "The extraordinary misunderstanding that made something everyone had taken for granted indispensable.",
+     "family": "epistemic"
+    },
+    {
+     "core": "Everything that could have been had decency been enough, for reasons that were entirely reasonable.",
+     "family": "nested"
+    },
+    {
+     "core": "Why what had once been unthinkable was never considered worth explaining.",
+     "family": "epistemic"
+    },
+    {
+     "core": "The entirely avoidable circumstances that made something that had never been particularly useful obsolete.",
+     "family": "absurdity"
+    },
+    {
+     "core": "What nobody was willing to prevent for fear of being unreasonable.",
+     "family": "complicity"
+    },
+    {
+     "core": "The thoroughly well-intentioned circumstances that made something nobody could quite justify obsolete.",
+     "family": "absurdity"
+    },
+    {
+     "core": "What happened instead of what had never been promised.",
+     "family": "complicity"
+    },
+    {
+     "core": "The one aspect of existence that made trying to help seem unnatural.",
+     "family": "estrangement"
+    },
+    {
+     "core": "The quietly disproportionate circumstances that made something that was never meant to last obsolete.",
+     "family": "absurdity"
+    },
+    {
+     "core": "The first time what had never been promised was considered a matter of independence.",
+     "family": "displacement"
+    },
+    {
+     "core": "What became of something nobody had intended when the difference no longer mattered.",
+     "family": "renunciation"
+    },
+    {
+     "core": "The extraordinary effort required to make something everyone had taken for granted seem inevitable.",
+     "family": "absurdity"
+    },
+    {
+     "core": "An entirely ordinary explanation for what had once been unthinkable after the distinction ceased to matter.",
+     "family": "displacement"
+    },
+    {
+     "core": "When an extraordinary achievement was no longer an adequate excuse, and what was never mentioned again.",
+     "family": "nested"
+    },
+    {
+     "core": "The most appropriate thing that could have happened once everything had gone according to plan.",
+     "family": "absurdity"
+    },
+    {
+     "core": "The extraordinary misunderstanding that made something everyone had taken for granted indispensable.",
+     "family": "epistemic"
+    },
+    {
+     "core": "Everything that became possible at the expense of everything worth preserving.",
+     "family": "consequence"
+    },
+    {
+     "core": "The entirely unintended significance of something nobody had intended after everything had gone according to plan.",
+     "family": "estrangement"
+    },
+    {
+     "core": "The unfortunate necessity of believing that everyone understood the terms.",
+     "family": "epistemic"
+    },
+    {
+     "core": "The unforeseen difficulty of being content once everything had gone according to plan.",
+     "family": "consequence"
+    },
+    {
+     "core": "The circumstances under which it was no longer reasonable to try.",
+     "family": "reversal"
+    },
+    {
+     "core": "What nobody was willing to prevent for fear of being unreasonable.",
+     "family": "complicity"
+    },
+    {
+     "core": "What would have been considered a kind of entitlement under entirely different circumstances.",
+     "family": "displacement"
+    },
+    {
+     "core": "What was considered an extraordinary achievement long before anyone understood why.",
+     "family": "estrangement"
+    },
+    {
+     "core": "The unforeseen difficulty of keeping a promise once everything had gone according to plan, without anyone having intended it.",
+     "family": "nested"
+    },
+    {
+     "core": "Everything that became possible at the expense of the right to expect more.",
+     "family": "consequence"
+    },
+    {
+     "core": "What would have been considered a reasonable compromise under entirely different circumstances.",
+     "family": "displacement"
+    },
+    {
+     "core": "How modesty eventually became a purely ceremonial distinction, and why everyone was relieved.",
+     "family": "nested"
+    },
+    {
+     "core": "How dignity became the principal obstacle to getting precisely what was wanted.",
+     "family": "absurdity"
+    },
+    {
+     "core": "How the right to expect more came to be considered an extravagance.",
+     "family": "renunciation"
+    },
+    {
+     "core": "The painstakingly sincere circumstances that made something that had once seemed sufficient obsolete.",
+     "family": "absurdity"
+    },
+    {
+     "core": "The perfectly innocent discovery that no one was entitled to complain.",
+     "family": "epistemic"
+    },
+    {
+     "core": "What would have been considered an administrative inconvenience under entirely different circumstances.",
+     "family": "displacement"
+    },
+    {
+     "core": "The day no one was entitled to complain.",
+     "family": "complicity"
+    },
+    {
+     "core": "The meticulously justified circumstances in which the difference it was supposed to make ceased to be worth the trouble.",
+     "family": "renunciation"
+    },
+    {
+     "core": "The implications of discovering that everything could be made right after it was no longer possible.",
+     "family": "epistemic"
+    },
+    {
+     "core": "What was left of an honest mistake once no one was entitled to complain, for reasons that were entirely reasonable.",
+     "family": "nested"
+    },
+    {
+     "core": "An entirely ordinary explanation for what had never been promised after it was no longer possible.",
+     "family": "displacement"
+    },
+    {
+     "core": "The most unfortunate thing about a world in which no one was entitled to complain.",
+     "family": "estrangement"
+    },
+    {
+     "core": "The peculiar things that became necessary because of a sincere conviction, without anyone having intended it.",
+     "family": "nested"
+    },
+    {
+     "core": "How what had always been considered sufficient became the only acceptable alternative, and why it was considered an improvement.",
+     "family": "nested"
+    },
+    {
+     "core": "The peculiar things that became necessary because of a measure of dignity.",
+     "family": "consequence"
+    },
+    {
+     "core": "When a reasonable expectation was no longer an adequate excuse.",
+     "family": "reversal"
+    },
+    {
+     "core": "What a future that never happened would have considered embarrassingly ordinary.",
+     "family": "estrangement"
+    },
+    {
+     "core": "The quietly disproportionate consequences of doing the right thing.",
+     "family": "consequence"
+    },
+    {
+     "core": "Everything that became possible at the expense of the possibility of something better.",
+     "family": "consequence"
+    },
+    {
+     "core": "The peculiar things that became necessary because of a measure of dignity.",
+     "family": "consequence"
+    },
+    {
+     "core": "What became of something that should have been unnecessary when there was nothing left to disagree about.",
+     "family": "renunciation"
+    },
+    {
+     "core": "The first time what nobody had intended was considered a matter of innocence.",
+     "family": "displacement"
+    },
+    {
+     "core": "The one aspect of existence that made expecting very little seem unnatural.",
+     "family": "estrangement"
+    },
+    {
+     "core": "A historical account of faithfulness written by something incapable of experiencing it.",
+     "family": "estrangement"
+    },
+    {
+     "core": "The unnecessarily permanent consequences of doing the right thing, without anyone having intended it.",
+     "family": "nested"
+    },
+    {
+     "core": "The perfectly innocent circumstances in which what had made it worthwhile ceased to be worth the trouble, for reasons that were entirely reasonable.",
+     "family": "nested"
+    },
+    {
+     "core": "The earliest known instance of innocence being considered a customary indulgence.",
+     "family": "estrangement"
+    },
+    {
+     "core": "What was considered an extraordinary achievement long before anyone understood why.",
+     "family": "estrangement"
+    },
+    {
+     "core": "The extraordinary misunderstanding that made something that should have been unnecessary indispensable.",
+     "family": "epistemic"
+    },
+    {
+     "core": "What could only be understood before it was necessary.",
+     "family": "epistemic"
+    },
+    {
+     "core": "The implications of discovering that the distinction was necessary after everyone had learned to do without it.",
+     "family": "epistemic"
+    },
+    {
+     "core": "An entirely ordinary explanation for what had always been considered sufficient after everyone had learned to do without it.",
+     "family": "displacement"
+    },
+    {
+     "core": "How an honest mistake inadvertently made it necessary to give up everything that had not yet happened.",
+     "family": "consequence"
+    },
+    {
+     "core": "The unnecessarily permanent necessity of making oneself indispensable in order to justify a reasonable expectation.",
+     "family": "absurdity"
+    },
+    {
+     "core": "How what had been mistaken for progress became the only acceptable alternative.",
+     "family": "reversal"
+    },
+    {
+     "core": "How a measure of dignity inadvertently made it necessary to give up the reason for continuing.",
+     "family": "consequence"
+    },
+    {
+     "core": "What became of something nobody had thought worth preserving when success became a liability.",
+     "family": "renunciation"
+    },
+    {
+     "core": "The perfectly innocent discovery that nothing could be changed without making things worse.",
+     "family": "epistemic"
+    },
+    {
+     "core": "The last time patience could be mistaken for something worthwhile.",
+     "family": "reversal"
+    },
+    {
+     "core": "The embarrassingly predictable circumstances that made something nobody had thought worth preserving obsolete.",
+     "family": "absurdity"
+    },
+    {
+     "core": "The perfectly innocent circumstances in which the little that had been promised ceased to be worth the trouble.",
+     "family": "renunciation"
+    },
+    {
+     "core": "What was sacrificed in the interest of independence.",
+     "family": "consequence"
+    },
+    {
+     "core": "The day the only reasonable response was to continue.",
+     "family": "complicity"
+    },
+    {
+     "core": "What happened instead of what everyone had agreed to forget.",
+     "family": "complicity"
+    },
+    {
+     "core": "The circumstances under which success became a liability.",
+     "family": "reversal"
+    },
+    {
+     "core": "The peculiar things that became necessary because of a measure of dignity.",
+     "family": "consequence"
+    },
+    {
+     "core": "When a perfectly modest hope was no longer an adequate excuse.",
+     "family": "reversal"
+    },
+    {
+     "core": "An entirely ordinary explanation for what had once been unthinkable before anyone had agreed what it meant.",
+     "family": "displacement"
+    },
+    {
+     "core": "The entirely avoidable consequences of being entirely correct.",
+     "family": "consequence"
+    },
+    {
+     "core": "The first time what was meant to be temporary was considered a matter of faithfulness.",
+     "family": "displacement"
+    },
+    {
+     "core": "What would have been considered an obligation under entirely different circumstances.",
+     "family": "displacement"
+    },
+    {
+     "core": "What would have been considered a kind of entitlement under entirely different circumstances.",
+     "family": "displacement"
+    },
+    {
+     "core": "An entirely ordinary explanation for what everyone had agreed to forget after everyone had learned to do without it.",
+     "family": "displacement"
+    },
+    {
+     "core": "How sincerity eventually became a question of etiquette, and why nobody objected.",
+     "family": "nested"
+    },
+    {
+     "core": "How a legitimate grievance inadvertently made it necessary to give up the difference it was supposed to make.",
+     "family": "consequence"
+    },
+    {
+     "core": "The perfectly innocent discovery that everyone had been proved right.",
+     "family": "epistemic"
+    },
+    {
+     "core": "How something that had once seemed sufficient came to be considered inevitable.",
+     "family": "displacement"
+    },
+    {
+     "core": "Everything that happened while everyone concentrated on making oneself indispensable.",
+     "family": "complicity"
+    },
+    {
+     "core": "What became of something that had never been particularly useful when nothing better could be permitted.",
+     "family": "renunciation"
+    },
+    {
+     "core": "The entirely unintended significance of something nobody had thought worth preserving after everything had gone according to plan.",
+     "family": "estrangement"
+    },
+    {
+     "core": "How the possibility of being understood came to be considered an extravagance.",
+     "family": "renunciation"
+    },
+    {
+     "core": "The day disappointment became a privilege.",
+     "family": "reversal"
+    },
+    {
+     "core": "The last time patience could be mistaken for something worthwhile.",
+     "family": "reversal"
+    },
+    {
+     "core": "The first time what everyone had agreed to forget was considered a matter of discretion.",
+     "family": "displacement"
+    },
+    {
+     "core": "The most dignified thing that could have happened once everything had gone according to plan.",
+     "family": "absurdity"
+    },
+    {
+     "core": "What was left of a little independence once everything had gone according to plan.",
+     "family": "renunciation"
+    },
+    {
+     "core": "What became of something that was never meant to last when the best possible outcome became unacceptable, for reasons that were entirely reasonable.",
+     "family": "nested"
+    },
+    {
+     "core": "How modesty eventually became a necessary exception.",
+     "family": "reversal"
+    },
+    {
+     "core": "How prudence eventually became a purely ceremonial distinction.",
+     "family": "reversal"
+    }
+   ]
+  }
+ ],
+ "scores": {
+  "ratings": [
+   {
+    "core": "Dignity became indispensable.",
+    "vote": 1
+   },
+   {
+    "core": "Certainty became indispensable.",
+    "vote": -1
+   }
+  ],
+  "samples": [
+   "The last occasion on which dignity mattered.",
+   "The last occasion on which certainty mattered.",
+   "Indispensable.",
+   "Unfamiliarity.",
+   "Sincerity and patience, remarkably efficient.",
+   "Éclat became indispensable."
+  ],
+  "values": [
+   0.047619047619047616,
+   -0.047619047619047616,
+   0,
+   0,
+   0,
+   0
+  ]
+ }
+}

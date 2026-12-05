@@ -1,0 +1,130 @@
+package com.hereliesaz.infiniteprompts
+
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.doubleOrNull
+
+/** One explicit vote on an exact trimmed premise: +1 liked, -1 rejected. */
+data class Rating(val core: String, val vote: Int)
+
+/** Source of uniform values in [0, 1); injected so every client and test can be deterministic. */
+typealias Rng = () -> Double
+
+/**
+ * Local, reversible preference evidence, ported from app/feedback.mjs. Bookmarks are deliberately not
+ * training labels. Behavior, including the order in which scores are summed, matches the JavaScript.
+ */
+object Feedback {
+    const val RATING_KEY = "otherwise.ratings"
+    const val MAX_RATINGS = 1000
+
+    private fun vote(value: JsonElement?): Int? {
+        val primitive = value as? JsonPrimitive ?: return null
+        if (primitive.isString) return null
+        return when (primitive.doubleOrNull) {
+            1.0 -> 1
+            -1.0 -> -1
+            else -> null
+        }
+    }
+
+    /**
+     * Normalize persisted data and migrate only explicit legacy negative feedback. An existing empty
+     * list is intentional: cleared votes are not resurrected.
+     */
+    fun loadRatings(saved: JsonElement?, legacyRejected: JsonElement? = null): List<Rating> {
+        val records: List<JsonElement> = when {
+            saved is JsonArray -> saved
+            legacyRejected is JsonArray -> legacyRejected.map { core -> JsonObject(mapOf("core" to core, "vote" to JsonPrimitive(-1))) }
+            else -> emptyList()
+        }
+        val seen = HashSet<String>()
+        val result = ArrayList<Rating>()
+        for (row in records) {
+            val obj = row as? JsonObject ?: continue
+            val coreValue = obj["core"] as? JsonPrimitive ?: continue
+            if (!coreValue.isString) continue
+            val v = vote(obj["vote"]) ?: continue
+            val core = coreValue.content.trim()
+            if (core.isEmpty() || !seen.add(core)) continue
+            result.add(Rating(core, v))
+            if (result.size == MAX_RATINGS) break
+        }
+        return result
+    }
+
+    /** One current vote per exact trimmed premise; repeat the same vote to clear it. */
+    fun rate(ratings: List<Rating>, text: String, vote: Int): List<Rating> {
+        val core = text.trim()
+        if (core.isEmpty() || (vote != 1 && vote != -1)) return ratings
+        val previous = ratings.firstOrNull { it.core == core }
+        val rest = ratings.filter { it.core != core }
+        return if (previous?.vote == vote) rest else (listOf(Rating(core, vote)) + rest).take(MAX_RATINGS)
+    }
+
+    data class Examples(val liked: List<String>, val rejected: List<String>)
+
+    /** Explicit examples in most-recent-first order. */
+    fun examples(ratings: List<Rating>) = Examples(
+        liked = ratings.filter { it.vote == 1 }.map { it.core },
+        rejected = ratings.filter { it.vote == -1 }.map { it.core },
+    )
+
+    // Function words contribute little evidence about conceptual preference.
+    private val STOP = ("the a an and or of to in on at by for from with without that this those these it its is was were be been being " +
+        "had has have as but not no nor all any one some what when where why how which who whose would could should can may might will " +
+        "than then once after before while only there so too very").split(' ').toSet()
+    private val WORD = Regex("[\\p{L}\\p{N}]+")
+
+    private fun features(text: String): Set<String> {
+        val words = WORD.findAll(text.lowercase()).map { it.value }.filter { it.length > 2 && it !in STOP }.toList()
+        val result = LinkedHashSet<String>()
+        words.forEach { result.add("w:$it") }
+        words.drop(1).forEachIndexed { i, word -> result.add("p:${words[i]} $word") }
+        return result
+    }
+
+    /**
+     * Learn a smoothed signed association for each word or phrase from unique rated premises. Recomputed
+     * from current votes, so changing or clearing a vote also removes its influence. Unseen features have
+     * zero preference. A lexical heuristic, not semantic embeddings.
+     */
+    fun preferenceScorer(ratings: List<Rating>): (String) -> Double {
+        val sums = HashMap<String, Int>()
+        val counts = HashMap<String, Int>()
+        for ((core, vote) in ratings) for (feature in features(core)) {
+            sums[feature] = (sums[feature] ?: 0) + vote
+            counts[feature] = (counts[feature] ?: 0) + 1
+        }
+        return { core ->
+            val keys = features(core)
+            var score = 0.0
+            for (key in keys) {
+                val count = counts[key]
+                if (count != null) score += sums.getValue(key).toDouble() / (count + 2)
+            }
+            if (keys.isEmpty()) 0.0 else score / keys.size
+        }
+    }
+
+    /**
+     * Retain unbiased exploration and random tie-breaking; every candidate remains eligible. The caller
+     * supplies distinct, already validated grammar candidates.
+     */
+    fun prefer(candidates: List<Candidate>, ratings: List<Rating>, rng: Rng): Candidate {
+        if (ratings.isEmpty() || candidates.size == 1 || rng() < 0.2) return candidates[0]
+        val score = preferenceScorer(ratings)
+        var best = candidates[0]
+        var bestScore = score(best.core)
+        var ties = 1
+        for (candidate in candidates.drop(1)) {
+            val value = score(candidate.core)
+            if (value > bestScore) {
+                best = candidate; bestScore = value; ties = 1
+            } else if (value == bestScore && rng() < 1.0 / ++ties) best = candidate
+        }
+        return best
+    }
+}
