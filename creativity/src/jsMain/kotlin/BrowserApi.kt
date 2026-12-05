@@ -51,6 +51,20 @@ fun synthesisPromptFor(anchor: String, remote: String, bridges: String, mode: St
         StructuralGap(ConceptNode(anchor), ConceptNode(remote), 0.0, 0.0, bridges.split('|').filter { it.isNotEmpty() }, null, true),
         SynthesisMode.valueOf(mode), rhetoricalDevice)
 
+/** Reference blocks (mechanism meanings; lexical material outside IMAGE_PREMISE) for pipe-separated bridges.
+ * Arguments are raw TSV texts; pass an empty string for any that is not needed.
+ */
+@JsExport
+fun synthesisContextFor(mode: String, bridges: String, definitions: String = "", lexicon: String = "", norms: String = ""): String =
+    PromptContext(definitions, lexicon, norms).blocks(bridges.split('|').filter { it.isNotEmpty() }, SynthesisMode.valueOf(mode))
+
+/** synthesisPromptFor followed by the context blocks, exactly as the Kotlin synthesisPrompt builds it. */
+@JsExport
+fun synthesisPromptWithContext(anchor: String, remote: String, bridges: String, mode: String, rhetoricalDevice: String = "chiasmus", definitions: String = "", lexicon: String = "", norms: String = ""): String =
+    synthesisPrompt(
+        StructuralGap(ConceptNode(anchor), ConceptNode(remote), 0.0, 0.0, bridges.split('|').filter { it.isNotEmpty() }, null, true),
+        SynthesisMode.valueOf(mode), rhetoricalDevice, PromptContext(definitions, lexicon, norms))
+
 /** Parse and validate concept row text; throws with the offending line named. */
 @JsExport
 fun parseConceptRows(text: String): Array<String> = ConceptRows.parse(text).toTypedArray()

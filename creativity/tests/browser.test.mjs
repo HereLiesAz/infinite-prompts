@@ -2,7 +2,7 @@ import test from 'node:test';
 import {readFileSync} from 'node:fs';
 import assert from 'node:assert/strict';
 import {embeddingRows,embeddingMetadata} from '../../app/creativity-runtime/embeddings.mjs';
-import {rankAssociations,imageSynthesisInstruction,synthesisInstructionFor,synthesisPromptFor,parseConceptRows} from '../../app/creativity-runtime/index.mjs';
+import {rankAssociations,imageSynthesisInstruction,synthesisInstructionFor,synthesisPromptFor,parseConceptRows,synthesisContextFor,synthesisPromptWithContext} from '../../app/creativity-runtime/index.mjs';
 import {CONCEPT_ROWS,nextAssociation,rememberAssociation,selectAssociation} from '../../app/creativity.mjs';
 
 test('compiled Kotlin export ranks only eligible typed pairs and penalizes actual reuse',()=>{
@@ -61,4 +61,14 @@ test('compiled row parser accepts the bundled library and names the bad line',()
   const text=readFileSync(new URL('../data/library.tsv',import.meta.url),'utf8');
   assert.equal(parseConceptRows(text).length,387);
   assert.throws(()=>parseConceptRows('a\tDOMAIN_VEHICLE\tx\tmissing'),/missing/);
+});
+
+test('compiled prompt context: meanings for images, words only for text modes, plain prompt otherwise',()=>{
+  const defs='threshold\tA state change that happens only once a level is crossed.';
+  const lex=readFileSync(new URL('../data/lexicon.tsv',import.meta.url),'utf8');
+  assert.equal(synthesisPromptWithContext('a','b','threshold','PROBLEM_SOLVING'),synthesisPromptFor('a','b','threshold','PROBLEM_SOLVING'));
+  const image=synthesisContextFor('IMAGE_PREMISE','threshold',defs,lex,'');
+  assert.match(image,/^Mechanism meanings:\n- threshold: A state change/);assert.doesNotMatch(image,/Lexical material/);
+  const text=synthesisPromptWithContext('a','b','threshold','CREATIVE_WRITING','chiasmus',defs,lex,'');
+  assert.match(text,/Lexical material \(WordNet, VerbNet/);assert.match(text,/- threshold: threshold|- threshold: limen/);
 });
