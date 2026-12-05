@@ -1,5 +1,5 @@
 import {localGenerator} from './model.mjs';
-import {ASSOCIATION_KEY,associationHistory,nextAssociation,rememberAssociation} from './creativity.mjs';
+import {ASSOCIATION_KEY,associationHistory,explainAssociation,nextAssociation,rememberAssociation} from './creativity.mjs';
 import {createGraphExplorer} from './graph-explorer.mjs';
 import {RATING_KEY,loadRatings,rate,examples} from './feedback.mjs';
 import {createBrowserWorkspace} from './browser-workspace.mjs';
@@ -15,7 +15,7 @@ const status=message=>$('status').textContent=message;
 let kept=load('otherwise.kept',[]),recent=load('otherwise.recent',[]);
 let ratings=loadRatings(load(RATING_KEY,null),load('otherwise.rejected',[]));
 let associations=associationHistory(load(ASSOCIATION_KEY,[]));
-const graph=createGraphExplorer({details:$('graph-explorer'),anchor:$('graph-anchor'),remote:$('graph-remote'),current:$('graph-current'),view:$('graph-view'),metrics:$('graph-metrics'),history:$('graph-history'),notice:$('graph-notice'),readState:()=>({core:$('premise').value,associations,ratings})});
+const graph=createGraphExplorer({details:$('graph-explorer'),anchor:$('graph-anchor'),remote:$('graph-remote'),current:$('graph-current'),view:$('graph-view'),metrics:$('graph-metrics'),history:$('graph-history'),notice:$('graph-notice'),explain:explainAssociation,readState:()=>({core:$('premise').value,associations,ratings})});
 let downloadEvidence=loadDownloadEvidence(load(DOWNLOAD_KEY,null));
 function writeDownloads(value){downloadEvidence=value;store(DOWNLOAD_KEY,value);}
 const downloads=createDownloadEvidence({details:$('download-evidence'),list:$('download-list'),notice:$('download-notice'),read:()=>downloadEvidence,write:writeDownloads});

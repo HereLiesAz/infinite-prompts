@@ -105,6 +105,9 @@ def build_creativity(destination, test=False):
                 shutil.copy2(path, stage / path.name)
         if entry.name != "index.mjs":
             (stage / "index.mjs").write_text(f'export {{ rankAssociations, imageSynthesisInstruction, synthesisInstructionFor, synthesisPromptFor, parseConceptRows, synthesisContextFor, synthesisPromptWithContext, AssociationIndex }} from "./{entry.name}";\n')
+        # The SWOW graph the concept explorer reads lazily (see docs/DATASETS.md for its terms).
+        (stage / "data").mkdir()
+        shutil.copy2(MODULE / "data" / "swow" / "edges.tsv", stage / "data" / "swow-edges.tsv")
         from embeddings import build_embeddings
         build_embeddings(stage)
         destination.parent.mkdir(parents=True, exist_ok=True)

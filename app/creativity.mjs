@@ -1,11 +1,11 @@
 import {preferenceScorer} from './feedback.mjs';
-import {CONCEPT_ROWS,MECHANISM_DEFINITIONS} from './creativity-data.mjs';
+import {CONCEPT_ROWS,MECHANISM_DEFINITIONS,CUE_WORDS} from './creativity-data.mjs';
 
 /** The concept catalog is data, generated from creativity/data/*.tsv by scripts/creativity_data.py:
  * the app's curated tensions and vehicles (ids frozen, stored history refers to them) plus the library's
  * mechanisms and domain vehicles. Ranking stays in the compiled Kotlin engine.
  */
-export {CONCEPT_ROWS,MECHANISM_DEFINITIONS};
+export {CONCEPT_ROWS,MECHANISM_DEFINITIONS,CUE_WORDS};
 const mechanisms=CONCEPT_ROWS.map(x=>x.split('\t')).filter(x=>x[1]==='MECHANISM_BRIDGE').map(x=>x[0]);
 export const ASSOCIATION_KEY='otherwise.associations';
 const LIMIT=1000;
@@ -87,4 +87,28 @@ export async function nextAssociation(history,ratings,rng=Math.random,load=loadR
   const {ranked,instruction,context,embeddingMetadata}=await rankCurrentAssociations(history,load);
   const gap=selectAssociation(ranked,history,ratings,rng);
   return {...gap,instruction:withMeanings(instruction,context,gap.bridges),embeddingRevision:embeddingMetadata.revision};
+}
+
+/** Fetch the bundled association graph once; the compiled Kotlin index owns every search. */
+let associationIndex=null;
+async function loadAssociationIndex(){
+  if(!associationIndex)associationIndex=(async()=>{
+    const [engine,response]=await Promise.all([import('./creativity-runtime/index.mjs'),fetch('./creativity-runtime/data/swow-edges.tsv')]);
+    if(!response.ok)throw Error('Association graph unavailable.');
+    return new engine.AssociationIndex(await response.text());
+  })().catch(error=>{associationIndex=null;throw error;});
+  return associationIndex;
+}
+
+/** Evidence for a ranked pair: mechanism meanings and the word-association chain between the two cue words.
+ * Read-only and never part of selection. Returns chain null when either word or a path is missing.
+ */
+export async function explainAssociation(row,load=loadAssociationIndex){
+  const meanings=Object.fromEntries(row.bridges.filter(b=>MECHANISM_DEFINITIONS[b]).map(b=>[b,MECHANISM_DEFINITIONS[b]]));
+  const from=CUE_WORDS[row.anchor],to=CUE_WORDS[row.remote];
+  if(!from||!to)return {meanings,from,to,chain:null};
+  const found=(await load()).path(from,to);
+  if(!found)return {meanings,from,to,chain:null};
+  const [hops,cost,chain]=found.split('\t');
+  return {meanings,from,to,hops:Number(hops),cost:Number(cost),chain:chain.split(' > ')};
 }

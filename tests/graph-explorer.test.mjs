@@ -47,3 +47,23 @@ test('actual controller supports keyboard selection and current association whil
     controls.details.open=false;controls.details.emit('toggle');
   }finally{if(original)Object.defineProperty(globalThis,'document',original);else delete globalThis.document;}
 });
+
+test('explorer appends the association chain for the selected pair and ignores stale or failed lookups',async()=>{
+  const original=Object.getOwnPropertyDescriptor(globalThis,'document');
+  const attrs=()=>new Map();
+  const node=tag=>{const a=attrs(),e=new Map();return {tag,children:[],value:'',textContent:'',open:false,setAttribute:(k,v)=>a.set(k,String(v)),getAttribute:k=>a.get(k),append(...xs){this.children.push(...xs);},replaceChildren(...xs){this.children=[...xs];},addEventListener:(n,f)=>e.set(n,f),emit:(n,ev={})=>e.get(n)?.(ev)};};
+  Object.defineProperty(globalThis,'document',{value:{createElement:node,createElementNS:(_,tag)=>node(tag)},configurable:true});
+  try{
+    const c=Object.fromEntries(['details','anchor','remote','current','view','metrics','history','notice'].map(k=>[k,node(k)]));
+    const asked=[];
+    const explorer=createGraphExplorer({...c,readState:()=>({core:'',associations:[],ratings:[]}),rank:async()=>({ranked,embeddingMetadata:{model:'m'}}),
+      explain:async row=>{asked.push(row.remote);return {from:'wave',to:'fire',cost:5.594956,chain:['wave','water','fire']};}});
+    c.details.open=true;await c.details.emit('toggle');await new Promise(r=>setTimeout(r,0));
+    assert.deepEqual(asked,[asked[0]]);
+    assert.match(c.metrics.textContent,/Association chain \(wave to fire, cost 5\.59\): wave > water > fire\./);
+    const failing=createGraphExplorer({...c,readState:()=>({core:'',associations:[],ratings:[]}),rank:async()=>({ranked,embeddingMetadata:{model:'m'}}),explain:async()=>{throw Error('offline');}});
+    c.metrics.textContent='';c.details.open=true;await c.details.emit('toggle');await new Promise(r=>setTimeout(r,0));
+    assert.match(c.metrics.textContent,/Cosine distance/);assert.doesNotMatch(c.metrics.textContent,/Association chain/);
+    void failing;
+  }finally{if(original)Object.defineProperty(globalThis,'document',original);else delete globalThis.document;}
+});
