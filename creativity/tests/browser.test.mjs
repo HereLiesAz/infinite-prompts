@@ -1,7 +1,8 @@
 import test from 'node:test';
+import {readFileSync} from 'node:fs';
 import assert from 'node:assert/strict';
 import {embeddingRows,embeddingMetadata} from '../../app/creativity-runtime/embeddings.mjs';
-import {rankAssociations,imageSynthesisInstruction,synthesisInstructionFor,synthesisPromptFor} from '../../app/creativity-runtime/index.mjs';
+import {rankAssociations,imageSynthesisInstruction,synthesisInstructionFor,synthesisPromptFor,parseConceptRows} from '../../app/creativity-runtime/index.mjs';
 import {CONCEPT_ROWS,nextAssociation,rememberAssociation,selectAssociation} from '../../app/creativity.mjs';
 
 test('compiled Kotlin export ranks only eligible typed pairs and penalizes actual reuse',()=>{
@@ -26,8 +27,10 @@ test('production adapter uses compiled graph, never immediately repeats a succes
 test('real encoder output is normalized and reaches the compiled cosine ranking',()=>{
   assert.equal(embeddingMetadata.dimension,384);
   assert.equal(embeddingMetadata.model,'sentence-transformers/all-MiniLM-L6-v2');
-  assert.equal(embeddingRows.length,40);
-  assert.equal(new Set(embeddingRows).size,40);
+  const concepts=CONCEPT_ROWS.map(x=>x.split('\t')).filter(x=>x[1]!=='MECHANISM_BRIDGE').map(x=>x[0]);
+  assert.equal(embeddingRows.length,concepts.length);
+  assert.deepEqual(embeddingRows.map(x=>x.split('\t')[0]),concepts);
+  assert.equal(new Set(embeddingRows).size,concepts.length);
   const vectors=embeddingRows.map(row=>row.split('\t')[1].split(',').map(Number));
   for(const v of vectors){assert.equal(v.length,384);assert.ok(v.every(Number.isFinite));assert.ok(Math.abs(v.reduce((s,x)=>s+x*x,0)-1)<0.001);}
   assert.notDeepEqual(vectors[0],vectors[1]);
@@ -52,4 +55,10 @@ test('synthesis exports expose every mode and the exact Kotlin prompt shape',()=
     synthesisInstructionFor('CREATIVE_WRITING')+'\nAnchor: loss\nRemote domain: hysteresis\nShared mechanisms: threshold; irreversibility');
   assert.match(synthesisPromptFor('a','b','','PROBLEM_SOLVING'),/Shared mechanisms: No typed mechanism established/);
   assert.throws(()=>synthesisInstructionFor('NOPE'));
+});
+
+test('compiled row parser accepts the bundled library and names the bad line',()=>{
+  const text=readFileSync(new URL('../data/library.tsv',import.meta.url),'utf8');
+  assert.equal(parseConceptRows(text).length,387);
+  assert.throws(()=>parseConceptRows('a\tDOMAIN_VEHICLE\tx\tmissing'),/missing/);
 });

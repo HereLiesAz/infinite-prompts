@@ -1,58 +1,12 @@
 import {preferenceScorer} from './feedback.mjs';
+import {CONCEPT_ROWS,MECHANISM_DEFINITIONS} from './creativity-data.mjs';
 
-/** Curated structural analogies, not corpus statistics. Domain labels are kept
- * deliberately separate from the imagery of the resulting prompt.
+/** The concept catalog is data, generated from creativity/data/*.tsv by scripts/creativity_data.py:
+ * the app's curated tensions and vehicles (ids frozen, stored history refers to them) plus the library's
+ * mechanisms and domain vehicles. Ranking stays in the compiled Kotlin engine.
  */
-const anchors=[
- ['unrealized potential','aspiration','irreversible commitment|opportunity cost'],
- ['the necessity of giving up','aspiration','threshold|irreversible commitment'],
- ['the right to be disappointed','aspiration','scarcity|asymmetric information'],
- ['the obligation to be grateful','social','feedback inversion|asymmetric information'],
- ['the disappearance of a meaningful distinction','epistemic','loss of resolution|threshold'],
- ['the cost of being understood','social','loss of resolution|feedback inversion'],
- ['the success of a failed intention','agency','feedback inversion|path dependence'],
- ['the consequences of being correct','epistemic','path dependence|asymmetric information'],
- ['the normalization of an exception','social','threshold|path dependence'],
- ['the incompatibility of innocence and responsibility','agency','irreversible commitment|asymmetric information'],
- ['the generosity that made an alternative impossible','agency','opportunity cost|path dependence'],
- ['the inadequacy of a perfect outcome','aspiration','opportunity cost|loss of resolution'],
- ['the privilege of not knowing','epistemic','scarcity|loss of resolution'],
- ['the need to preserve something no longer useful','agency','path dependence|scarcity'],
- ['the disappearance of an original purpose','agency','feedback inversion|irreversible commitment'],
- ['the quiet obligation to remain unchanged','social','path dependence|opportunity cost'],
-];
-const vehicles=[
- ['hysteresis','physics','path dependence|irreversible commitment'],
- ['phase transitions','physics','threshold|irreversible commitment'],
- ['lossy compression','information theory','loss of resolution|irreversible commitment'],
- ['error correction','information theory','feedback inversion|scarcity'],
- ['the principal-agent problem','economics','asymmetric information|feedback inversion'],
- ['sunk cost','economics','path dependence|opportunity cost'],
- ['adverse selection','economics','asymmetric information|threshold'],
- ['ecological succession','ecology','path dependence|opportunity cost'],
- ['competitive exclusion','ecology','scarcity|threshold'],
- ['immune tolerance','immunology','threshold|feedback inversion'],
- ['desensitization','immunology','loss of resolution|feedback inversion'],
- ['irreversible aggregation','chemistry','irreversible commitment|path dependence'],
- ['limiting reagents','chemistry','scarcity|opportunity cost'],
- ['map generalization','cartography','loss of resolution|opportunity cost'],
- ['sampling aliasing','signal processing','loss of resolution|asymmetric information'],
- ['positive feedback instability','control theory','feedback inversion|threshold'],
- ['resource starvation','distributed systems','scarcity|feedback inversion'],
- ['consensus under partial information','distributed systems','asymmetric information|threshold'],
- ['archival appraisal','archival science','opportunity cost|loss of resolution'],
- ['ratification','law','irreversible commitment|path dependence'],
- ['adverse possession','law','threshold|path dependence'],
- ['redundancy allocation','reliability engineering','scarcity|opportunity cost'],
- ['protocol ossification','network engineering','path dependence|irreversible commitment'],
- ['competitive inhibition','biochemistry','scarcity|threshold'],
-];
-const mechanisms=[...new Set([...anchors,...vehicles].flatMap(row=>row[2].split('|')))];
-const row=(role,[id,domain,bridges])=>[id,role,domain,bridges].join('\t');
-export const CONCEPT_ROWS=Object.freeze([
- ...mechanisms.map(id=>[id,'MECHANISM_BRIDGE','',''].join('\t')),
- ...anchors.map(x=>row('PROBLEM_TENSION',x)),...vehicles.map(x=>row('DOMAIN_VEHICLE',x))
-]);
+export {CONCEPT_ROWS,MECHANISM_DEFINITIONS};
+const mechanisms=CONCEPT_ROWS.map(x=>x.split('\t')).filter(x=>x[1]==='MECHANISM_BRIDGE').map(x=>x[0]);
 export const ASSOCIATION_KEY='otherwise.associations';
 const LIMIT=1000;
 

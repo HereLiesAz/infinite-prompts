@@ -1,0 +1,49 @@
+# App concepts: id<TAB>ROLE<TAB>domain<TAB>bridge1|bridge2. Existing ids are frozen (stored history refers to them). Bridges after the original ones link each concept to library mechanisms by author judgment; the library mechanism hysteresis is named "hysteresis (mechanism)" because the app already has a vehicle called hysteresis.
+irreversible commitment	MECHANISM_BRIDGE		
+opportunity cost	MECHANISM_BRIDGE		
+threshold	MECHANISM_BRIDGE		
+scarcity	MECHANISM_BRIDGE		
+asymmetric information	MECHANISM_BRIDGE		
+feedback inversion	MECHANISM_BRIDGE		
+loss of resolution	MECHANISM_BRIDGE		
+path dependence	MECHANISM_BRIDGE		
+unrealized potential	PROBLEM_TENSION	aspiration	irreversible commitment|opportunity cost|irreversibility|commitment|tradeoff
+the necessity of giving up	PROBLEM_TENSION	aspiration	threshold|irreversible commitment|irreversibility|commitment
+the right to be disappointed	PROBLEM_TENSION	aspiration	scarcity|asymmetric information|signaling|uncertainty
+the obligation to be grateful	PROBLEM_TENSION	social	feedback inversion|asymmetric information|feedback_loop|signaling|uncertainty
+the disappearance of a meaningful distinction	PROBLEM_TENSION	epistemic	loss of resolution|threshold|compression|noise
+the cost of being understood	PROBLEM_TENSION	social	loss of resolution|feedback inversion|compression|noise|feedback_loop
+the success of a failed intention	PROBLEM_TENSION	agency	feedback inversion|path dependence|feedback_loop|hysteresis (mechanism)|inertia|memory
+the consequences of being correct	PROBLEM_TENSION	epistemic	path dependence|asymmetric information|hysteresis (mechanism)|inertia|memory|signaling|uncertainty
+the normalization of an exception	PROBLEM_TENSION	social	threshold|path dependence|hysteresis (mechanism)|inertia|memory
+the incompatibility of innocence and responsibility	PROBLEM_TENSION	agency	irreversible commitment|asymmetric information|irreversibility|commitment|signaling|uncertainty
+the generosity that made an alternative impossible	PROBLEM_TENSION	agency	opportunity cost|path dependence|tradeoff|hysteresis (mechanism)|inertia|memory
+the inadequacy of a perfect outcome	PROBLEM_TENSION	aspiration	opportunity cost|loss of resolution|tradeoff|compression|noise
+the privilege of not knowing	PROBLEM_TENSION	epistemic	scarcity|loss of resolution|compression|noise
+the need to preserve something no longer useful	PROBLEM_TENSION	agency	path dependence|scarcity|hysteresis (mechanism)|inertia|memory
+the disappearance of an original purpose	PROBLEM_TENSION	agency	feedback inversion|irreversible commitment|feedback_loop|irreversibility|commitment
+the quiet obligation to remain unchanged	PROBLEM_TENSION	social	path dependence|opportunity cost|hysteresis (mechanism)|inertia|memory|tradeoff
+hysteresis	DOMAIN_VEHICLE	physics	path dependence|irreversible commitment|hysteresis (mechanism)|inertia|memory|irreversibility|commitment
+phase transitions	DOMAIN_VEHICLE	physics	threshold|irreversible commitment|irreversibility|commitment
+lossy compression	DOMAIN_VEHICLE	information theory	loss of resolution|irreversible commitment|compression|noise|irreversibility|commitment
+error correction	DOMAIN_VEHICLE	information theory	feedback inversion|scarcity|feedback_loop
+the principal-agent problem	DOMAIN_VEHICLE	economics	asymmetric information|feedback inversion|signaling|uncertainty|feedback_loop
+sunk cost	DOMAIN_VEHICLE	economics	path dependence|opportunity cost|hysteresis (mechanism)|inertia|memory|tradeoff
+adverse selection	DOMAIN_VEHICLE	economics	asymmetric information|threshold|signaling|uncertainty
+ecological succession	DOMAIN_VEHICLE	ecology	path dependence|opportunity cost|hysteresis (mechanism)|inertia|memory|tradeoff
+competitive exclusion	DOMAIN_VEHICLE	ecology	scarcity|threshold
+immune tolerance	DOMAIN_VEHICLE	immunology	threshold|feedback inversion|feedback_loop
+desensitization	DOMAIN_VEHICLE	immunology	loss of resolution|feedback inversion|compression|noise|feedback_loop
+irreversible aggregation	DOMAIN_VEHICLE	chemistry	irreversible commitment|path dependence|irreversibility|commitment|hysteresis (mechanism)|inertia|memory
+limiting reagents	DOMAIN_VEHICLE	chemistry	scarcity|opportunity cost|tradeoff
+map generalization	DOMAIN_VEHICLE	cartography	loss of resolution|opportunity cost|compression|noise|tradeoff
+sampling aliasing	DOMAIN_VEHICLE	signal processing	loss of resolution|asymmetric information|compression|noise|signaling|uncertainty
+positive feedback instability	DOMAIN_VEHICLE	control theory	feedback inversion|threshold|feedback_loop
+resource starvation	DOMAIN_VEHICLE	distributed systems	scarcity|feedback inversion|feedback_loop
+consensus under partial information	DOMAIN_VEHICLE	distributed systems	asymmetric information|threshold|signaling|uncertainty
+archival appraisal	DOMAIN_VEHICLE	archival science	opportunity cost|loss of resolution|tradeoff|compression|noise
+ratification	DOMAIN_VEHICLE	law	irreversible commitment|path dependence|irreversibility|commitment|hysteresis (mechanism)|inertia|memory
+adverse possession	DOMAIN_VEHICLE	law	threshold|path dependence|hysteresis (mechanism)|inertia|memory
+redundancy allocation	DOMAIN_VEHICLE	reliability engineering	scarcity|opportunity cost|tradeoff
+protocol ossification	DOMAIN_VEHICLE	network engineering	path dependence|irreversible commitment|hysteresis (mechanism)|inertia|memory|irreversibility|commitment
+competitive inhibition	DOMAIN_VEHICLE	biochemistry	scarcity|threshold
