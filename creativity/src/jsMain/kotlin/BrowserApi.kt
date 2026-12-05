@@ -39,5 +39,17 @@ fun rankAssociations(rows: Array<String>, observations: Array<String>, embedding
 @JsExport
 fun imageSynthesisInstruction(): String = synthesisInstruction(SynthesisMode.IMAGE_PREMISE)
 
+/** Mode names are SynthesisMode constants (e.g. PROBLEM_SOLVING); unknown names throw. */
+@JsExport
+fun synthesisInstructionFor(mode: String, rhetoricalDevice: String = "chiasmus"): String =
+    synthesisInstruction(SynthesisMode.valueOf(mode), rhetoricalDevice)
+
+/** Same prompt as the Kotlin synthesisPrompt for a ranked pair; bridges are pipe-separated mechanism IDs. */
+@JsExport
+fun synthesisPromptFor(anchor: String, remote: String, bridges: String, mode: String, rhetoricalDevice: String = "chiasmus"): String =
+    synthesisPrompt(
+        StructuralGap(ConceptNode(anchor), ConceptNode(remote), 0.0, 0.0, bridges.split('|').filter { it.isNotEmpty() }, null, true),
+        SynthesisMode.valueOf(mode), rhetoricalDevice)
+
 /** Executable linking root; exported functions are called by the PWA, not main. */
 fun main() = Unit

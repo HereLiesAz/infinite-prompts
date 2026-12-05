@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {embeddingRows,embeddingMetadata} from '../../app/creativity-runtime/embeddings.mjs';
-import {rankAssociations,imageSynthesisInstruction} from '../../app/creativity-runtime/index.mjs';
+import {rankAssociations,imageSynthesisInstruction,synthesisInstructionFor,synthesisPromptFor} from '../../app/creativity-runtime/index.mjs';
 import {CONCEPT_ROWS,nextAssociation,rememberAssociation,selectAssociation} from '../../app/creativity.mjs';
 
 test('compiled Kotlin export ranks only eligible typed pairs and penalizes actual reuse',()=>{
@@ -41,4 +41,15 @@ test('compiled distance matches independently known orthogonal and identical vec
   const ranked=rankAssociations(rows,[],['a\t1,0','x\t0,1','y\t1,0']).map(x=>x.split('\t'));
   assert.deepEqual(ranked.map(x=>[x[1],Number(x[5])]),[['x',1],['y',0]]);
   assert.throws(()=>rankAssociations(rows,[],['a\t1,0','x\t1']));
+});
+
+test('synthesis exports expose every mode and the exact Kotlin prompt shape',()=>{
+  assert.equal(synthesisInstructionFor('IMAGE_PREMISE'),imageSynthesisInstruction());
+  assert.match(synthesisInstructionFor('PROBLEM_SOLVING'),/three causal principles/);
+  assert.match(synthesisInstructionFor('RHETORICAL_REFRAME','antithesis'),/rhetorical device: antithesis/);
+  assert.match(synthesisInstructionFor('CREATIVE_WRITING'),/subtext/);
+  assert.equal(synthesisPromptFor('loss','hysteresis','threshold|irreversibility','CREATIVE_WRITING'),
+    synthesisInstructionFor('CREATIVE_WRITING')+'\nAnchor: loss\nRemote domain: hysteresis\nShared mechanisms: threshold; irreversibility');
+  assert.match(synthesisPromptFor('a','b','','PROBLEM_SOLVING'),/Shared mechanisms: No typed mechanism established/);
+  assert.throws(()=>synthesisInstructionFor('NOPE'));
 });
