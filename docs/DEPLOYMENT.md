@@ -13,7 +13,7 @@ npm run build
 python3 serve.py
 ```
 
-Use the browser's install option on a supported device. Reload after service worker activation if required. Do not commit dist or node_modules. Commit vendor/lfm3 and its manifest as normal Git data. For troubleshooting, distinguish a missing vendor manifest, incompatible runtime, size-budget failure, service worker control, WebGPU adapter failure and provider access failure.
+Use the browser's install option on a supported device. Reload after service worker activation if required. Do not commit dist or node_modules. Commit vendor/lfm3 and its manifest as normal Git data. The app cannot show the live provider without a reachable trusted Wisp relay and working guest browser; there is no standalone fallback. For troubleshooting, distinguish a missing vendor manifest, incompatible runtime, size-budget failure, service worker control, WebGPU adapter failure and provider access failure.
 
 ## Central automation policy
 

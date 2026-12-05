@@ -4,9 +4,9 @@
 
 Prompt generation, favorites, feedback and settings are intended to remain in the browser. Local model resolution is configured to use same-origin assets. No provider API credentials, hosted inference API or application account system is implemented. LocalStorage is origin-scoped, not encrypted; another script running with that origin's privileges could access it. Browser profiles and local backups may retain the data. Clear site data to erase local storage and caches; this also removes the downloaded model and may require a new download.
 
-Provider dispatch intentionally transfers the current prompt to a third-party website via the clipboard or extension. The receiving provider's terms, retention, processing and billing apply. Clipboard contents are accessible according to operating-system/browser permissions. Export writes favorites to a plaintext local file.
+Provider dispatch intentionally transfers the current prompt to the live third-party website in the guest browser. The receiving provider's terms, retention, processing and billing apply. Clipboard contents are accessible according to operating-system/browser permissions. Export writes favorites to a plaintext local file.
 
-The extension's exact loopback origin check, fixed destination list and payload checks reduce accidental or arbitrary remote dispatch. They do not authenticate the human user or distinguish trusted scripts within the permitted origin. Keep the local server and browser profile trusted. The extension has scripting permission and host permissions for supported providers. It attempts to avoid nonempty drafts and ambiguous controls, but provider DOM changes may invalidate these assumptions. It does not bypass authentication or access limits. Turn off automatic submission when checking selectors. See [provider integration](PROVIDERS.md).
+The legacy extension is retired and has no website permissions. Guest protocol 3 requires a visible guest window, user sign-in acknowledgment and successful read-only composer probe before sending. No credentials are captured. The user acknowledges login; the probe is not account authentication. The guest validates the destination and exact composer text again before a single submit click. Failed and ambiguous requests are never retried automatically.
 
 ## Supply chain and publication
 

@@ -1,5 +1,5 @@
 // Retain the historical cache namespace so upgrades remove stale shells without re-downloading the model.
-const SHELL_CACHE='otherwise-v9';
+const SHELL_CACHE='otherwise-v10';
 const ASSET_CACHE='otherwise-lfm3-9cda8fa-runtime-4.3.2';
 /** Cross-origin isolation for the WASM kernel and workers on static HTTPS hosts. */
 function isolated(response){if(!response||response.status!==200||response.type==='opaque')return response;const headers=new Headers(response.headers);headers.set('Cross-Origin-Opener-Policy','same-origin');headers.set('Cross-Origin-Embedder-Policy','require-corp');return new Response(response.body,{status:response.status,statusText:response.statusText,headers});}

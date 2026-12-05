@@ -1,5 +1,4 @@
 import {runStudy} from './evaluation-study.mjs';
-import {localGenerator} from './model.mjs';
 import {loadRatings,RATING_KEY} from './feedback.mjs';
 import {associationHistory,ASSOCIATION_KEY} from './creativity.mjs';
 import {DOWNLOAD_KEY,loadDownloadEvidence,effectiveRatings} from './download-evidence.mjs';
@@ -7,17 +6,18 @@ import {DOWNLOAD_KEY,loadDownloadEvidence,effectiveRatings} from './download-evi
 const $=id=>document.getElementById(id);
 const status=message=>{$('study-status').textContent=message;};
 function load(key,fallback){try{return JSON.parse(localStorage.getItem(key))??fallback;}catch{return fallback;}}
-const local=localGenerator(status);
 let result=null;
 function download(name,value){
   const url=URL.createObjectURL(new Blob([JSON.stringify(value,null,2)+'\n'],{type:'application/json'}));
   const link=document.createElement('a');link.href=url;link.download=name;link.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
 }
-$('blind').onclick=()=>{if(result)download('blind.json',result.blind);};
-$('key').onclick=()=>{if(result)download('key.json',result.key);};
+/** Mount the study inside the authenticated live-provider overlay only. */
+export function initEvaluation({session,local}){
+$('blind').onclick=()=>{if(session()!==null&&result)download('blind.json',result.blind);};
+$('key').onclick=()=>{if(session()!==null&&result)download('key.json',result.key);};
 $('start').onclick=async()=>{
   const controls=['start','count','study-seed','image-seeds','provider','version','settings','blind','key'].map($);
-  if($('start').disabled)return;
+  const active=session();if(active===null||$('start').disabled)return;
   const previous=result;
   controls.forEach(node=>node.disabled=true);
   try{
@@ -25,9 +25,10 @@ $('start').onclick=async()=>{
     const raw=$('image-seeds').value.split(',').map(x=>x.trim());
     if(raw.some(x=>!/^\d+$/.test(x)))throw Error('Use comma-separated integer seeds.');
     result=await runStudy({count:Number($('count').value),seed:Number($('study-seed').value),seeds:raw.map(Number),provider:$('provider').value,version:$('version').value,settings:JSON.parse($('settings').value)},{
-      local,ratings:effectiveRatings(loadRatings(load(RATING_KEY,null),load('otherwise.rejected',[])),loadDownloadEvidence(load(DOWNLOAD_KEY,null))),associations:associationHistory(load(ASSOCIATION_KEY,[])),
-      onProgress:(i,n)=>status('Generating blinded prompt '+i+' of '+n+'…')
+      local:async input=>{if(session()!==active)throw Error('Provider session changed.');return local(input);},ratings:effectiveRatings(loadRatings(load(RATING_KEY,null),load('otherwise.rejected',[])),loadDownloadEvidence(load(DOWNLOAD_KEY,null))),associations:associationHistory(load(ASSOCIATION_KEY,[])),
+      onProgress:(i,n)=>{if(session()!==active)throw Error('Provider session changed; study discarded.');status('Generating blinded prompt '+i+' of '+n+'…');}
     });
+    if(session()!==active){result=previous;throw Error('Provider session changed; study discarded.');}
     $('blind-items').replaceChildren();
     for(const item of result.blind.prompts){
       const row=document.createElement('details'),label=document.createElement('summary'),text=document.createElement('p');
@@ -37,4 +38,4 @@ $('start').onclick=async()=>{
   }catch(error){result=previous;status(error.message);}
   finally{controls.forEach(node=>node.disabled=false);$('blind').disabled=$('key').disabled=!result;}
 };
-if('serviceWorker' in navigator)navigator.serviceWorker.register('./sw.js').catch(error=>status(error.message));
+}

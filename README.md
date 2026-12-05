@@ -1,16 +1,17 @@
 # Infinite Prompts
 
-An installable prompt generator for painting references. Generate conceptually specific, visually underdetermined premises using a procedural grammar or optional on-device LFM3 inference. Edit, favorite, like (+), dislike (−), export and dispatch prompts. Votes personalize future grammar candidates and local LFM examples; favorites are independent bookmarks. Open Concept graph to inspect ranked structural paths and local preference evidence. An experimental embedded Chromium VM renders supported providers in the PWA; external tabs remain an explicit alternative.
+An installable live image-provider browser with a prompt-generator overlay for painting references. Generate conceptually specific, visually underdetermined premises using a procedural grammar or optional on-device LFM3 inference. Edit, favorite, like (+), dislike (−), export and dispatch prompts. Votes personalize future grammar candidates and local LFM examples; favorites are independent bookmarks. Open Concept graph to inspect ranked structural paths and local preference evidence. The embedded Chromium VM is mandatory: load the actual provider, sign in there, confirm the visible composer, then generate and send from the overlay. No standalone generator, separate-tab route or extension dispatch is available.
 
 ## Quick start
 
 From the repository root:
 
 ```sh
+npm run build:browser
 python3 serve.py
 ```
 
-Open http://127.0.0.1:8765/. The grammar works without installing npm dependencies or downloading a model. Use the browser's install option when available.
+Open http://127.0.0.1:8765/. Configure your trusted Wisp relay and open the provider. Grammar mode does not need the LFM model, but interactive prompt generation requires the live browser. Use the browser's install option when available.
 
 The full local model build requires vendored weights and the browser inference runtime. Follow [Local model](docs/LOCAL_MODEL.md) and [Deployment](docs/DEPLOYMENT.md). No API key is required for prompt generation.
 
