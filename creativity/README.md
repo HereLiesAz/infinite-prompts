@@ -18,3 +18,5 @@ Import `com.hereliesaz.creativity.*`. Add curated nodes, explicit structural lin
 Synthesis modes cover problem solving, rhetorical reframing (caller-selected device), creative writing and abstract image premises. The library returns instructions; the caller owns model invocation, credentials, data access, and output evaluation. No fake embeddings, provider-specific client, automatic network calls or graph canvas are bundled in the generic library. Infinite Prompts supplies genuine vectors from a separate build-only MiniLM encoder.
 
 Run `python3 scripts/creativity.py build --test` from the repository root to verify the shared JVM tests, compile the Wasm target and produce the browser ES module. The same Kotlin ranking code is called by Infinite Prompts; there is no duplicated JavaScript graph engine. See [architecture](../docs/CREATIVITY.md).
+
+`ConceptRows.parse(text)` validates concept row files and names the offending line; it is exported to JS as `parseConceptRows`. Data files used by the app are in [data/](data/) (see [datasets](../docs/DATASETS.md)); `LibraryParityTest` checks the library ranks as the otherwise skill recorded.

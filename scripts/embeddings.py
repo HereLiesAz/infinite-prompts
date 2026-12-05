@@ -129,7 +129,9 @@ def encode(work):
                    "A legal contract governs property ownership."])
     if float(check[0] @ check[1]) <= float(check[0] @ check[2]) + 0.15:
         raise ValueError("Encoder failed the related/unrelated sentence check")
-    vectors = np.concatenate([batch(labels[i:i + 16]) for i in range(0, len(labels), 16)])
+    # Library ids use underscores (surge_then_lull); the encoder reads them as words.
+    texts = [label.replace("_", " ") for label in labels]
+    vectors = np.concatenate([batch(texts[i:i + 16]) for i in range(0, len(texts), 16)])
     if not np.isfinite(vectors).all():
         raise ValueError("Non-finite vector")
     print(json.dumps(vectors.tolist(), allow_nan=False))

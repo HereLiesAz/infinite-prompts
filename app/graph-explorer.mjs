@@ -4,11 +4,14 @@ const concepts=new Map(CONCEPT_ROWS.map(row=>{
   const [id,role,domain]=row.split('\t');return [id,{id,role,domain}];
 }));
 const SVG='http://www.w3.org/2000/svg';
+const VISIBLE=24;
 
 /** Project actual ranked paths into an inspectable graph; never infer extra edges or rank in JS. */
 export function graphProjection(ranked,anchor,remote,history=[],ratings=[]){
-  const candidates=ranked.filter(row=>row.anchor===anchor);
-  const selected=candidates.find(row=>row.remote===remote)??candidates[0]??null;
+  const all=ranked.filter(row=>row.anchor===anchor);
+  const selected=all.find(row=>row.remote===remote)??all[0]??null;
+  // The catalog holds ~190 vehicles per tension; draw the selected one and the most novel others.
+  const candidates=selected?[selected,...all.filter(row=>row!==selected).sort((a,b)=>b.novelty-a.novelty).slice(0,VISIBLE-1)]:[];
   const bridges=[...new Set(candidates.flatMap(row=>row.bridges))].sort();
   const nodes=[
     {id:anchor,role:'anchor',domain:concepts.get(anchor)?.domain??''},

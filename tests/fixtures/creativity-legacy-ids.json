@@ -1,0 +1,242 @@
+[
+ {
+  "id": "irreversible commitment",
+  "role": "MECHANISM_BRIDGE",
+  "domain": ""
+ },
+ {
+  "id": "opportunity cost",
+  "role": "MECHANISM_BRIDGE",
+  "domain": ""
+ },
+ {
+  "id": "threshold",
+  "role": "MECHANISM_BRIDGE",
+  "domain": ""
+ },
+ {
+  "id": "scarcity",
+  "role": "MECHANISM_BRIDGE",
+  "domain": ""
+ },
+ {
+  "id": "asymmetric information",
+  "role": "MECHANISM_BRIDGE",
+  "domain": ""
+ },
+ {
+  "id": "feedback inversion",
+  "role": "MECHANISM_BRIDGE",
+  "domain": ""
+ },
+ {
+  "id": "loss of resolution",
+  "role": "MECHANISM_BRIDGE",
+  "domain": ""
+ },
+ {
+  "id": "path dependence",
+  "role": "MECHANISM_BRIDGE",
+  "domain": ""
+ },
+ {
+  "id": "unrealized potential",
+  "role": "PROBLEM_TENSION",
+  "domain": "aspiration"
+ },
+ {
+  "id": "the necessity of giving up",
+  "role": "PROBLEM_TENSION",
+  "domain": "aspiration"
+ },
+ {
+  "id": "the right to be disappointed",
+  "role": "PROBLEM_TENSION",
+  "domain": "aspiration"
+ },
+ {
+  "id": "the obligation to be grateful",
+  "role": "PROBLEM_TENSION",
+  "domain": "social"
+ },
+ {
+  "id": "the disappearance of a meaningful distinction",
+  "role": "PROBLEM_TENSION",
+  "domain": "epistemic"
+ },
+ {
+  "id": "the cost of being understood",
+  "role": "PROBLEM_TENSION",
+  "domain": "social"
+ },
+ {
+  "id": "the success of a failed intention",
+  "role": "PROBLEM_TENSION",
+  "domain": "agency"
+ },
+ {
+  "id": "the consequences of being correct",
+  "role": "PROBLEM_TENSION",
+  "domain": "epistemic"
+ },
+ {
+  "id": "the normalization of an exception",
+  "role": "PROBLEM_TENSION",
+  "domain": "social"
+ },
+ {
+  "id": "the incompatibility of innocence and responsibility",
+  "role": "PROBLEM_TENSION",
+  "domain": "agency"
+ },
+ {
+  "id": "the generosity that made an alternative impossible",
+  "role": "PROBLEM_TENSION",
+  "domain": "agency"
+ },
+ {
+  "id": "the inadequacy of a perfect outcome",
+  "role": "PROBLEM_TENSION",
+  "domain": "aspiration"
+ },
+ {
+  "id": "the privilege of not knowing",
+  "role": "PROBLEM_TENSION",
+  "domain": "epistemic"
+ },
+ {
+  "id": "the need to preserve something no longer useful",
+  "role": "PROBLEM_TENSION",
+  "domain": "agency"
+ },
+ {
+  "id": "the disappearance of an original purpose",
+  "role": "PROBLEM_TENSION",
+  "domain": "agency"
+ },
+ {
+  "id": "the quiet obligation to remain unchanged",
+  "role": "PROBLEM_TENSION",
+  "domain": "social"
+ },
+ {
+  "id": "hysteresis",
+  "role": "DOMAIN_VEHICLE",
+  "domain": "physics"
+ },
+ {
+  "id": "phase transitions",
+  "role": "DOMAIN_VEHICLE",
+  "domain": "physics"
+ },
+ {
+  "id": "lossy compression",
+  "role": "DOMAIN_VEHICLE",
+  "domain": "information theory"
+ },
+ {
+  "id": "error correction",
+  "role": "DOMAIN_VEHICLE",
+  "domain": "information theory"
+ },
+ {
+  "id": "the principal-agent problem",
+  "role": "DOMAIN_VEHICLE",
+  "domain": "economics"
+ },
+ {
+  "id": "sunk cost",
+  "role": "DOMAIN_VEHICLE",
+  "domain": "economics"
+ },
+ {
+  "id": "adverse selection",
+  "role": "DOMAIN_VEHICLE",
+  "domain": "economics"
+ },
+ {
+  "id": "ecological succession",
+  "role": "DOMAIN_VEHICLE",
+  "domain": "ecology"
+ },
+ {
+  "id": "competitive exclusion",
+  "role": "DOMAIN_VEHICLE",
+  "domain": "ecology"
+ },
+ {
+  "id": "immune tolerance",
+  "role": "DOMAIN_VEHICLE",
+  "domain": "immunology"
+ },
+ {
+  "id": "desensitization",
+  "role": "DOMAIN_VEHICLE",
+  "domain": "immunology"
+ },
+ {
+  "id": "irreversible aggregation",
+  "role": "DOMAIN_VEHICLE",
+  "domain": "chemistry"
+ },
+ {
+  "id": "limiting reagents",
+  "role": "DOMAIN_VEHICLE",
+  "domain": "chemistry"
+ },
+ {
+  "id": "map generalization",
+  "role": "DOMAIN_VEHICLE",
+  "domain": "cartography"
+ },
+ {
+  "id": "sampling aliasing",
+  "role": "DOMAIN_VEHICLE",
+  "domain": "signal processing"
+ },
+ {
+  "id": "positive feedback instability",
+  "role": "DOMAIN_VEHICLE",
+  "domain": "control theory"
+ },
+ {
+  "id": "resource starvation",
+  "role": "DOMAIN_VEHICLE",
+  "domain": "distributed systems"
+ },
+ {
+  "id": "consensus under partial information",
+  "role": "DOMAIN_VEHICLE",
+  "domain": "distributed systems"
+ },
+ {
+  "id": "archival appraisal",
+  "role": "DOMAIN_VEHICLE",
+  "domain": "archival science"
+ },
+ {
+  "id": "ratification",
+  "role": "DOMAIN_VEHICLE",
+  "domain": "law"
+ },
+ {
+  "id": "adverse possession",
+  "role": "DOMAIN_VEHICLE",
+  "domain": "law"
+ },
+ {
+  "id": "redundancy allocation",
+  "role": "DOMAIN_VEHICLE",
+  "domain": "reliability engineering"
+ },
+ {
+  "id": "protocol ossification",
+  "role": "DOMAIN_VEHICLE",
+  "domain": "network engineering"
+ },
+ {
+  "id": "competitive inhibition",
+  "role": "DOMAIN_VEHICLE",
+  "domain": "biochemistry"
+ }
+]

@@ -26,8 +26,10 @@ test('production adapter uses compiled graph, never immediately repeats a succes
 test('real encoder output is normalized and reaches the compiled cosine ranking',()=>{
   assert.equal(embeddingMetadata.dimension,384);
   assert.equal(embeddingMetadata.model,'sentence-transformers/all-MiniLM-L6-v2');
-  assert.equal(embeddingRows.length,40);
-  assert.equal(new Set(embeddingRows).size,40);
+  const concepts=CONCEPT_ROWS.map(x=>x.split('\t')).filter(x=>x[1]!=='MECHANISM_BRIDGE').map(x=>x[0]);
+  assert.equal(embeddingRows.length,concepts.length);
+  assert.deepEqual(embeddingRows.map(x=>x.split('\t')[0]),concepts);
+  assert.equal(new Set(embeddingRows).size,concepts.length);
   const vectors=embeddingRows.map(row=>row.split('\t')[1].split(',').map(Number));
   for(const v of vectors){assert.equal(v.length,384);assert.ok(v.every(Number.isFinite));assert.ok(Math.abs(v.reduce((s,x)=>s+x*x,0)-1)<0.001);}
   assert.notDeepEqual(vectors[0],vectors[1]);

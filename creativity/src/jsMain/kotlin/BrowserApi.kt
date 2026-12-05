@@ -51,5 +51,9 @@ fun synthesisPromptFor(anchor: String, remote: String, bridges: String, mode: St
         StructuralGap(ConceptNode(anchor), ConceptNode(remote), 0.0, 0.0, bridges.split('|').filter { it.isNotEmpty() }, null, true),
         SynthesisMode.valueOf(mode), rhetoricalDevice)
 
+/** Parse and validate concept row text; throws with the offending line named. */
+@JsExport
+fun parseConceptRows(text: String): Array<String> = ConceptRows.parse(text).toTypedArray()
+
 /** Executable linking root; exported functions are called by the PWA, not main. */
 fun main() = Unit
