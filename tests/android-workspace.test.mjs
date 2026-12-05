@@ -6,7 +6,7 @@ import {createAndroidWorkspace} from '../app/android-workspace.mjs';
 function harness(){
   const calls=[],classes=new Set(),dispatches=[],downloads=[];
   const saved=new Map(['InfiniteAndroid','document'].map(k=>[k,Object.getOwnPropertyDescriptor(globalThis,k)]));
-  globalThis.InfiniteAndroid={open:(...a)=>calls.push(['open',...a]),close:()=>calls.push(['close']),check:(...a)=>calls.push(['check',...a]),send:(...a)=>calls.push(['send',...a]),setExpanded:b=>calls.push(['expanded',b]),modelState:()=>'ready',installModel(){},saveText(){}};
+  globalThis.InfiniteAndroid={lock:()=>calls.push(['lock']),open:(...a)=>calls.push(['open',...a]),close:()=>calls.push(['close']),check:(...a)=>calls.push(['check',...a]),send:(...a)=>calls.push(['send',...a]),setExpanded:b=>calls.push(['expanded',b]),modelState:()=>'ready',installModel(){},saveText(){}};
   globalThis.document={body:{classList:{toggle:(x,on)=>on?classes.add(x):classes.delete(x),contains:x=>classes.has(x)}}};
   const el=()=>({hidden:true,disabled:false,textContent:'',setAttribute(){}});
   const els={root:el(),view:el(),state:el(),panel:el(),close:el(),confirm:el(),overlay:el()};
@@ -115,5 +115,24 @@ test('rejects unknown providers, oversize prompts, and forwards only valid downl
     h.emit({type:'download',record:{id:'dm-2',filename:'../a.png',bytes:10}});
     h.emit({type:'download',record:{id:'dm-3',filename:'a.txt',bytes:10}});
     assert.deepEqual(h.downloads.map(d=>d.id),['dm-1']);
+  }finally{h.restore();}
+});
+
+test('locking tells native to drop its authorization and request in flight',async()=>{
+  const h=harness();
+  try{
+    const session=await authorize(h);
+    h.emit({type:'left'});
+    assert.ok(h.calls.some(c=>c[0]==='lock'));
+    await assert.rejects(h.workspace.send('P.',session),/Open the provider/);
+  }finally{h.restore();}
+});
+
+test('a prompt that only exceeds the limit once formatted is refused before native is called',async()=>{
+  const h=harness();
+  try{
+    const session=await authorize(h,'gemini');
+    await assert.rejects(h.workspace.send('x'.repeat(7990),session),/too long/);
+    assert.equal(h.calls.filter(c=>c[0]==='send').length,0);
   }finally{h.restore();}
 });

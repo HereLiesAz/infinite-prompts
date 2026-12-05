@@ -8,7 +8,7 @@ Android cannot pass touches through a WebView to another WebView beneath it, so 
 
 ~~~text
 +-----------------------------+
-| provider WebView            |  the real site; persistent sign-in; no native object injected
+| provider WebView            |  the real site; persistent sign-in; only a message-only result listener
 |                             |
 +-----------------------------+
 | overlay WebView (bottom     |  the bundled PWA (app/), served from https://appassets.androidplatform.net
@@ -33,10 +33,10 @@ Android cannot pass touches through a WebView to another WebView beneath it, so 
 
 1. Choose a provider, **Open provider**. The real site loads in the upper view. Sign in there.
 2. **I have signed in** runs the read-only probe: current HTTPS host must be the provider's, and exactly one visible, writable, empty composer must exist (polled for up to 10 seconds). Only then does the overlay unlock.
-3. **Generate & send** or **Send current prompt** is one user action: native code re-checks the host, inserts the prompt, requires the composer to retain it exactly, and attempts one recognized submit click. There is no retry. A click is not evidence of an accepted generation.
+3. **Generate & send** or **Send current prompt** is one user action: native code re-checks the host, inserts the prompt, requires the composer to retain it (compared trimmed), and attempts one recognized submit click. There is no retry. A click is not evidence of an accepted generation.
 4. Closing the browser, changing provider, a probe or send failure, or the page leaving the provider's site locks the overlay and discards the session.
 
-Page-to-native results arrive through `WebViewCompat.addWebMessageListener`, restricted to the four provider origins, main frame only, and matched to the request in flight. The provider page cannot call the overlay bridge, and the overlay origin cannot navigate away.
+Page-to-native results arrive through `WebViewCompat.addWebMessageListener`, restricted to the four provider origins, main frame only, and matched to the request in flight. The provider page cannot call the overlay bridge, and the overlay origin cannot navigate away. The listener is the one object injected into provider pages. It has no capabilities, but the page can see it and the request id, so a hostile page could forge a probe or send result; the composer logic also runs in the page, so its answers are self-reported (as in the WASM guest). Forgery can mislead the overlay about that site only; it grants nothing else. A security review of this boundary is still owed (see AGENTS.md).
 
 ## Local model
 
@@ -60,7 +60,8 @@ The build copies `app/` (without `browser-runtime/` and `sw.js`), `extension/com
 - Unverified on a device or emulator: no Android runtime was available when this was written. Run the checks below before relying on it.
 - Google sign-in refuses embedded WebViews, which can block Gemini. Other providers' sign-in flows are unverified.
 - Provider DOMs change; the composer adapters fail closed rather than falling back to a generator. Midjourney prohibits automated interaction; this does not bypass login, CAPTCHAs or limits.
-- Download observation uses Android's DownloadManager for HTTPS URLs; `blob:` downloads are reported as unobservable. Completed images land in the public Downloads folder.
+- Only image downloads from HTTPS URLs during a confirmed session are saved (Android's DownloadManager, public Downloads folder, with the page's cookies); everything else, including `blob:` downloads, is refused and reported as unobservable. Third-party cookies are enabled in the provider view because sign-in redirects need them.
+- Prompts are limited to 8000 characters after provider formatting; refusals are reported at once rather than timing out.
 - A 900 MB model is read into the WebView renderer's memory by Transformers.js; low-memory devices may kill it.
 - Release signing and Play publication are not configured, and no workflow was added: automation must follow `.github/WORKFLOW_POLICY.md`.
 

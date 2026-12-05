@@ -16,26 +16,42 @@ class OverlayBridge(private val host: Host) {
         fun modelState(): String
         fun installModel()
         fun saveText(name: String, text: String)
+        fun lock()
+        fun reject(requestId: String, message: String)
     }
 
     private val id = Regex("^[A-Za-z0-9-]{1,100}$")
+    private val fileName = Regex("^[A-Za-z0-9][A-Za-z0-9._-]{0,99}$")
+
+    /** A rejected call still answers, so the overlay never waits out a timeout for something never attempted. */
+    private fun refuse(requestId: String, message: String) {
+        if (id.matches(requestId)) host.reject(requestId, message)
+    }
 
     @JavascriptInterface fun open(provider: String, @Suppress("UNUSED_PARAMETER") url: String) {
         if (Providers.get(provider) != null) host.openProvider(provider)
     }
     @JavascriptInterface fun close() = host.closeProvider()
+    @JavascriptInterface fun lock() = host.lock()
     @JavascriptInterface fun check(requestId: String, provider: String) {
-        if (id.matches(requestId) && Providers.get(provider) != null) host.check(requestId, provider)
+        if (Providers.get(provider) == null) return refuse(requestId, "Unknown provider.")
+        if (id.matches(requestId)) host.check(requestId, provider)
     }
     @JavascriptInterface fun send(requestId: String, provider: String, prompt: String) {
-        if (id.matches(requestId) && Providers.get(provider) != null && prompt.isNotBlank() && prompt.length <= ComposerScript.MAX_PROMPT) {
-            host.send(requestId, provider, prompt)
+        when {
+            Providers.get(provider) == null -> refuse(requestId, "Unknown provider.")
+            prompt.isBlank() -> refuse(requestId, "Invalid prompt.")
+            prompt.length > ComposerScript.MAX_PROMPT -> refuse(requestId, "Prompt is too long for the provider (limit ${ComposerScript.MAX_PROMPT} characters).")
+            id.matches(requestId) -> host.send(requestId, provider, prompt)
         }
     }
     @JavascriptInterface fun setExpanded(expanded: Boolean) = host.setExpanded(expanded)
     @JavascriptInterface fun modelState(): String = host.modelState()
     @JavascriptInterface fun installModel() = host.installModel()
-    @JavascriptInterface fun saveText(name: String, text: String) {
-        if (name.length in 1..100 && !name.contains('/') && !name.contains('\\') && text.length <= 5_000_000) host.saveText(name, text)
+    /** Returns false, instead of failing silently, when the export is refused. */
+    @JavascriptInterface fun saveText(name: String, text: String): Boolean {
+        if (!fileName.matches(name) || name.contains("..") || text.length > 5_000_000) return false
+        host.saveText(name, text)
+        return true
     }
 }

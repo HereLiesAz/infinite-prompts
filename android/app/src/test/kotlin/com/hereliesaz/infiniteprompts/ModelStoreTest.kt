@@ -52,10 +52,12 @@ class ModelStoreTest {
         assertArrayEquals(whole, java.io.File(dir, "file.bin").readBytes())
     }
 
-    @Test fun aTamperedResumePrefixFailsWholeFileVerification() {
+    @Test fun aTamperedResumePrefixRestartsFromTheFirstChunk() {
         val dir = java.io.File(temp.root, "${ModelManifest.MODEL_ID}/dir").apply { mkdirs() }
-        java.io.File(dir, "file.bin.part").writeBytes("ALPHA".toByteArray())
-        assertThrows(IOException::class.java) { ModelStore(temp.root, served()).installEntries(listOf(entry)) {} }
-        assertFalse(java.io.File(dir, "file.bin").exists())
+        java.io.File(dir, "file.bin.part").writeBytes("ALPHA".toByteArray()) // same length as chunk 0, wrong bytes
+        val requests = mutableListOf<String>()
+        ModelStore(temp.root, served(requests = requests)).installEntries(listOf(entry)) {}
+        assertEquals(listOf("0000.part", "0001.part", "0002.part"), requests.map { it.substringAfterLast('/') })
+        assertArrayEquals(whole, java.io.File(dir, "file.bin").readBytes())
     }
 }

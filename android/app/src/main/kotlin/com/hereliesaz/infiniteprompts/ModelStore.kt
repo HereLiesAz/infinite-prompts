@@ -59,7 +59,23 @@ class ModelStore(
         }
         if (part.exists()) java.io.RandomAccessFile(part, "rw").use { it.setLength(kept) }
         val whole = MessageDigest.getInstance("SHA-256")
-        if (kept > 0) part.inputStream().use { stream -> pump(stream, whole) }
+        if (kept > 0) {
+            // Re-verify every retained chunk, not just the whole file at the end: a bad prefix restarts at once.
+            val intact = part.inputStream().use { stream ->
+                entry.chunks.take(resumeAt).all { chunk ->
+                    val digest = MessageDigest.getInstance("SHA-256")
+                    val buffer = ByteArray(1 shl 16)
+                    var left = chunk.size
+                    while (left > 0) {
+                        val n = stream.read(buffer, 0, minOf(buffer.size.toLong(), left).toInt())
+                        if (n < 0) return@all false
+                        digest.update(buffer, 0, n); whole.update(buffer, 0, n); left -= n
+                    }
+                    hex(digest.digest()) == chunk.sha256
+                }
+            }
+            if (!intact) { part.delete(); return assemble(entry, target, report) }
+        }
         var size = kept
         for (chunk in entry.chunks.drop(resumeAt)) {
             val temp = File(target.path + ".chunk")
@@ -127,6 +143,7 @@ class ModelStore(
 private fun httpOpen(url: String): InputStream {
     require(url.startsWith("https://raw.githubusercontent.com/HereLiesAz/infinite-prompts/")) { "Unexpected model source" }
     val connection = URL(url).openConnection() as HttpURLConnection
+    connection.instanceFollowRedirects = false
     connection.connectTimeout = 30_000
     connection.readTimeout = 60_000
     if (connection.responseCode != 200) throw IOException("HTTP ${connection.responseCode} for $url")

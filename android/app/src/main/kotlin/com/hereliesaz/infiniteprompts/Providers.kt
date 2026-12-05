@@ -3,7 +3,7 @@ package com.hereliesaz.infiniteprompts
 /**
  * The fixed provider set. Native code is authoritative for destinations: the overlay only names a
  * provider id. URLs and hosts mirror app/providers.mjs and extension/composer.mjs
- * (tests/android-shell.test.mjs fails if they drift).
+ * (tests/android-shell.test.mjs checks the URLs and ProvidersTest the hosts).
  */
 object Providers {
     data class Provider(val id: String, val url: String, val hosts: Set<String>)

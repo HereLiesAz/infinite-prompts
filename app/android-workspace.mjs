@@ -38,7 +38,7 @@ export function createAndroidWorkspace({root,view,state,panel,close,confirm,over
     close.disabled=!provider&&!opening;
   }
   function expand(open){panel.textContent=open?'Hide prompts':'Show prompts';panel.setAttribute('aria-expanded',String(open));document.body.classList.toggle('panel-hidden',!open);native.setExpanded(open);}
-  function lock(){epoch++;authorized=false;expand(true);sync();}
+  function lock(){epoch++;authorized=false;native.lock();expand(true);sync();}
   function reset(){
     epoch++;authorized=false;ready=false;opening=false;
     if(pending){clearTimeout(pending.timer);pending.reject(Error('Browser changed; request outcome unknown. Do not retry automatically.'));pending=null;}
@@ -99,6 +99,7 @@ export function createAndroidWorkspace({root,view,state,panel,close,confirm,over
       if(session===null||session!==epoch||!authorized||!ready||!provider)throw Error('Open the provider, sign in and confirm before sending.');
       if(typeof prompt!=='string'||!prompt.trim()||prompt.length>8000)throw Error('Invalid prompt.');
       if(pending)throw Error('A prompt request is already running.');
+      if(providerPrompt(provider,prompt).length>8000)throw Error('Prompt is too long for this provider.');
       const destination=provider;
       try{
         const result=await request('send',{prompt});

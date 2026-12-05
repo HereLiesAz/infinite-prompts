@@ -47,13 +47,15 @@ class MainActivity : ComponentActivity(), OverlayBridge.Host {
     private val main = Handler(Looper.getMainLooper())
     private val worker = Executors.newSingleThreadExecutor()
 
-    // All of the following is touched on the main thread only.
+    // Touched on the main thread only, except `installing`, which is atomic.
     private var current: Providers.Provider? = null
     private var readySent = false
     private var authorized = false
     private var pendingId: String? = null
     private var expanded = true
-    private var installing = false
+    private val installing = java.util.concurrent.atomic.AtomicBoolean(false)
+    /** Bumped on every open, close and lock; delayed work from an older session is dropped. */
+    private var epoch = 0
     private val downloads = HashSet<Long>()
     private lateinit var composer: String
 
@@ -114,6 +116,7 @@ class MainActivity : ComponentActivity(), OverlayBridge.Host {
     private fun configureProvider(view: WebView) {
         baseSettings(view)
         CookieManager.getInstance().setAcceptCookie(true)
+        // Third-party cookies are required by the identity providers' sign-in redirects (OAuth, SSO).
         CookieManager.getInstance().setAcceptThirdPartyCookies(view, true)
         view.webViewClient = object : WebViewClient() {
             override fun shouldOverrideUrlLoading(v: WebView, request: WebResourceRequest) = !Providers.navigable(request.url.toString())
@@ -130,8 +133,9 @@ class MainActivity : ComponentActivity(), OverlayBridge.Host {
             }
         }
         view.setDownloadListener { url, agent, disposition, mime, _ ->
-            if (!url.startsWith("https://")) { emit(JSONObject().put("type", "download-unavailable")); return@setDownloadListener }
             val name = URLUtil.guessFileName(url, disposition, mime)
+            val image = mime?.startsWith("image/") == true || Regex("\\.(png|jpe?g|webp|avif|gif|bmp|tiff?)$", RegexOption.IGNORE_CASE).containsMatchIn(name)
+            if (!authorized || !url.startsWith("https://") || !image) { emit(JSONObject().put("type", "download-unavailable")); return@setDownloadListener }
             val request = DownloadManager.Request(Uri.parse(url))
                 .addRequestHeader("Cookie", CookieManager.getInstance().getCookie(url) ?: "")
                 .addRequestHeader("User-Agent", agent)
@@ -181,7 +185,7 @@ class MainActivity : ComponentActivity(), OverlayBridge.Host {
     override fun openProvider(id: String) {
         main.post {
             val p = Providers.get(id) ?: return@post
-            current = p; readySent = false; authorized = false; pendingId = null
+            current = p; readySent = false; authorized = false; pendingId = null; epoch++
             if (!WebViewFeature.isFeatureSupported(WebViewFeature.WEB_MESSAGE_LISTENER)) {
                 emit(JSONObject().put("type", "ready").put("ok", false).put("provider", id)); return@post
             }
@@ -189,7 +193,12 @@ class MainActivity : ComponentActivity(), OverlayBridge.Host {
         }
     }
 
-    override fun closeProvider() { main.post { current = null; authorized = false; pendingId = null; readySent = false; provider.loadUrl("about:blank") } }
+    override fun closeProvider() { main.post { current = null; authorized = false; pendingId = null; readySent = false; epoch++; provider.loadUrl("about:blank") } }
+
+    /** The overlay locked itself (timeout, rejected send, page left): drop native authorization and any request in flight. */
+    override fun lock() { main.post { authorized = false; pendingId = null; epoch++ } }
+
+    override fun reject(requestId: String, message: String) { main.post { result(requestId, false, "stop", message) } }
 
     override fun check(requestId: String, provider: String) { main.post { probe(requestId, provider, attempt = 0) } }
 
@@ -202,6 +211,8 @@ class MainActivity : ComponentActivity(), OverlayBridge.Host {
         if (pendingId != null && pendingId != requestId) return result(requestId, false, "stop", "A request is already running.")
         pendingId = requestId
         probeAttempt = attempt
+        val session = epoch
+        main.postDelayed({ if (epoch == session && pendingId == requestId) { pendingId = null; result(requestId, false, "stop", "The page did not answer the composer check.") } }, 15_000)
         provider.evaluateJavascript(ComposerScript.build(composer, id, "", submit = false, probe = true, id = requestId), null)
     }
     private var probeAttempt = 0
@@ -214,6 +225,8 @@ class MainActivity : ComponentActivity(), OverlayBridge.Host {
             if (pendingId != null) return@post result(requestId, false, "stop", "A request is already running.")
             pendingId = requestId
             probeAttempt = -1
+            val session = epoch
+            main.postDelayed({ if (epoch == session && pendingId == requestId) { pendingId = null; result(requestId, false, "stop", "The page did not answer; submission outcome unknown. Do not retry automatically.") } }, 30_000)
             this.provider.evaluateJavascript(ComposerScript.build(composer, provider, prompt, submit = true, probe = false, id = requestId), null)
         }
     }
@@ -228,8 +241,9 @@ class MainActivity : ComponentActivity(), OverlayBridge.Host {
         val state = data.optString("state")
         if (state == "waiting" && probeAttempt in 0 until 20) {
             val next = probeAttempt + 1
+            val session = epoch
             pendingId = null
-            main.postDelayed({ probe(pending, p.id, next) }, 500)
+            main.postDelayed({ if (epoch == session && current === p) probe(pending, p.id, next) }, 500)
             return
         }
         pendingId = null
@@ -249,18 +263,17 @@ class MainActivity : ComponentActivity(), OverlayBridge.Host {
 
     override fun setExpanded(expanded: Boolean) { main.post { this.expanded = expanded; layoutSheet() } }
 
-    override fun modelState(): String = if (models.installed()) "ready" else if (installing) "installing" else "missing"
+    override fun modelState(): String = if (models.installed()) "ready" else if (installing.get()) "installing" else "missing"
 
     override fun installModel() {
-        if (installing || models.installed()) return
-        installing = true
+        if (models.installed() || !installing.compareAndSet(false, true)) return
         worker.execute {
             try {
                 models.install { message -> emit(JSONObject().put("type", "model").put("message", message)) }
-                installing = false
+                installing.set(false)
                 emit(JSONObject().put("type", "model").put("message", "Local model verified and ready."))
             } catch (e: Exception) {
-                installing = false
+                installing.set(false)
                 emit(JSONObject().put("type", "model").put("message", "Model install failed: ${e.message}. Select Install again to resume."))
             }
         }
@@ -269,7 +282,7 @@ class MainActivity : ComponentActivity(), OverlayBridge.Host {
     override fun saveText(name: String, text: String) {
         main.post {
             val file = File(File(cacheDir, "exports").apply { mkdirs() }, name)
-            file.writeText(text)
+            try { file.writeText(text) } catch (e: java.io.IOException) { return@post }
             val uri = FileProvider.getUriForFile(this, "$packageName.files", file)
             val send = Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_STREAM, uri).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
             startActivity(Intent.createChooser(send, name))

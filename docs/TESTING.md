@@ -11,7 +11,7 @@ node --check app/sw.js
 node --check extension/background.mjs
 ```
 
-Android shell (JDK 17 or 21, Android SDK 36): `cd android && ./gradlew :app:testDebugUnitTest :app:assembleDebug`. The JVM tests cover provider host matching, the composer script, the model manifest, verified install and resume, and path safety; tests/android-shell.test.mjs fails if the native provider or model pins drift from the web ones. On-device behavior is covered only by the checklist in [ANDROID.md](ANDROID.md).
+Android shell (JDK 17 or 21, Android SDK 36): `cd android && ./gradlew :app:testDebugUnitTest :app:assembleDebug`. The JVM tests cover provider host matching, the composer script, the model manifest, verified install and resume, and path safety; tests/android-shell.test.mjs fails if the native provider URLs or the model revision, weight size and digest drift from the web ones (provider hosts are checked only by the JVM tests, which `npm test` and CI do not run). On-device behavior is covered only by the checklist in [ANDROID.md](ANDROID.md).
 
 The target [CI workflow](../.github/workflows/ci.yml) uses Node 22 and Python 3.12 and runs these commands with no model download. The original source baseline contains eight Node tests and two Python tests, counted from the four test files.
 
