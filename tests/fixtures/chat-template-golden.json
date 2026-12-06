@@ -1,0 +1,89 @@
+[
+ {
+  "messages": [
+   {
+    "role": "system",
+    "content": "Be brief."
+   },
+   {
+    "role": "user",
+    "content": "Hello"
+   }
+  ],
+  "text": "<|startoftext|><|im_start|>system\nBe brief.<|im_end|>\n<|im_start|>user\nHello<|im_end|>\n<|im_start|>assistant\n<think></think>",
+  "ids": [
+   49013,
+   49018,
+   17720,
+   201,
+   3737,
+   7412,
+   16,
+   49019,
+   201,
+   49018,
+   5188,
+   201,
+   25157,
+   49019,
+   201,
+   49018,
+   38781,
+   201,
+   49020,
+   49021
+  ]
+ },
+ {
+  "messages": [
+   {
+    "role": "system",
+    "content": "Sys \"quoted\" \n newline"
+   },
+   {
+    "role": "user",
+    "content": "{\"a\":[\"é\",\"日本\"],\"b\":null}"
+   }
+  ],
+  "text": "<|startoftext|><|im_start|>system\nSys \"quoted\" \n newline<|im_end|>\n<|im_start|>user\n{\"a\":[\"é\",\"日本\"],\"b\":null}<|im_end|>\n<|im_start|>assistant\n<think></think>",
+  "ids": [
+   49013,
+   49018,
+   17720,
+   201,
+   46096,
+   488,
+   354,
+   8117,
+   4,
+   461,
+   43241,
+   49019,
+   201,
+   49018,
+   5188,
+   201,
+   26471,
+   67,
+   5569,
+   10834,
+   352,
+   18600,
+   1938,
+   2511,
+   10797,
+   1890,
+   68,
+   5569,
+   13888,
+   95,
+   49019,
+   201,
+   49018,
+   38781,
+   201,
+   49020,
+   49021
+  ]
+ }
+]
