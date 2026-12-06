@@ -47,7 +47,7 @@ class ProviderHost(
 
     val view: WebView = WebView(context).also(::configure)
 
-    private fun emit(event: WorkspaceEvent) = main.post { events(event) }
+    private fun emit(event: WorkspaceEvent) { main.post { events(event) } }
 
     @SuppressLint("SetJavaScriptEnabled", "RequiresFeature")
     private fun configure(view: WebView) {
@@ -126,7 +126,7 @@ class ProviderHost(
 
     override fun check(requestId: String, provider: String) = probe(requestId, provider, attempt = 0)
 
-    private fun result(id: String, ok: Boolean, state: String, message: String) = emit(WorkspaceEvent.Result(id, ok, state, message))
+    private fun result(id: String, ok: Boolean, state: String, message: String) { emit(WorkspaceEvent.Result(id, ok, state, message)) }
 
     /** The composer may still be rendering; poll the read-only probe for a few seconds, never longer. */
     private fun probe(requestId: String, id: String, attempt: Int) {
