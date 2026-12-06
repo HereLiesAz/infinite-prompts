@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {readFileSync,existsSync} from 'node:fs';
+import {readFileSync,existsSync,readdirSync} from 'node:fs';
 import {providers} from '../app/providers.mjs';
 
 const read=p=>readFileSync(new URL('../'+p,import.meta.url),'utf8');
@@ -21,9 +21,11 @@ test('the shell serves the composer and model pins that scripts/model.py enforce
   }
 });
 
-test('the overlay never ships the service worker, WASM VM or relay into the Android assets',()=>{
+test('the app bundles only the composer adapters: no PWA, service worker, WASM VM or relay',()=>{
   const gradle=read('android/app/build.gradle.kts');
-  assert.match(gradle,/exclude\("browser-runtime\/\*\*", "sw\.js"/);
+  assert.ok(!gradle.includes('File(repoRoot, "app")'),'the web client directory must not be packaged');
+  assert.ok(!/npm|buildGraph|transformers/i.test(gradle),'no web runtime is built into the app');
+  assert.match(gradle,/from\(File\(repoRoot, "extension\/composer\.mjs"\)\)/);
   assert.ok(existsSync(new URL('../extension/composer.mjs',import.meta.url)));
 });
 
@@ -33,10 +35,17 @@ test('Android consumes the shared provider module instead of carrying its own ta
   assert.match(read('android/app/build.gradle.kts'),/infinite-prompts-shared/);
 });
 
-test('the release signing keystore can never be packaged into the APK',()=>{
-  // The central release workflow copies the keystore to app/keystore.jks, inside the directory the build bundles.
+test('the release signing key file can never be packaged: nothing from the repository app/ directory is copied',()=>{
+  // The central release workflow copies the key file to app/keystore.jks. The shell packages only composer.mjs.
   const gradle=read('android/app/build.gradle.kts');
-  for(const pattern of ['**/*.jks','**/*.keystore','**/*.p12'])assert.ok(gradle.includes(`"${pattern}"`),pattern);
+  assert.ok(!gradle.includes('"app"'));
+  assert.ok(!/\.jks|\.p12|\.keystore/.test(gradle.replace(/KEYSTORE_FILE[^\n]*/g,'')),'no key file path is referenced besides the injected one');
+});
+
+test('Android has no native bridge for any page but the composer result listener',()=>{
+  for(const name of readdirSync(new URL('../'+kotlin,import.meta.url)))
+    assert.ok(!read(kotlin+name).includes('addJavascriptInterface'),name);
+  assert.ok(!existsSync(new URL('../'+kotlin+'OverlayBridge.kt',import.meta.url)));
 });
 
 test('app versions come from version.properties, never from a literal',()=>{

@@ -1,0 +1,163 @@
+package com.hereliesaz.infiniteprompts
+
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+
+/** Persistent string storage. Keys are the PWA's `otherwise.*` identifiers, which are persistence names, not product names. */
+interface KeyValueStore {
+    fun get(key: String): String?
+    fun put(key: String, value: String)
+}
+
+data class PromptState(
+    val premise: String = "",
+    val family: String = "any",
+    val kept: List<String> = emptyList(),
+    val ratings: List<Rating> = emptyList(),
+    val evidence: DownloadEvidenceState = DownloadEvidenceState(),
+    val provider: String = "midjourney",
+    val status: String = "",
+    val sending: Boolean = false,
+) {
+    val core get() = JsText.trim(premise)
+    val favorited get() = core in kept
+    val vote: Int? get() = ratings.firstOrNull { it.core == core }?.vote
+}
+
+/**
+ * Everything the prompt panel does, with no UI in it: generation (grammar mode), favorites, reversible votes,
+ * download attribution and the one dispatch path. Ported from app/app.mjs; the Compose screens only render
+ * [state] and call these methods. Graph and local-model generation join through the same [generate] seam.
+ */
+class PromptController(
+    scope: CoroutineScope,
+    transport: WorkspaceTransport,
+    newId: () -> String,
+    private val store: KeyValueStore,
+    private val rng: Rng,
+) {
+    companion object {
+        const val KEPT_KEY = "otherwise.kept"
+        const val RECENT_KEY = "otherwise.recent"
+        const val REJECTED_KEY = "otherwise.rejected"
+        const val TARGET_KEY = "otherwise.target"
+        const val EXPORT_NAME = "infinite-prompts.txt"
+        private const val RECENT_LIMIT = 500
+    }
+
+    private fun load(key: String): JsonElement? = store.get(key)?.let { try { Json.parseToJsonElement(it) } catch (_: Exception) { null } }
+    private fun strings(key: String): List<String> = (load(key) as? JsonArray)?.mapNotNull { (it as? JsonPrimitive)?.takeIf { p -> p.isString }?.content } ?: emptyList()
+    private fun save(key: String, value: JsonElement) = store.put(key, value.toString())
+    private fun saveStrings(key: String, values: List<String>) = save(key, JsonArray(values.map(::JsonPrimitive)))
+
+    private var recent: List<String> = strings(RECENT_KEY)
+    private val _state = MutableStateFlow(
+        PromptState(
+            kept = strings(KEPT_KEY),
+            ratings = Feedback.loadRatings(load(Feedback.RATING_KEY), load(REJECTED_KEY)),
+            evidence = DownloadEvidence.load(load(DownloadEvidence.KEY)),
+            provider = (load(TARGET_KEY) as? JsonPrimitive)?.takeIf { it.isString && Providers.get(it.content) != null }?.content ?: "midjourney",
+        ),
+    )
+    val state: StateFlow<PromptState> = _state
+
+    val workspace = Workspace(
+        scope, transport, newId,
+        onDispatch = { row -> writeEvidence(DownloadEvidence.recordDispatch(_state.value.evidence, row)) },
+        onDownload = { row -> writeEvidence(DownloadEvidence.recordDownload(_state.value.evidence, row)) },
+    )
+
+    private fun status(message: String) { _state.value = _state.value.copy(status = message) }
+    private fun writeEvidence(value: DownloadEvidenceState) { _state.value = _state.value.copy(evidence = value); save(DownloadEvidence.KEY, DownloadEvidence.toJson(value)) }
+
+    /** Implicit positives from attributed downloads join the explicit votes; explicit dislikes win. */
+    fun learningRatings() = DownloadEvidence.effectiveRatings(_state.value.ratings, _state.value.evidence)
+
+    fun setPremise(text: String) { _state.value = _state.value.copy(premise = text) }
+    fun setFamily(family: String) { if (family == "any" || family in Grammar.families) _state.value = _state.value.copy(family = family) }
+    fun setProvider(id: String) { if (Providers.get(id) != null) { _state.value = _state.value.copy(provider = id); store.put(TARGET_KEY, JsonPrimitive(id).toString()) } }
+
+    private fun procedural(): String {
+        val learned = learningRatings()
+        val rejected = Feedback.examples(learned).rejected
+        val family = _state.value.family
+        return try { Grammar.generate(family, rng, recent + rejected, learned).core }
+        catch (_: IllegalStateException) { Grammar.generate(family, rng, recent.take(20) + rejected, learned).core }
+    }
+
+    private fun display(core: String) {
+        recent = (listOf(core) + recent).take(RECENT_LIMIT)
+        saveStrings(RECENT_KEY, recent)
+        _state.value = _state.value.copy(premise = core)
+    }
+
+    /** Fill the premise with a fresh one. Fails visibly; a fallback is never sent automatically. */
+    fun generate(session: Int?): Boolean {
+        if (session == null || workspace.session() != session) return false
+        return try { display(procedural()); status(""); true } catch (e: Exception) { status(e.message ?: "Could not generate a premise."); false }
+    }
+
+    fun toggleFavorite() {
+        val core = _state.value.core
+        if (core.isEmpty()) return
+        val was = core in _state.value.kept
+        val kept = if (was) _state.value.kept.filter { it != core } else listOf(core) + _state.value.kept
+        saveStrings(KEPT_KEY, kept)
+        _state.value = _state.value.copy(kept = kept, status = if (was) "Removed from favorites." else "Added to favorites.")
+    }
+
+    fun removeFavorite(core: String) {
+        val kept = _state.value.kept.filter { it != core }
+        saveStrings(KEPT_KEY, kept)
+        _state.value = _state.value.copy(kept = kept)
+    }
+
+    /** A reversible vote on the exact current premise, independent of favorites. */
+    fun vote(vote: Int) {
+        val core = _state.value.core
+        if (core.isEmpty()) return
+        val ratings = Feedback.rate(_state.value.ratings, core, vote)
+        save(Feedback.RATING_KEY, JsonArray(ratings.map { JsonObject(mapOf("core" to JsonPrimitive(it.core), "vote" to JsonPrimitive(it.vote))) }))
+        _state.value = _state.value.copy(ratings = ratings, status = if (ratings.any { it.core == core }) (if (vote == 1) "Liked." else "Disliked.") else "Rating cleared.")
+    }
+
+    /** Explicitly associate a completed download with the prompt that actually produced it; null unlinks. */
+    fun attribute(downloadId: String, dispatchId: String?) = writeEvidence(DownloadEvidence.attributeDownload(_state.value.evidence, downloadId, dispatchId))
+    fun removeDownload(downloadId: String) = writeEvidence(DownloadEvidence.removeDownload(_state.value.evidence, downloadId))
+
+    fun exportText(): String = _state.value.kept.joinToString("\n\n") { "$it ${Grammar.SUFFIX}" }
+
+    private fun currentPrompt(): String {
+        val core = _state.value.core
+        if (core.isEmpty()) throw WorkspaceError("Generate or enter a premise first.")
+        return "$core ${Grammar.SUFFIX}"
+    }
+
+    /**
+     * The sole production dispatch path: a confirmed live page, one explicit user action, no automatic retry
+     * and no queued submission after a session change.
+     */
+    suspend fun send(generateNew: Boolean) {
+        val session = workspace.session()
+        if (session == null || _state.value.sending) { status("Sign in to the live provider before sending."); return }
+        _state.value = _state.value.copy(sending = true)
+        try {
+            if (generateNew && !generate(session)) return
+            if (workspace.session() != session) return
+            workspace.send(currentPrompt(), session)
+        } catch (e: WorkspaceError) {
+            status(e.message.orEmpty())
+        } finally {
+            _state.value = _state.value.copy(sending = false)
+        }
+    }
+
+    /** Status line from the workspace (state machine messages) merged for display. */
+    fun statusLine(): String = _state.value.status.ifEmpty { workspace.state.value.message }
+}
