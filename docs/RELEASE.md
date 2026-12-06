@@ -1,0 +1,27 @@
+# Releasing the Android app
+
+Nothing here publishes by itself. A release (GitHub prerelease or Play) happens only when Az says so.
+
+## Who does what
+
+| Piece | Where |
+| --- | --- |
+| Build, version and signing wiring | this repository: `android/app/build.gradle.kts`, `version.properties` |
+| Release automation (build, sign, publish) | `HereLiesAz/workflows`: `android-github-release.yml`, `android-play-release.yml`; requested in `.github/workflow-request.yml` |
+| Release profile (what to build, where the outputs are) | staged in `HereLiesAz/workflows` at `release-requests/pending/infinite-prompts-android-*.json`; copied to the live path only on approval |
+
+## Contract with the central workflows
+
+- **Version.** `version.properties` (`versionMajor.versionMinor.versionPatch.versionBuild`) is the only source. The workflows pass `-PversionCodeOverride` (a number above every code Play holds) and `-PversionNameOverride` (`a.b.c.d`); a bad value fails the build. A local build uses `versionBuild` (at least 1) as the code.
+- **Signing.** The workflow writes the key file to `app/keystore.jks` and sets `KEYSTORE_FILE`, `KEYSTORE_PASSWORD`, `KEY_ALIAS` and `KEY_PASSWORD` for the build step. The build signs the release type with them and fails if `KEYSTORE_FILE` names a missing file. Nothing from the repository `app/` directory is packaged, so the key file cannot end up in the APK. Without those variables a release build is unsigned (CI smoke builds are).
+- **Central names used (all existing; none new).** `KEYSTORE_RAW` (or `KEYSTORE_PRIVATE` plus `KEYSTORE_CHAIN`), `KEYSTORE_PASSWORD`, `KEY_ALIAS`, `KEY_PASSWORD`, and for Play `PLAY_SERVICE_ACCOUNT_JSON`. Az confirmed the Play app and keystore exist; that each of these is present in the central repository is unverified from here.
+- **Outputs.** `android/app/build/outputs/apk/release/*.apk` and `android/app/build/outputs/bundle/release/*.aab`. Application ID and Play package name: `com.hereliesaz.infiniteprompts`.
+
+## CI evidence before a release
+
+`android-release-smoke` in `ci.yml` builds the unsigned release APK and AAB with R8 on every change. It does not prove the app runs: no device or emulator has run this build.
+
+## Not yet verified
+
+- Anything on a real device: sign-in per provider, the probe and send path, memory use. See the checklist in [ANDROID.md](ANDROID.md).
+- Native inference on arm64 (see [KMP.md](KMP.md)).
