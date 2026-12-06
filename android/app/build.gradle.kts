@@ -1,3 +1,4 @@
+import java.util.Properties
 plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.android")
@@ -6,12 +7,12 @@ plugins {
 val repoRoot = rootProject.projectDir.parentFile
 
 /** version.properties at the repository root is the single source of the app version (a.b.c.d); never hardcode one here. */
-val versionProps = java.util.Properties().apply { File(repoRoot, "version.properties").inputStream().use(::load) }
+val versionProps = Properties().apply { File(repoRoot, "version.properties").inputStream().use(::load) }
 fun versionPart(key: String): Int = versionProps.getProperty(key)?.trim()?.toIntOrNull() ?: error("version.properties lacks $key")
 val appVersionName = "${versionPart("versionMajor")}.${versionPart("versionMinor")}.${versionPart("versionPatch")}.${versionPart("versionBuild")}"
 /** CI (the central android release workflows) passes -PversionCodeOverride / -PversionNameOverride; a local build uses the build counter. */
-val appVersionCode = (findProperty("versionCodeOverride") as String?)?.toIntOrNull() ?: versionPart("versionBuild").coerceAtLeast(1)
-val releaseVersionName = (findProperty("versionNameOverride") as String?)?.takeIf { Regex("[0-9]+(\\.[0-9]+){3}").matches(it) } ?: appVersionName
+val appVersionCode = (findProperty("versionCodeOverride") as String?)?.let { it.toIntOrNull()?.takeIf { n -> n > 0 } ?: error("versionCodeOverride must be a positive integer, not '$it'") } ?: versionPart("versionBuild").coerceAtLeast(1)
+val releaseVersionName = (findProperty("versionNameOverride") as String?)?.also { require(Regex("[0-9]+(\\.[0-9]+){3}").matches(it)) { "versionNameOverride must be a.b.c.d, not '$it'" } } ?: appVersionName
 val webOut = layout.buildDirectory.dir("generated/web")
 
 android {
@@ -27,7 +28,7 @@ android {
     buildFeatures { buildConfig = true }
     // Signing material is injected by the release workflow (KEYSTORE_FILE, KEYSTORE_PASSWORD, KEY_ALIAS, KEY_PASSWORD)
     // and is never committed. Without it the release type stays unsigned, so local and CI smoke builds still work.
-    val keystorePath = System.getenv("KEYSTORE_FILE")?.takeIf { it.isNotBlank() && File(it).isFile }
+    val keystorePath = System.getenv("KEYSTORE_FILE")?.takeIf { it.isNotBlank() }?.also { require(File(it).isFile) { "KEYSTORE_FILE is set but is not a file; refusing to build an unsigned release" } }
     if (keystorePath != null) {
         signingConfigs.create("release") {
             storeFile = File(keystorePath)

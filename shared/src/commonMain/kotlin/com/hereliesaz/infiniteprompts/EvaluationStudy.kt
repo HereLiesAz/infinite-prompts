@@ -87,11 +87,11 @@ object EvaluationStudy {
         require(input.seeds.size in 2..8 && input.seeds.toSet().size == input.seeds.size && input.seeds.all { it in 0..MAX_U32 }) {
             "Supply 2–8 distinct unsigned image seeds."
         }
-        require(input.provider.isNotBlank() && input.version.isNotBlank()) { "Record the image provider and exact model version." }
+        require(!JsText.isBlank(input.provider) && !JsText.isBlank(input.version)) { "Record the image provider and exact model version." }
         require(input.settings.isNotEmpty() && input.settings.keys.none { Regex("seed|prompt", RegexOption.IGNORE_CASE).containsMatchIn(it) }) {
             "Record fixed settings as a nonempty JSON object, without seeds or prompts."
         }
-        return input.copy(provider = input.provider.trim(), version = input.version.trim())
+        return input.copy(provider = JsText.trim(input.provider), version = JsText.trim(input.version))
     }
 
     /** Record only successfully generated premises; the same exact core cannot earn duplicate credit. */
@@ -158,12 +158,14 @@ object EvaluationStudy {
                     val ex = Feedback.examples(active)
                     core = env.local(LocalInput(gap, ex.liked, ex.rejected, state.recent.toList()))
                 }
-                if (core.isBlank() || core.contains(Grammar.SUFFIX) || core in state.recent) error("Invalid or repeated premise.")
-                core = core.trim()
+                if (JsText.isBlank(core) || core.contains(Grammar.SUFFIX) || core in state.recent) error("Invalid or repeated premise.")
+                core = JsText.trim(core)
                 state.recent.add(0, core)
                 if (gap != null) state.history = remember(state.history, core, gap)
                 items.add(JsonObject(mapOf("id" to JsonPrimitive(slot.id), "core" to JsonPrimitive(core), "prompt" to JsonPrimitive(core + " " + Grammar.SUFFIX))))
                 assignments.add(JsonObject(slotJson(slot) + ("gap" to (gap?.let(::gapJson) ?: JsonNull))))
+            } catch (error: kotlinx.coroutines.CancellationException) {
+                throw error // cancellation is not a failed slot
             } catch (error: Exception) {
                 failures.add(JsonObject(slotJson(slot) + ("error" to JsonPrimitive(error.message ?: error.toString()))))
             }

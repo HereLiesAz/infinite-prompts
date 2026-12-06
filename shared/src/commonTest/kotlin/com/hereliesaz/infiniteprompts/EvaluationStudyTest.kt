@@ -4,6 +4,8 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertTrue
+import kotlinx.coroutines.async
+import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
@@ -66,5 +68,23 @@ class EvaluationStudyTest {
         assertTrue(failures.all { it.jsonObject.getValue("error").jsonPrimitive.content == "No GPU" })
         val e = assertFailsWith<IllegalStateException> { EvaluationStudy.run(plan, StudyEnv(local = { "" }, choose = { _, _, _ -> gap }, id = { "x" })) }
         assertTrue(e.message.orEmpty().contains("Rate some"))
+    }
+
+    @Test fun cancellationIsNotRecordedAsAFailedSlot() = runTest {
+        var n = 0
+        val job = async {
+            runCatching {
+                EvaluationStudy.run(plan.copy(count = 1), StudyEnv(ratings = listOf(Rating("A.", 1)), id = { (++n).toString() }, choose = { _, _, _ -> gap }, local = { kotlinx.coroutines.awaitCancellation() }))
+            }
+        }
+        runCurrent()
+        job.cancel()
+        assertTrue(job.isCancelled)
+    }
+
+    @Test fun trimmingFollowsJavaScriptNotKotlin() {
+        assertEquals("a", JsText.trim("\uFEFF a \u00a0"))
+        assertEquals("\u001fa", JsText.trim("\u001fa"))
+        assertTrue(JsText.isBlank("\uFEFF") && !JsText.isBlank("\u001f"))
     }
 }

@@ -40,7 +40,7 @@ object DownloadEvidence {
             row.prompt.length <= 8000 && core(row.prompt).isNotEmpty()
 
     /** The premise a dispatched prompt was built from. */
-    fun core(prompt: String) = prompt.dropLast(Grammar.SUFFIX.length).trim()
+    fun core(prompt: String) = JsText.trim(prompt.dropLast(Grammar.SUFFIX.length))
 
     private fun str(o: JsonObject, key: String): String? = (o[key] as? JsonPrimitive)?.takeIf { it.isString }?.content
 

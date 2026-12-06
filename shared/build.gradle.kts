@@ -1,3 +1,4 @@
+import java.util.Properties
 import org.jetbrains.kotlin.gradle.ExperimentalWasmDsl
 
 plugins {
@@ -6,7 +7,7 @@ plugins {
 
 group = "com.hereliesaz.infiniteprompts"
 // The single version source is the repository's version.properties (a.b.c.d).
-version = java.util.Properties().apply { file("../version.properties").inputStream().use(::load) }.let {
+version = Properties().apply { file("../version.properties").inputStream().use(::load) }.let {
     listOf("versionMajor", "versionMinor", "versionPatch", "versionBuild").joinToString(".") { k -> it.getProperty(k).trim() }
 }
 

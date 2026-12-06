@@ -201,7 +201,7 @@ class Workspace(
         val s = _state.value
         val provider = s.provider
         if (session == null || session != epoch || !s.authorized || !s.ready || provider == null) throw WorkspaceError("Open the provider, sign in and confirm before sending.")
-        if (prompt.isBlank() || prompt.length > MAX_PROMPT) throw WorkspaceError("Invalid prompt.")
+        if (JsText.isBlank(prompt) || prompt.length > MAX_PROMPT) throw WorkspaceError("Invalid prompt.")
         if (pending != null) throw WorkspaceError("A prompt request is already running.")
         if (Providers.prompt(provider, prompt).length > MAX_PROMPT) throw WorkspaceError("Prompt is too long for this provider.")
         try {
