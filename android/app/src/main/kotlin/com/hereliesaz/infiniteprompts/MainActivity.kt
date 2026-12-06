@@ -19,6 +19,7 @@ import java.util.UUID
 class MainActivity : ComponentActivity() {
     private lateinit var host: ProviderHost
     private lateinit var controller: PromptController
+    private lateinit var model: LocalModelHost
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -26,14 +27,16 @@ class MainActivity : ComponentActivity() {
         val composer = assets.open("web/composer.js").use { String(it.readBytes(), Charsets.UTF_8) }
         host = ProviderHost(this, composer) { controller.workspace.onEvent(it) }
         controller = PromptController(lifecycleScope, host, { UUID.randomUUID().toString() }, PreferencesStore(this)) { kotlin.random.Random.nextDouble() }
+        model = LocalModelHost(lifecycleScope, ModelStore(File(filesDir, "models")), controller)
+        model.loadIfInstalled()
         host.start()
         onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
             override fun handleOnBackPressed() { if (!host.goBack()) { isEnabled = false; onBackPressedDispatcher.onBackPressed() } }
         })
-        setContent { InfinitePromptsTheme { PromptScreen(controller, host.view, ::share) } }
+        setContent { InfinitePromptsTheme { PromptScreen(controller, model, host.view, ::share) } }
     }
 
-    override fun onDestroy() { host.destroy(); super.onDestroy() }
+    override fun onDestroy() { model.close(); host.destroy(); super.onDestroy() }
 
     /** Exports (favorites) go to the system share sheet; nothing is uploaded by the app itself. */
     private fun share(name: String, text: String) {

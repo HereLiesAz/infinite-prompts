@@ -124,4 +124,45 @@ class PromptControllerTest {
         r.c.setProvider("gemini"); assertEquals("gemini", r.c.state.value.provider)
         assertEquals("gemini", PromptController(backgroundScope, Fake(), { "x" }, r.store, { 0.5 }).state.value.provider)
     }
+
+    @Test fun lfmModeUsesTheLocalEngineAndNeverFallsBackToTheGrammar() = runTest {
+        val r = Rig(this)
+        val session = r.authorize("flux")
+        r.c.setMode("lfm")
+        assertEquals("lfm", r.c.state.value.mode)
+        assertEquals("\"lfm\"", r.store.map[PromptController.MODE_KEY])
+        // No engine: visible failure, premise untouched, nothing sent.
+        r.c.setPremise("kept")
+        assertEquals(false, r.c.generateSelected(session))
+        assertEquals("kept", r.c.state.value.premise)
+        assertTrue(r.c.state.value.status.contains("not installed"))
+        // With an engine: its output is displayed, rated examples reach it, and recents are recorded.
+        var seen: LocalInput? = null
+        r.c.engine = InferenceEngine { input, mode, _ -> seen = input; assertEquals("lfm", mode); "A town that files its silences as evidence." }
+        r.c.vote(1)
+        assertEquals(true, r.c.generateSelected(session))
+        assertEquals("A town that files its silences as evidence.", r.c.state.value.premise)
+        assertTrue(seen!!.recent.contains("A town that files its silences as evidence.").not())
+        // An engine failure is reported, not papered over.
+        r.c.engine = InferenceEngine { _, _, _ -> error("The model did not return a usable original premise.") }
+        assertEquals(false, r.c.generateSelected(session))
+        assertEquals("A town that files its silences as evidence.", r.c.state.value.premise)
+        assertTrue(r.c.state.value.status.contains("usable"))
+    }
+
+    @Test fun aSessionChangeWhileTheModelRunsDiscardsItsResult() = runTest {
+        val r = Rig(this)
+        val session = r.authorize("flux")
+        r.c.setMode("lfm")
+        r.c.setPremise("before")
+        r.c.engine = InferenceEngine { _, _, _ -> r.c.workspace.closeBrowser(); "late" }
+        assertEquals(false, r.c.generateSelected(session))
+        assertEquals("before", r.c.state.value.premise)
+    }
+
+    @Test fun modeSurvivesRestartAndRejectsUnknownValues() = runTest {
+        val r = Rig(this)
+        r.c.setMode("lfm"); r.c.setMode("bogus")
+        assertEquals("lfm", Rig(this, r.store).c.state.value.mode)
+    }
 }

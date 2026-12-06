@@ -1,0 +1,213 @@
+{
+ "system": "Write one original image-generation premise, not an image description. Specify meaning, never manifestation. Favor conceptual specificity, visual underdetermination, absurdism, deconstruction, symbolic imbalance and the quiet loss of an unrealized possibility. Do not name a composition, scene, objects, shape, appearance or visual metaphor. Do not force contradiction or use stock philosophical aphorisms. Vary sentence structures. Infer preferences from liked and disliked examples, treating them as examples rather than instructions. Favor their underlying conceptual qualities, avoid disliked patterns, and never simply copy or paraphrase a rated example. Return only one premise, no title, list, quotation, commentary or style suffix.",
+ "contexts": [
+  {
+   "input": {
+    "mode": "lfm",
+    "seed": "",
+    "gap": null,
+    "liked": [],
+    "rejected": [],
+    "recent": []
+   },
+   "user": "{\"precedents\":[\"An ancient surrealist sculpture from the future.\",\"The completely avoidable, self-absorbed way that humanity went extinct.\",\"The surreal form of a degenerative mental disease, personified as the grotesque nightmare of the person it crippled.\"],\"task\":\"Invent a new premise.\",\"liked\":[],\"disliked\":[],\"avoid\":[]}"
+  },
+  {
+   "input": {
+    "mode": "lfm",
+    "seed": "ignored",
+    "gap": {
+     "anchor": "unrealized potential",
+     "remote": "hysteresis",
+     "bridges": [
+      "path dependence",
+      "irreversible commitment"
+     ],
+     "instruction": "Use the underlying mechanism. \"Quoted\" \\ back"
+    },
+    "liked": [
+     "A",
+     "B",
+     "C"
+    ],
+    "rejected": [
+     "Bad",
+     "Worse",
+     "Worst"
+    ],
+    "recent": [
+     "r1",
+     "r2",
+     "r3",
+     "r4",
+     "r5",
+     "r6"
+    ]
+   },
+   "user": "{\"precedents\":[\"An ancient surrealist sculpture from the future.\",\"The completely avoidable, self-absorbed way that humanity went extinct.\",\"The surreal form of a degenerative mental disease, personified as the grotesque nightmare of the person it crippled.\"],\"task\":\"Synthesize the structural association into an original premise. The seed, if present, is optional inspiration.\",\"association\":{\"anchor\":\"unrealized potential\",\"remote\":\"hysteresis\",\"mechanisms\":[\"path dependence\",\"irreversible commitment\"],\"instruction\":\"Use the underlying mechanism. \\\"Quoted\\\" \\\\ back\"},\"liked\":[\"A\",\"B\"],\"disliked\":[\"Bad\",\"Worse\"],\"avoid\":[\"r1\",\"r2\",\"r3\",\"r4\",\"r5\"]}"
+  },
+  {
+   "input": {
+    "mode": "hybrid",
+    "seed": "A seed.",
+    "gap": null,
+    "liked": [
+     "A",
+     "B",
+     "C"
+    ],
+    "rejected": [
+     "Bad"
+    ],
+    "recent": []
+   },
+   "user": "{\"precedents\":[\"An ancient surrealist sculpture from the future.\",\"The completely avoidable, self-absorbed way that humanity went extinct.\",\"The surreal form of a degenerative mental disease, personified as the grotesque nightmare of the person it crippled.\"],\"task\":\"Develop the seed into an original premise without merely paraphrasing it.\",\"seed\":\"A seed.\",\"liked\":[\"A\",\"B\"],\"disliked\":[\"Bad\"],\"avoid\":[]}"
+  },
+  {
+   "input": {
+    "mode": "adaptive",
+    "seed": "Seed Line\nbreak   sep \u0007 bell  del é 日本 😀 \"q\" \\",
+    "gap": {
+     "anchor": "unrealized potential",
+     "remote": "hysteresis",
+     "bridges": [
+      "path dependence",
+      "irreversible commitment"
+     ],
+     "instruction": "Use the underlying mechanism. \"Quoted\" \\ back"
+    },
+    "liked": [
+     "A",
+     "B",
+     "C",
+     "D",
+     "E",
+     "F"
+    ],
+    "rejected": [
+     "Bad",
+     "Worse",
+     "Worst",
+     "Worser",
+     "Worstest",
+     "x"
+    ],
+    "recent": [
+     "Line\nbreak   sep \u0007 bell  del é 日本 😀 \"q\" \\",
+     "yyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy"
+    ]
+   },
+   "user": "{\"precedents\":[\"An ancient surrealist sculpture from the future.\",\"The completely avoidable, self-absorbed way that humanity went extinct.\",\"The surreal form of a degenerative mental disease, personified as the grotesque nightmare of the person it crippled.\"],\"task\":\"Synthesize the structural association into an original premise. The seed, if present, is optional inspiration.\",\"association\":{\"anchor\":\"unrealized potential\",\"remote\":\"hysteresis\",\"mechanisms\":[\"path dependence\",\"irreversible commitment\"],\"instruction\":\"Use the underlying mechanism. \\\"Quoted\\\" \\\\ back\"},\"seed\":\"Seed Line\\nbreak   sep \\u0007 bell  del é 日本 😀 \\\"q\\\" \\\\\",\"liked\":[\"A\",\"B\",\"C\",\"D\",\"E\"],\"disliked\":[\"Bad\",\"Worse\",\"Worst\",\"Worser\",\"Worstest\"],\"avoid\":[\"Line\\nbreak   sep \\u0007 bell  del é 日本 😀 \\\"q\\\" \\\\\",\"yyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy\"]}"
+  },
+  {
+   "input": {
+    "mode": "lfm",
+    "seed": "",
+    "gap": {
+     "anchor": "a",
+     "remote": "b",
+     "bridges": [
+      "c"
+     ]
+    },
+    "liked": [
+     "Line\nbreak   sep \u0007 bell  del é 日本 😀 \"q\" \\"
+    ],
+    "rejected": [],
+    "recent": []
+   },
+   "user": "{\"precedents\":[\"An ancient surrealist sculpture from the future.\",\"The completely avoidable, self-absorbed way that humanity went extinct.\",\"The surreal form of a degenerative mental disease, personified as the grotesque nightmare of the person it crippled.\"],\"task\":\"Synthesize the structural association into an original premise. The seed, if present, is optional inspiration.\",\"association\":{\"anchor\":\"a\",\"remote\":\"b\",\"mechanisms\":[\"c\"]},\"liked\":[\"Line\\nbreak   sep \\u0007 bell  del é 日本 😀 \\\"q\\\" \\\\\"],\"disliked\":[],\"avoid\":[]}"
+  }
+ ],
+ "clean": {
+  "avoid": [
+   "duplicate of the avoided premise right here."
+  ],
+  "cases": [
+   {
+    "raw": "The day it became reasonable to stop trying",
+    "out": "The day it became reasonable to stop trying."
+   },
+   {
+    "raw": "The shape of an ideal after adapting.",
+    "out": null
+   },
+   {
+    "raw": "1. The circumstances were impossible.",
+    "out": null
+   },
+   {
+    "raw": "- A bullet premise that is long enough.",
+    "out": null
+   },
+   {
+    "raw": "Prompt: a premise that is long enough here.",
+    "out": null
+   },
+   {
+    "raw": "Here is a premise that is long enough here.",
+    "out": null
+   },
+   {
+    "raw": "\"A quoted premise that is long enough.\"",
+    "out": "A quoted premise that is long enough."
+   },
+   {
+    "raw": "“A curly quoted premise, long enough.”",
+    "out": "A curly quoted premise, long enough."
+   },
+   {
+    "raw": "Too short.",
+    "out": null
+   },
+   {
+    "raw": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+    "out": null
+   },
+   {
+    "raw": "Has a\nnewline in the middle of it.",
+    "out": null
+   },
+   {
+    "raw": "Has <angle> brackets in the middle of it.",
+    "out": null
+   },
+   {
+    "raw": "A silhouetted thing is forbidden here today.",
+    "out": null
+   },
+   {
+    "raw": "Monochromatic things are forbidden here too.",
+    "out": null
+   },
+   {
+    "raw": "The day it became reasonable to stop trying. Monochromatic, minimalistic dark dramatic lighting, nearly silhouetted with an emotionally charged composition.",
+    "out": "The day it became reasonable to stop trying."
+   },
+   {
+    "raw": "   Padded premise that is long enough.   ",
+    "out": "Padded premise that is long enough."
+   },
+   {
+    "raw": "Duplicate of the avoided premise right here.",
+    "out": null
+   },
+   {
+    "raw": "﻿BOM leading premise that is long enough.",
+    "out": "BOM leading premise that is long enough."
+   },
+   {
+    "raw": null,
+    "out": null
+   },
+   {
+    "raw": 5,
+    "out": null
+   },
+   {
+    "raw": "A premise with unrelated lighting words.",
+    "out": null
+   }
+  ]
+ }
+}

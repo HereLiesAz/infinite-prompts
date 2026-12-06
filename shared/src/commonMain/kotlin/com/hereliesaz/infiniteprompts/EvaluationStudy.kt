@@ -13,6 +13,8 @@ data class Gap(
     val bridges: List<String>,
     val semanticDistance: Double? = null,
     val embeddingRevision: String? = null,
+    /** The synthesis instruction for the pair; context for the local model, not part of any packet. */
+    val instruction: String? = null,
 )
 
 /** Provenance of a generated premise, separate from reversible votes (app/creativity.mjs `rememberAssociation`). */

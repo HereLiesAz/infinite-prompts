@@ -33,6 +33,7 @@ Compose and the WebView are siblings in one window, so touches outside the panel
 | `MainActivity.kt` | Wires host, controller and screen; back navigation; the share sheet for exports |
 | `ComposerScript.kt` | Builds the page script from `extension/composer.mjs` (bundled as `composer.js`); the prompt is a quoted literal |
 | [shared/](../shared/) `Providers` | Fixed provider ids, URLs, hosts and prompt rule. Native code owns destinations; the UI names only an id |
+| `LocalModelHost.kt`, `OrtDecoder.kt` | Install and load lifecycle; ONNX Runtime session and per-layer state (`OrtEngine`) |
 | `ModelStore.kt`; [shared/](../shared/) `ModelManifest` | Pinned LFM3 download, per-chunk and whole-file SHA-256 verification, resume |
 
 ## Flow
@@ -46,7 +47,7 @@ Page-to-native results arrive through `WebViewCompat.addWebMessageListener`, res
 
 ## Local model
 
-Grammar mode needs nothing and is the only mode in this build. Graph-guided and LFM modes return with native ONNX Runtime inference (pinned 1.30.0; see `docs/KMP.md`), behind an `InferenceEngine` interface; until then the panel offers grammar only. `ModelStore` already downloads and verifies the pinned LFM3 checkpoint (about 900 MB, per-chunk and whole-file SHA-256) but nothing in the UI starts it yet.
+Source "Patterns" (grammar) needs nothing. Source "On-device model" generates a premise with the pinned LFM3 q4f16 checkpoint on native ONNX Runtime (pinned 1.30.0). The user installs the model explicitly (about 900 MB, per-chunk and whole-file SHA-256, resumable; mind mobile data), then `LocalModelHost` loads it off the main thread behind the shared `InferenceEngine`. Without an installed model the on-device source fails visibly; it never falls back to patterns or a remote service. `OrtDecoder.kt` carries the per-layer conv and KV state between steps (fp16 in and out). Graph-guided modes return later and need the creativity engine on the JVM. ARM execution, speed and memory are unverified: only the x86 spike has run this graph.
 
 ## Build
 
@@ -76,5 +77,5 @@ The only web asset packaged is `extension/composer.mjs` as `composer.js`. Versio
 1. Install, open each provider, sign in, confirm, and see the overlay unlock only after the probe.
 2. Send once from each provider; confirm no second submission occurs on failure.
 3. Navigate the provider to another site after confirming; confirm the overlay locks.
-4. (After native inference lands) install the model, enable airplane mode, generate in an LFM mode.
+4. Choose "On-device model", install the model, enable airplane mode, generate. Record load time, tokens per second and peak memory; this is the unverified ARM run.
 5. Export favorites; confirm the share sheet opens.

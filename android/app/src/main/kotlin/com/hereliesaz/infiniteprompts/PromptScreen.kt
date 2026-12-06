@@ -58,7 +58,7 @@ fun InfinitePromptsTheme(content: @Composable () -> Unit) = MaterialTheme(
  * anything by itself: every send is a button the user presses, through [PromptController.send].
  */
 @Composable
-fun PromptScreen(controller: PromptController, providerView: WebView, onShare: (String, String) -> Unit) {
+fun PromptScreen(controller: PromptController, model: LocalModelHost, providerView: WebView, onShare: (String, String) -> Unit) {
     val prompt by controller.state.collectAsState()
     val ws by controller.workspace.state.collectAsState()
     val scope = rememberCoroutineScope()
@@ -68,7 +68,7 @@ fun PromptScreen(controller: PromptController, providerView: WebView, onShare: (
             AndroidView(factory = { providerView }, modifier = Modifier.weight(1f).fillMaxWidth())
         }
         if (ws.overlayVisible) {
-            if (ws.expanded) PromptPanel(prompt, ws, controller, scope, onShare, Modifier.align(Alignment.BottomCenter))
+            if (ws.expanded) PromptPanel(prompt, ws, controller, model, scope, onShare, Modifier.align(Alignment.BottomCenter))
         }
     }
 }
@@ -96,7 +96,7 @@ private fun ProviderBar(prompt: PromptState, ws: WorkspaceState, controller: Pro
 }
 
 @Composable
-private fun PromptPanel(prompt: PromptState, ws: WorkspaceState, controller: PromptController, scope: kotlinx.coroutines.CoroutineScope, onShare: (String, String) -> Unit, modifier: Modifier) {
+private fun PromptPanel(prompt: PromptState, ws: WorkspaceState, controller: PromptController, model: LocalModelHost, scope: kotlinx.coroutines.CoroutineScope, onShare: (String, String) -> Unit, modifier: Modifier) {
     var familyMenu by remember { mutableStateOf(false) }
     Surface(modifier = modifier.fillMaxWidth().fillMaxHeight(0.55f), color = MaterialTheme.colorScheme.surface, tonalElevation = 6.dp) {
         Column(Modifier.verticalScroll(rememberScrollState()).padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -110,6 +110,7 @@ private fun PromptPanel(prompt: PromptState, ws: WorkspaceState, controller: Pro
                     }
                 }
             }
+            ModelSection(prompt, controller, model)
             OutlinedTextField(value = prompt.premise, onValueChange = controller::setPremise, label = { Text("Premise") }, minLines = 3, modifier = Modifier.fillMaxWidth().testTag("premise"))
             Text(Grammar.SUFFIX, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -124,6 +125,24 @@ private fun PromptPanel(prompt: PromptState, ws: WorkspaceState, controller: Pro
             DownloadsSection(prompt, controller)
             FavoritesSection(prompt, controller, onShare)
         }
+    }
+}
+
+@Composable
+private fun ModelSection(prompt: PromptState, controller: PromptController, model: LocalModelHost) {
+    val installed by model.installed.collectAsState()
+    val busy by model.busy.collectAsState()
+    val status by model.status.collectAsState()
+    val loaded by model.loaded.collectAsState()
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Text("Source", style = MaterialTheme.typography.labelMedium)
+        Toggle("Patterns", "Generate from patterns", prompt.mode == "pattern") { controller.setMode("pattern") }
+        Toggle("On-device model", "Generate with the on-device model", prompt.mode == "lfm") { controller.setMode("lfm") }
+    }
+    if (prompt.mode == "lfm") {
+        Text(status, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        if (!installed) OutlinedButton(onClick = model::install, enabled = !busy) { Text("Install model") }
+        else if (!loaded) OutlinedButton(onClick = model::retryLoad, enabled = !busy) { Text("Load model") }
     }
 }
 
