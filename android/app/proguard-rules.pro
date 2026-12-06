@@ -1,2 +1,1 @@
-# The overlay bridge is reached by name from JavaScript.
--keepclassmembers class com.hereliesaz.infiniteprompts.OverlayBridge { @android.webkit.JavascriptInterface <methods>; }
+# Nothing is reached by name from JavaScript: the provider page sees only the message-only __infiniteHost listener.

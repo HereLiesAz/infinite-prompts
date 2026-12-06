@@ -1,3 +1,4 @@
+import java.util.Properties
 import org.jetbrains.kotlin.gradle.ExperimentalWasmDsl
 
 plugins {
@@ -5,7 +6,10 @@ plugins {
 }
 
 group = "com.hereliesaz.infiniteprompts"
-version = "0.2.0"
+// The single version source is the repository's version.properties (a.b.c.d).
+version = Properties().apply { file("../version.properties").inputStream().use(::load) }.let {
+    listOf("versionMajor", "versionMinor", "versionPatch", "versionBuild").joinToString(".") { k -> it.getProperty(k).trim() }
+}
 
 /**
  * Logic shared by the PWA and the Android app. commonMain holds the single source of truth;
@@ -16,8 +20,14 @@ kotlin {
     @OptIn(ExperimentalWasmDsl::class)
     wasmJs { browser() }
     sourceSets {
-        commonMain.dependencies { api("org.jetbrains.kotlinx:kotlinx-serialization-json:1.9.0") }
-        commonTest.dependencies { implementation(kotlin("test")) }
+        commonMain.dependencies {
+            api("org.jetbrains.kotlinx:kotlinx-serialization-json:1.9.0")
+            api("org.jetbrains.kotlinx:kotlinx-coroutines-core:1.10.2")
+        }
+        commonTest.dependencies {
+            implementation(kotlin("test"))
+            implementation("org.jetbrains.kotlinx:kotlinx-coroutines-test:1.10.2")
+        }
     }
 }
 

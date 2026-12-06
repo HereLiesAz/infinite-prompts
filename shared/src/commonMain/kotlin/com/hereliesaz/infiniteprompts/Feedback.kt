@@ -47,7 +47,7 @@ object Feedback {
             val coreValue = obj["core"] as? JsonPrimitive ?: continue
             if (!coreValue.isString) continue
             val v = vote(obj["vote"]) ?: continue
-            val core = coreValue.content.trim()
+            val core = JsText.trim(coreValue.content)
             if (core.isEmpty() || !seen.add(core)) continue
             result.add(Rating(core, v))
             if (result.size == MAX_RATINGS) break
@@ -57,7 +57,7 @@ object Feedback {
 
     /** One current vote per exact trimmed premise; repeat the same vote to clear it. */
     fun rate(ratings: List<Rating>, text: String, vote: Int): List<Rating> {
-        val core = text.trim()
+        val core = JsText.trim(text)
         if (core.isEmpty() || (vote != 1 && vote != -1)) return ratings
         val previous = ratings.firstOrNull { it.core == core }
         val rest = ratings.filter { it.core != core }

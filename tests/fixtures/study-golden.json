@@ -1,0 +1,458 @@
+{
+ "study": {
+  "input": {
+   "count": 3,
+   "seeds": [
+    17,
+    47,
+    89
+   ],
+   "seed": 81,
+   "provider": " Local ",
+   "version": "checkpoint A",
+   "settings": {
+    "steps": 25,
+    "style": {
+     "k": [
+      1,
+      2
+     ]
+    }
+   }
+  },
+  "ratings": [
+   {
+    "core": "An earlier liked prompt.",
+    "vote": 1
+   },
+   {
+    "core": "A disliked one.",
+    "vote": -1
+   }
+  ],
+  "associations": [
+   {
+    "core": "Old.",
+    "anchor": "a1",
+    "remote": "r1",
+    "bridges": [
+     "b1"
+    ]
+   }
+  ],
+  "expected": {
+   "blind": {
+    "schema": 1,
+    "study": "id1",
+    "provider": "Local",
+    "version": "checkpoint A",
+    "settings": {
+     "steps": 25,
+     "style": {
+      "k": [
+       1,
+       2
+      ]
+     }
+    },
+    "seeds": [
+     17,
+     47,
+     89
+    ],
+    "suffix": "Monochromatic, minimalistic dark dramatic lighting, nearly silhouetted with an emotionally charged composition.",
+    "prompts": [
+     {
+      "id": "id13",
+      "core": "Model a12 11 0 0.",
+      "prompt": "Model a12 11 0 0. Monochromatic, minimalistic dark dramatic lighting, nearly silhouetted with an emotionally charged composition."
+     },
+     {
+      "id": "id10",
+      "core": "Model a21 00 0 0.",
+      "prompt": "Model a21 00 0 0. Monochromatic, minimalistic dark dramatic lighting, nearly silhouetted with an emotionally charged composition."
+     },
+     {
+      "id": "id2",
+      "core": "Grammar premise 111.",
+      "prompt": "Grammar premise 111. Monochromatic, minimalistic dark dramatic lighting, nearly silhouetted with an emotionally charged composition."
+     },
+     {
+      "id": "id9",
+      "core": "Model a21 00 1 1.",
+      "prompt": "Model a21 00 1 1. Monochromatic, minimalistic dark dramatic lighting, nearly silhouetted with an emotionally charged composition."
+     },
+     {
+      "id": "id6",
+      "core": "Model plain 00 0 1.",
+      "prompt": "Model plain 00 0 1. Monochromatic, minimalistic dark dramatic lighting, nearly silhouetted with an emotionally charged composition."
+     },
+     {
+      "id": "id3",
+      "core": "Grammar premise 69.",
+      "prompt": "Grammar premise 69. Monochromatic, minimalistic dark dramatic lighting, nearly silhouetted with an emotionally charged composition."
+     },
+     {
+      "id": "id11",
+      "core": "Model a21 11 1 2.",
+      "prompt": "Model a21 11 1 2. Monochromatic, minimalistic dark dramatic lighting, nearly silhouetted with an emotionally charged composition."
+     },
+     {
+      "id": "id7",
+      "core": "Model plain 00 1 2.",
+      "prompt": "Model plain 00 1 2. Monochromatic, minimalistic dark dramatic lighting, nearly silhouetted with an emotionally charged composition."
+     },
+     {
+      "id": "id4",
+      "core": "Grammar premise 171.",
+      "prompt": "Grammar premise 171. Monochromatic, minimalistic dark dramatic lighting, nearly silhouetted with an emotionally charged composition."
+     },
+     {
+      "id": "id8",
+      "core": "Model a12 00 2 2.",
+      "prompt": "Model a12 00 2 2. Monochromatic, minimalistic dark dramatic lighting, nearly silhouetted with an emotionally charged composition."
+     },
+     {
+      "id": "id5",
+      "core": "Model plain 00 2 3.",
+      "prompt": "Model plain 00 2 3. Monochromatic, minimalistic dark dramatic lighting, nearly silhouetted with an emotionally charged composition."
+     }
+    ]
+   },
+   "key": {
+    "schema": 1,
+    "study": "id1",
+    "plannedPerArm": 3,
+    "studySeed": 81,
+    "feedbackCount": 2,
+    "initialAssociationCount": 1,
+    "feedbackSnapshot": [
+     {
+      "core": "An earlier liked prompt.",
+      "vote": 1
+     },
+     {
+      "core": "A disliked one.",
+      "vote": -1
+     }
+    ],
+    "initialAssociationSnapshot": [
+     {
+      "core": "Old.",
+      "anchor": "a1",
+      "remote": "r1",
+      "bridges": [
+       "b1"
+      ]
+     }
+    ],
+    "assignments": [
+     {
+      "arm": "graph-preferences",
+      "slot": 3,
+      "id": "id13",
+      "gap": {
+       "anchor": "a1",
+       "remote": "r1",
+       "bridges": [
+        "b1",
+        "b2"
+       ],
+       "semanticDistance": 0.5,
+       "embeddingRevision": "rev"
+      }
+     },
+     {
+      "arm": "graph",
+      "slot": 3,
+      "id": "id10",
+      "gap": {
+       "anchor": "a2",
+       "remote": "r2",
+       "bridges": [
+        "b3"
+       ],
+       "semanticDistance": 1,
+       "embeddingRevision": "rev"
+      }
+     },
+     {
+      "arm": "grammar",
+      "slot": 1,
+      "id": "id2",
+      "gap": null
+     },
+     {
+      "arm": "graph",
+      "slot": 2,
+      "id": "id9",
+      "gap": {
+       "anchor": "a2",
+       "remote": "r2",
+       "bridges": [
+        "b3"
+       ],
+       "semanticDistance": 1,
+       "embeddingRevision": "rev"
+      }
+     },
+     {
+      "arm": "lfm",
+      "slot": 2,
+      "id": "id6",
+      "gap": null
+     },
+     {
+      "arm": "grammar",
+      "slot": 2,
+      "id": "id3",
+      "gap": null
+     },
+     {
+      "arm": "graph-preferences",
+      "slot": 1,
+      "id": "id11",
+      "gap": {
+       "anchor": "a2",
+       "remote": "r2",
+       "bridges": [
+        "b3"
+       ],
+       "semanticDistance": 1,
+       "embeddingRevision": "rev"
+      }
+     },
+     {
+      "arm": "lfm",
+      "slot": 3,
+      "id": "id7",
+      "gap": null
+     },
+     {
+      "arm": "grammar",
+      "slot": 3,
+      "id": "id4",
+      "gap": null
+     },
+     {
+      "arm": "graph",
+      "slot": 1,
+      "id": "id8",
+      "gap": {
+       "anchor": "a1",
+       "remote": "r1",
+       "bridges": [
+        "b1",
+        "b2"
+       ],
+       "semanticDistance": 0.5,
+       "embeddingRevision": "rev"
+      }
+     },
+     {
+      "arm": "lfm",
+      "slot": 1,
+      "id": "id5",
+      "gap": null
+     }
+    ],
+    "failures": [
+     {
+      "arm": "graph-preferences",
+      "slot": 2,
+      "id": "id12",
+      "error": "No GPU"
+     }
+    ]
+   }
+  }
+ },
+ "evidence": {
+  "messy": {
+   "dispatches": [
+    {
+     "id": "d1",
+     "provider": "midjourney",
+     "prompt": "First premise. Monochromatic, minimalistic dark dramatic lighting, nearly silhouetted with an emotionally charged composition."
+    },
+    {
+     "id": "d1",
+     "provider": "chatgpt",
+     "prompt": "Duplicate id. Monochromatic, minimalistic dark dramatic lighting, nearly silhouetted with an emotionally charged composition."
+    },
+    {
+     "id": "d2",
+     "provider": "nowhere",
+     "prompt": "Bad provider. Monochromatic, minimalistic dark dramatic lighting, nearly silhouetted with an emotionally charged composition."
+    },
+    {
+     "id": "d3",
+     "provider": "flux",
+     "prompt": "No suffix"
+    },
+    {
+     "id": "d4",
+     "provider": "gemini",
+     "prompt": " Monochromatic, minimalistic dark dramatic lighting, nearly silhouetted with an emotionally charged composition."
+    },
+    {
+     "id": "d5",
+     "provider": "flux",
+     "prompt": "Second premise. Monochromatic, minimalistic dark dramatic lighting, nearly silhouetted with an emotionally charged composition."
+    },
+    null,
+    5
+   ],
+   "downloads": [
+    {
+     "id": "x1",
+     "filename": "a.png",
+     "bytes": 10,
+     "attribution": {
+      "id": "d1",
+      "provider": "midjourney",
+      "prompt": "First premise. Monochromatic, minimalistic dark dramatic lighting, nearly silhouetted with an emotionally charged composition."
+     }
+    },
+    {
+     "id": "x1",
+     "filename": "dup.png",
+     "bytes": 10
+    },
+    {
+     "id": "x2",
+     "filename": "../b.png",
+     "bytes": 10
+    },
+    {
+     "id": "x3",
+     "filename": "c.zip",
+     "bytes": 10
+    },
+    {
+     "id": "x4",
+     "filename": "d.JPG",
+     "bytes": 0
+    },
+    {
+     "id": "x5",
+     "filename": "e.webp",
+     "bytes": 2.5
+    },
+    {
+     "id": "x6",
+     "filename": "f.avif",
+     "bytes": "7"
+    },
+    {
+     "id": "x7",
+     "filename": "g.tiff",
+     "bytes": 7,
+     "attribution": {
+      "id": "d9",
+      "provider": "flux",
+      "prompt": "broken"
+     }
+    },
+    {
+     "id": "bad id",
+     "filename": "h.png",
+     "bytes": 1
+    }
+   ]
+  },
+  "loaded": {
+   "dispatches": [
+    {
+     "id": "d1",
+     "provider": "midjourney",
+     "prompt": "First premise. Monochromatic, minimalistic dark dramatic lighting, nearly silhouetted with an emotionally charged composition."
+    },
+    {
+     "id": "d5",
+     "provider": "flux",
+     "prompt": "Second premise. Monochromatic, minimalistic dark dramatic lighting, nearly silhouetted with an emotionally charged composition."
+    }
+   ],
+   "downloads": [
+    {
+     "id": "x1",
+     "filename": "a.png",
+     "bytes": 10,
+     "attribution": {
+      "id": "d1",
+      "provider": "midjourney",
+      "prompt": "First premise. Monochromatic, minimalistic dark dramatic lighting, nearly silhouetted with an emotionally charged composition."
+     }
+    },
+    {
+     "id": "x7",
+     "filename": "g.tiff",
+     "bytes": 7,
+     "attribution": null
+    }
+   ]
+  },
+  "after": {
+   "dispatches": [
+    {
+     "id": "d6",
+     "provider": "gemini",
+     "prompt": "Third premise. Monochromatic, minimalistic dark dramatic lighting, nearly silhouetted with an emotionally charged composition."
+    },
+    {
+     "id": "d1",
+     "provider": "midjourney",
+     "prompt": "First premise. Monochromatic, minimalistic dark dramatic lighting, nearly silhouetted with an emotionally charged composition."
+    },
+    {
+     "id": "d5",
+     "provider": "flux",
+     "prompt": "Second premise. Monochromatic, minimalistic dark dramatic lighting, nearly silhouetted with an emotionally charged composition."
+    }
+   ],
+   "downloads": [
+    {
+     "id": "y1",
+     "filename": "new.png",
+     "bytes": 5,
+     "attribution": {
+      "id": "d6",
+      "provider": "gemini",
+      "prompt": "Third premise. Monochromatic, minimalistic dark dramatic lighting, nearly silhouetted with an emotionally charged composition."
+     }
+    },
+    {
+     "id": "x1",
+     "filename": "a.png",
+     "bytes": 10,
+     "attribution": {
+      "id": "d1",
+      "provider": "midjourney",
+      "prompt": "First premise. Monochromatic, minimalistic dark dramatic lighting, nearly silhouetted with an emotionally charged composition."
+     }
+    },
+    {
+     "id": "x7",
+     "filename": "g.tiff",
+     "bytes": 7,
+     "attribution": null
+    }
+   ]
+  },
+  "effective": [
+   {
+    "core": "First premise.",
+    "vote": 1
+   },
+   {
+    "core": "Third premise.",
+    "vote": -1
+   },
+   {
+    "core": "Explicit.",
+    "vote": 1
+   }
+  ]
+ }
+}
