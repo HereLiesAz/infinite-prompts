@@ -51,7 +51,7 @@ class ModelManifestTest {
 
     @Test fun chunkUrlsAreImmutableCommitUrls() {
         val url = ModelManifest.chunkUrl("onnx/model_q4f16.onnx_data", "0003.part")
-        assertEquals("https://raw.githubusercontent.com/HereLiesAz/infinite-prompts/${ModelManifest.SOURCE_COMMIT}/vendor/lfm3/onnx/model_q4f16.onnx_data/0003.part", url)
+        assertEquals("https://raw.githubusercontent.com/HereLiesAz/infinite-prompts/375798a943382a73ee468d32aa94c67699332544/vendor/lfm3/onnx/model_q4f16.onnx_data/0003.part", url)
         assertEquals(40, ModelManifest.SOURCE_COMMIT.length)
     }
 }
