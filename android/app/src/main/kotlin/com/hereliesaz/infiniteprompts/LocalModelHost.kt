@@ -22,6 +22,8 @@ class LocalModelHost(private val scope: CoroutineScope, private val store: Model
     private val _busy = MutableStateFlow(false)
     val busy: StateFlow<Boolean> = _busy
     @Volatile private var ort: OrtEngine? = null
+    private val lock = Any()
+    private var closed = false // guarded by lock; a session finishing after close is disposed, not published
     private val generation = kotlinx.coroutines.SupervisorJob(scope.coroutineContext[kotlinx.coroutines.Job])
     private val _loaded = MutableStateFlow(false)
     /** True once an engine is attached; an installed model that failed to load shows a retry. */
@@ -55,8 +57,11 @@ class LocalModelHost(private val scope: CoroutineScope, private val store: Model
             val engine = withContext(Dispatchers.Default) {
                 val tokenizer = Lfm3Tokenizer(store.file("tokenizer.json").readText())
                 val session = OrtEngine(store.file("onnx/model_q4f16.onnx"))
-                controller.engine = null; _loaded.value = false
-                ort?.close(); ort = session
+                synchronized(lock) {
+                    if (closed) { session.close(); throw kotlinx.coroutines.CancellationException("The local model host was closed.") }
+                    controller.engine = null; _loaded.value = false
+                    ort?.close(); ort = session
+                }
                 val generator = LocalGenerator(tokenizer, { session.decoder() }, { Random.nextDouble() })
                 InferenceEngine { input, mode, seed -> withContext(generation + Dispatchers.Default) { generator.generate(input, mode, seed) } }
             }
@@ -71,5 +76,8 @@ class LocalModelHost(private val scope: CoroutineScope, private val store: Model
     }
 
     /** Cancels any generation, then closes the session (which waits for an in-flight step). */
-    fun close() { generation.cancel(); controller.engine = null; _loaded.value = false; ort?.close(); ort = null }
+    fun close() {
+        generation.cancel()
+        synchronized(lock) { closed = true; controller.engine = null; _loaded.value = false; ort?.close(); ort = null }
+    }
 }
