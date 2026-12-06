@@ -66,7 +66,7 @@ echo '{"rows":[...]}' | node scripts/rank.mjs --library --anchors signups --vect
 ~~~
 
    Malformed input exits non-zero with a one-line reason that names the offending line; fix the rows and rerun.
-4. Output lines: `anchor<TAB>remote<TAB>novelty<TAB>observed<TAB>bridges<TAB>cosine`, plus `swow_hops<TAB>swow_cost` with `--swow`. Take the top pair; among near-ties in novelty, prefer the higher swow_cost, since a real mechanism between associatively distant concepts is the point.
+4. Output lines: `anchor<TAB>remote<TAB>novelty<TAB>observed<TAB>bridges<TAB>cosine`, plus `swow_hops<TAB>swow_cost` with `--swow`. Novelty can rank a used pair above an unused one, so with `--history` take the top line only among those with the smallest `observed` (field 4), or let step 5 choose; the least-used pairs come first. Among near-ties in novelty, prefer the higher swow_cost, since a real mechanism between associatively distant concepts is the point.
 5. Optionally pick the pair the way the app does instead of taking the top line. Only the least-used pairs are candidates; inside that tier the weight is novelty, nudged by votes on earlier premises that used the same concepts; one pick in five is uniform over the tier. Every candidate keeps a chance, so the same top pair is not served every time.
 
 ~~~sh

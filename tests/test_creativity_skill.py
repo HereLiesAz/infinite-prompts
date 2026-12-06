@@ -16,6 +16,10 @@ class CreativitySkill(unittest.TestCase):
                    if l and not l.startswith("#") and "\tMECHANISM_BRIDGE\t" not in l]
         self.assertTrue(set(library) <= set(ids))
         self.assertIn("the necessity of giving up", ids)
+        app = [l.split("\t")[0] for l in (ROOT / "creativity/data/app-concepts.tsv").read_text(encoding="utf-8").splitlines()
+               if l and not l.startswith("#") and "\tMECHANISM_BRIDGE\t" not in l]
+        self.assertTrue(app)
+        self.assertTrue(set(app) <= set(ids))
         self.assertNotIn("threshold", ids)
 
     def test_skill_sources_and_data_exist(self):
@@ -25,6 +29,11 @@ class CreativitySkill(unittest.TestCase):
             self.assertTrue((creativity_skill.SKILL / name).is_file(), name)
         for name in creativity_skill.APP_FILES:
             self.assertTrue((ROOT / "app" / name).is_file(), name)
+
+    def test_build_refuses_an_output_that_overlaps_the_source_tree(self):
+        for bad in (ROOT, ROOT.parent, creativity_skill.SKILL, creativity_skill.DATA, ROOT / "app", ROOT / "app" / "x"):
+            with self.assertRaises(ValueError, msg=str(bad)):
+                creativity_skill.build_skill(bad)
 
     def test_archive_keeps_the_folder_name_at_the_top(self):
         with tempfile.TemporaryDirectory() as tmp:

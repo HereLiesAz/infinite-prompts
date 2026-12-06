@@ -62,6 +62,11 @@ def build_vectors(references, encoder_dir):
 
 def build_skill(output, encoder_dir=None, runtime_dir=None):
     output = Path(output).resolve()
+    # The output is deleted first: never let it be, contain, or sit inside the source tree (build/ under the repo is fine).
+    for path in (ROOT, SKILL, DATA, ROOT / "app", ROOT / "scripts", ROOT / ".git"):
+        inside_source = path != ROOT and path in output.parents
+        if output == path or output in path.parents or inside_source:
+            raise ValueError(f"Refusing to replace {output}: it overlaps the source tree at {path}")
     if output.exists():
         shutil.rmtree(output)
     (output / "references" / "swow").mkdir(parents=True)
