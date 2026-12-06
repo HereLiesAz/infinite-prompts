@@ -21,6 +21,9 @@ class ModelStore(
 
     fun installed(): Boolean = marker.isFile
 
+    /** A verified model file; only meaningful once [installed]. */
+    fun file(name: String): File = File(directory, name)
+
     /** @param progress receives a human-readable status; return normally to continue. */
     fun install(progress: (String) -> Unit) {
         installEntries(ModelManifest.parse(fetch(ModelManifest.MANIFEST_URL).use { String(it.readBytes(), Charsets.UTF_8) }), progress)

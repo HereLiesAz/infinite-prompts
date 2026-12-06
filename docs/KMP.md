@@ -34,7 +34,7 @@ app/           web client (JavaScript), retired module by module
 | Download evidence, evaluation study | pending |
 | One workspace state machine behind a transport interface (`Workspace`, `WorkspaceTransport`, `WorkspaceEvent`) | this change; 15 `WorkspaceTest` cases port the JS Android workspace tests; `app/*-workspace.mjs` stay until the web client moves over (web target pending Az's decision) |
 | Compose Multiplatform UI on web (Wasm) and Android | pending |
-| Android native ONNX Runtime inference behind an `InferenceEngine` interface | pending; spike results in the project notes: ORT 1.30.0 loads and runs the graph on CPU, ARM unverified |
+| Android native ONNX Runtime inference behind an `InferenceEngine` interface | `Lfm3Tokenizer`, `LocalPrompt`, `Sampler`, `LocalGenerator` in shared/ with golden parity (HF tokenizers, the pinned Jinja template, the JS prompt context); `OrtDecoder` and `LocalModelHost` on Android. Compile and ARM behavior unverified until CI and a device |
 | Retire `app/*.mjs` UI and publish the Wasm bundle through `pages.yml` | pending |
 
 Until the web client moves onto `shared/`, `app/providers.mjs` and `extension/providers.mjs` remain as copies, and `ProvidersDriftTest` fails on any difference.

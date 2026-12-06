@@ -24,6 +24,8 @@ data class PromptState(
     val provider: String = "midjourney",
     val status: String = "",
     val sending: Boolean = false,
+    /** "pattern" (grammar) or "lfm" (on-device model). */
+    val mode: String = "pattern",
 ) {
     val core get() = JsText.trim(premise)
     val favorited get() = core in kept
@@ -42,11 +44,15 @@ class PromptController(
     private val store: KeyValueStore,
     private val rng: Rng,
 ) {
+    /** The on-device model, once installed. Null means "lfm" mode fails visibly; it never falls back to the grammar. */
+    var engine: InferenceEngine? = null
+
     companion object {
         const val KEPT_KEY = "otherwise.kept"
         const val RECENT_KEY = "otherwise.recent"
         const val REJECTED_KEY = "otherwise.rejected"
         const val TARGET_KEY = "otherwise.target"
+        const val MODE_KEY = "otherwise.mode"
         const val EXPORT_NAME = "infinite-prompts.txt"
         private const val RECENT_LIMIT = 500
     }
@@ -63,6 +69,7 @@ class PromptController(
             ratings = Feedback.loadRatings(load(Feedback.RATING_KEY), load(REJECTED_KEY)),
             evidence = DownloadEvidence.load(load(DownloadEvidence.KEY)),
             provider = (load(TARGET_KEY) as? JsonPrimitive)?.takeIf { it.isString && Providers.get(it.content) != null }?.content ?: "midjourney",
+            mode = (load(MODE_KEY) as? JsonPrimitive)?.takeIf { it.isString && it.content == "lfm" }?.content ?: "pattern",
         ),
     )
     val state: StateFlow<PromptState> = _state
@@ -95,6 +102,24 @@ class PromptController(
         recent = (listOf(core) + recent).take(RECENT_LIMIT)
         saveStrings(RECENT_KEY, recent)
         _state.value = _state.value.copy(premise = core)
+    }
+
+    fun setMode(mode: String) { if (mode == "pattern" || mode == "lfm") { _state.value = _state.value.copy(mode = mode); store.put(MODE_KEY, JsonPrimitive(mode).toString()) } }
+
+    /** Generate with the selected mode. The local model is slow; a session change while it runs discards the result. */
+    suspend fun generateSelected(session: Int?): Boolean {
+        if (_state.value.mode != "lfm") return generate(session)
+        if (session == null || workspace.session() != session) return false
+        val model = engine ?: run { status("The local model is not installed."); return false }
+        return try {
+            status("Generating on this device…")
+            val learned = learningRatings()
+            val examples = Feedback.examples(learned)
+            val premise = model.generate(LocalInput(null, examples.liked, examples.rejected, recent), "lfm", "")
+            if (workspace.session() != session) return false
+            display(premise); status(""); true
+        } catch (e: kotlinx.coroutines.CancellationException) { throw e }
+        catch (e: Exception) { status(e.message ?: "Could not generate a premise."); false }
     }
 
     /** Fill the premise with a fresh one. Fails visibly; a fallback is never sent automatically. */
@@ -148,7 +173,7 @@ class PromptController(
         if (session == null || _state.value.sending) { status("Sign in to the live provider before sending."); return }
         _state.value = _state.value.copy(sending = true)
         try {
-            if (generateNew && !generate(session)) return
+            if (generateNew && !generateSelected(session)) return
             if (workspace.session() != session) return
             workspace.send(currentPrompt(), session)
         } catch (e: WorkspaceError) {

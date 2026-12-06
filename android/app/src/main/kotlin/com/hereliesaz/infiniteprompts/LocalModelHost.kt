@@ -1,0 +1,64 @@
+package com.hereliesaz.infiniteprompts
+
+import java.io.File
+import kotlin.random.Random
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+
+/**
+ * Owns the on-device model's lifecycle: verified install, then a native ONNX Runtime session behind the
+ * shared [LocalGenerator]. Everything heavy runs off the main thread. Hands [PromptController.engine] a
+ * working engine, or leaves it null with [status] saying why. There is no remote fallback.
+ */
+class LocalModelHost(private val scope: CoroutineScope, private val store: ModelStore, private val controller: PromptController) {
+    private val _status = MutableStateFlow(if (store.installed()) "Local model installed." else "Local model not installed (about 900 MB).")
+    val status: StateFlow<String> = _status
+    private val _installed = MutableStateFlow(store.installed())
+    val installed: StateFlow<Boolean> = _installed
+    private val _busy = MutableStateFlow(false)
+    val busy: StateFlow<Boolean> = _busy
+    private var ort: OrtEngine? = null
+
+    /** Load an already-installed model, e.g. at startup. */
+    fun loadIfInstalled() { if (store.installed()) scope.launch { load() } }
+
+    /** Download and verify (resumable), then load. Never starts a second install while one runs. */
+    fun install() {
+        if (_busy.value) return
+        _busy.value = true
+        scope.launch {
+            try {
+                withContext(Dispatchers.IO) { store.install { _status.value = it } }
+                _installed.value = true
+                load()
+            } catch (e: Exception) {
+                _status.value = "Model install failed: ${e.message ?: e.javaClass.simpleName}. It resumes where it stopped."
+            } finally { _busy.value = false }
+        }
+    }
+
+    private suspend fun load() {
+        _busy.value = true
+        try {
+            _status.value = "Loading the local model…"
+            val engine = withContext(Dispatchers.Default) {
+                val tokenizer = Lfm3Tokenizer(store.file("tokenizer.json").readText())
+                val session = OrtEngine(store.file("onnx/model_q4f16.onnx"))
+                ort?.close(); ort = session
+                val generator = LocalGenerator(tokenizer, { session.decoder() }, { Random.nextDouble() })
+                InferenceEngine { input, mode, seed -> withContext(Dispatchers.Default) { generator.generate(input, mode, seed) } }
+            }
+            controller.engine = engine
+            _status.value = "Local model ready."
+        } catch (e: Throwable) {
+            controller.engine = null
+            _status.value = "Local model could not load: ${e.message ?: e.javaClass.simpleName}"
+        } finally { _busy.value = false }
+    }
+
+    fun close() { controller.engine = null; ort?.close(); ort = null }
+}
