@@ -4,6 +4,14 @@ plugins {
 }
 
 val repoRoot = rootProject.projectDir.parentFile
+
+/** version.properties at the repository root is the single source of the app version (a.b.c.d); never hardcode one here. */
+val versionProps = java.util.Properties().apply { File(repoRoot, "version.properties").inputStream().use(::load) }
+fun versionPart(key: String): Int = versionProps.getProperty(key)?.trim()?.toIntOrNull() ?: error("version.properties lacks $key")
+val appVersionName = "${versionPart("versionMajor")}.${versionPart("versionMinor")}.${versionPart("versionPatch")}.${versionPart("versionBuild")}"
+/** CI (the central android release workflows) passes -PversionCodeOverride / -PversionNameOverride; a local build uses the build counter. */
+val appVersionCode = (findProperty("versionCodeOverride") as String?)?.toIntOrNull() ?: versionPart("versionBuild").coerceAtLeast(1)
+val releaseVersionName = (findProperty("versionNameOverride") as String?)?.takeIf { Regex("[0-9]+(\\.[0-9]+){3}").matches(it) } ?: appVersionName
 val webOut = layout.buildDirectory.dir("generated/web")
 
 android {
@@ -13,12 +21,24 @@ android {
         applicationId = "com.hereliesaz.infiniteprompts"
         minSdk = 26
         targetSdk = 36
-        versionCode = 1
-        versionName = "0.2.0"
+        versionCode = appVersionCode
+        versionName = releaseVersionName
     }
     buildFeatures { buildConfig = true }
+    // Signing material is injected by the release workflow (KEYSTORE_FILE, KEYSTORE_PASSWORD, KEY_ALIAS, KEY_PASSWORD)
+    // and is never committed. Without it the release type stays unsigned, so local and CI smoke builds still work.
+    val keystorePath = System.getenv("KEYSTORE_FILE")?.takeIf { it.isNotBlank() && File(it).isFile }
+    if (keystorePath != null) {
+        signingConfigs.create("release") {
+            storeFile = File(keystorePath)
+            storePassword = System.getenv("KEYSTORE_PASSWORD")
+            keyAlias = System.getenv("KEY_ALIAS")
+            keyPassword = System.getenv("KEY_PASSWORD") ?: System.getenv("KEYSTORE_PASSWORD")
+        }
+    }
     buildTypes {
         release {
+            if (keystorePath != null) signingConfig = signingConfigs.getByName("release")
             isMinifyEnabled = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
         }
@@ -58,7 +78,8 @@ val buildGraph by tasks.registering(Exec::class) {
 val syncWeb by tasks.registering(Sync::class) {
     dependsOn(installRuntime, buildGraph)
     into(webOut.map { it.dir("web") })
-    from(File(repoRoot, "app")) { exclude("browser-runtime/**", "sw.js") }
+    // The release workflow drops the signing keystore at app/keystore.jks for the build; it must never be packaged.
+    from(File(repoRoot, "app")) { exclude("browser-runtime/**", "sw.js", "**/*.jks", "**/*.keystore", "**/*.p12") }
     from(File(repoRoot, "extension/composer.mjs")) { rename { "composer.js" } }
     from(File(repoRoot, "node_modules/@huggingface/transformers/dist")) {
         include("transformers.web.min.js", "ort-*.mjs", "ort-*.js")

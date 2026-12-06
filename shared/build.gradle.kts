@@ -5,7 +5,10 @@ plugins {
 }
 
 group = "com.hereliesaz.infiniteprompts"
-version = "0.2.0"
+// The single version source is the repository's version.properties (a.b.c.d).
+version = java.util.Properties().apply { file("../version.properties").inputStream().use(::load) }.let {
+    listOf("versionMajor", "versionMinor", "versionPatch", "versionBuild").joinToString(".") { k -> it.getProperty(k).trim() }
+}
 
 /**
  * Logic shared by the PWA and the Android app. commonMain holds the single source of truth;
