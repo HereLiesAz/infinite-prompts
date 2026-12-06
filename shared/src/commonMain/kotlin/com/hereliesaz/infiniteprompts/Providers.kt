@@ -35,7 +35,11 @@ object Providers {
 
     fun onProviderHost(provider: Provider, url: String?): Boolean {
         if (url == null || !url.startsWith("https://")) return false
-        val host = url.substringAfter("https://").substringBefore('/').substringBefore('?').substringBefore('#').substringBefore(':').lowercase()
-        return host in provider.hosts
+        val authority = url.substringAfter("https://").substringBefore('/').substringBefore('?').substringBefore('#').lowercase()
+        // Userinfo (`host:pw@evil`) and any port other than the HTTPS default are never the provider's own origin.
+        if ('@' in authority) return false
+        val port = authority.substringAfter(':', "")
+        if (port.isNotEmpty() && port != "443") return false
+        return authority.substringBefore(':') in provider.hosts
     }
 }

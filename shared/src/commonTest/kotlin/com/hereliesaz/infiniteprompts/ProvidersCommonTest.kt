@@ -17,7 +17,7 @@ class ProvidersCommonTest {
         val chatgpt = Providers.get("chatgpt")!!
         assertTrue(Providers.onProviderHost(chatgpt, "https://chatgpt.com/c/1?x=1"))
         assertTrue(Providers.onProviderHost(chatgpt, "https://CHATGPT.com:443/"))
-        for (bad in listOf("https://chatgpt.com.evil.example/", "https://evilchatgpt.com/", "http://chatgpt.com/", "https://evil.example/?https://chatgpt.com/", null))
+        for (bad in listOf("https://chatgpt.com.evil.example/", "https://evilchatgpt.com/", "http://chatgpt.com/", "https://evil.example/?https://chatgpt.com/", "https://chatgpt.com:8443/", "https://chatgpt.com:pw@evil.example/", "https://chatgpt.com@evil.example/", null))
             assertFalse(Providers.onProviderHost(chatgpt, bad), bad.toString())
     }
 
