@@ -32,7 +32,7 @@ if (promptAt > 0) {
   if (!MODES.includes(mode)) fail(`MODE must be one of ${MODES.join(', ')}; got "${mode}"`);
   if (!anchor || !remote) fail('usage: --prompt MODE ANCHOR REMOTE "bridge1|bridge2" [DEVICE] [--norms FILE] [--idiom-min X]');
   const idiomMin = value('--idiom-min') === undefined ? 0.4 : Number(value('--idiom-min'));
-  if (!Number.isFinite(idiomMin)) fail('--idiom-min needs a number between 0 and 1');
+  if (!Number.isFinite(idiomMin) || idiomMin < 0 || idiomMin > 1) fail('--idiom-min needs a number between 0 and 1');
   if (flag('--norms') > 0 && !value('--norms')) fail('--norms needs a file path');
   const norms = value('--norms') ? readFileSync(value('--norms'), 'utf8') : '';
   console.log(synthesisPromptWithContext(anchor, remote, bridges, mode, device, text('references/definitions.tsv'), text('references/lexicon.tsv'), norms, text('references/idioms.tsv'), idiomMin));

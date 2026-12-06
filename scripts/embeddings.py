@@ -84,8 +84,8 @@ def build_embeddings(destination, labels=None, source_dir=None):
             raise ValueError("Invalid encoder output shape")
         metadata = {"model": MODEL, "revision": REVISION, "dimension": DIMENSION,
                     "weightsSha256": weight_sha, "tokenizerSha256": tokenizer_sha}
+        metadata["pinnedWeights"] = weight_sha == WEIGHT_SHA
         if source_dir is not None:
-            metadata["pinnedWeights"] = weight_sha == WEIGHT_SHA
             if not metadata["pinnedWeights"]:
                 metadata["revision"] = "not the pinned upstream file: an export of the same checkpoint supplied by the caller"
         rows = [label + "\t" + ",".join(format(x, ".9g") for x in vector)

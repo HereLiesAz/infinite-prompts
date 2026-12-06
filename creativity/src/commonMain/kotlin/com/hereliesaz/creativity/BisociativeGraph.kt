@@ -144,6 +144,7 @@ class BisociativeGraph {
         remotenessWeight: Double = 0.0
     ): List<StructuralGap> {
         require(topK >= 0 && maxCooccurrence >= 0 && !maxCooccurrence.isNaN())
+        require(remotenessWeight.isFinite() && remotenessWeight >= 0.0) { "remotenessWeight must be finite and not negative" }
         val source = nodes[sourceId] ?: return emptyList()
         val sourceBridges = mechanisms[sourceId].orEmpty()
         val communities = detectCommunities()
@@ -179,7 +180,8 @@ class BisociativeGraph {
         if (costs.size < 2) return null
         val sorted = costs.sorted()
         val low = sorted[((sorted.size - 1) * 0.1).toInt()]
-        val high = sorted[((sorted.size - 1) * 0.9).toInt()]
+        // With two costs both indices truncate to 0, which would make remoteness a no-op; span the pair instead.
+        val high = if (sorted.size == 2) sorted[1] else sorted[((sorted.size - 1) * 0.9).toInt()]
         return { cost -> if (high <= low) 0.0 else ((cost - low) / (high - low)).coerceIn(0.0, 1.0) }
     }
 

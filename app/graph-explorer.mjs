@@ -74,7 +74,7 @@ function draw(view,projection,selectRemote){
     const group=el('g',{class:'graph-node '+node.role+(active?' active':'')});
     group.append(el('rect',{x,y,width:nodeWidth,height:nodeHeight,rx:6}));
     const title=el('text',{x:x+nodeWidth/2,y:y+16,'text-anchor':'middle',class:'graph-label'});
-    const textLines=lines(node.id);
+    const textLines=lines(node.id.replaceAll('_',' '));
     textLines.slice(0,3).forEach((line,i)=>title.append(el('tspan',{x:x+nodeWidth/2,dy:i===0?0:15},line)));
     group.append(title,el('title',{},node.id+(node.domain?' ('+node.domain+')':'')+(node.role==='bridge'&&MECHANISM_DEFINITIONS[node.id]?': '+MECHANISM_DEFINITIONS[node.id]:'')));
     if(node.role==='remote'){
@@ -91,7 +91,7 @@ function draw(view,projection,selectRemote){
 
 function options(select,values,selected){
   select.replaceChildren();
-  for(const id of values){const option=document.createElement('option');option.value=id;option.textContent=id;select.append(option);}
+  for(const id of values){const option=document.createElement('option');option.value=id;option.textContent=id.replaceAll('_',' ');select.append(option);}
   select.value=values.includes(selected)?selected:(values[0]??'');
 }
 
@@ -118,7 +118,10 @@ export function createGraphExplorer({details,anchor,remote,current,view,metrics,
       explain(row).then(info=>{
         if(selectedRemote!==pair.remote||anchor.value!==pair.anchor||!info?.chain)return;
         metrics.textContent=base+' Association chain ('+info.from+' to '+info.to+', cost '+info.cost.toFixed(2)+'): '+info.chain.join(' > ')+'.';
-      }).catch(()=>{});
+      }).catch(()=>{
+        if(selectedRemote!==pair.remote||anchor.value!==pair.anchor)return;
+        metrics.textContent=base+' Association chain unavailable.';
+      });
     }
     history.replaceChildren();
     if(!model.evidence.length){const p=document.createElement('p');p.textContent='No locally recorded generated prompts for this pair.';history.append(p);}

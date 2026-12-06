@@ -58,7 +58,7 @@ fun InfinitePromptsTheme(content: @Composable () -> Unit) = MaterialTheme(
  * anything by itself: every send is a button the user presses, through [PromptController.send].
  */
 @Composable
-fun PromptScreen(controller: PromptController, model: LocalModelHost, providerView: WebView, onShare: (String, String) -> Unit) {
+fun PromptScreen(controller: PromptController, model: LocalModelHost, providerView: WebView, onShare: (String, String) -> String?) {
     val prompt by controller.state.collectAsState()
     val ws by controller.workspace.state.collectAsState()
     val scope = rememberCoroutineScope()
@@ -96,7 +96,7 @@ private fun ProviderBar(prompt: PromptState, ws: WorkspaceState, controller: Pro
 }
 
 @Composable
-private fun PromptPanel(prompt: PromptState, ws: WorkspaceState, controller: PromptController, model: LocalModelHost, scope: kotlinx.coroutines.CoroutineScope, onShare: (String, String) -> Unit, modifier: Modifier) {
+private fun PromptPanel(prompt: PromptState, ws: WorkspaceState, controller: PromptController, model: LocalModelHost, scope: kotlinx.coroutines.CoroutineScope, onShare: (String, String) -> String?, modifier: Modifier) {
     var familyMenu by remember { mutableStateOf(false) }
     Surface(modifier = modifier.fillMaxWidth().fillMaxHeight(0.55f), color = MaterialTheme.colorScheme.surface, tonalElevation = 6.dp) {
         Column(Modifier.verticalScroll(rememberScrollState()).padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -179,10 +179,10 @@ private fun DownloadsSection(prompt: PromptState, controller: PromptController) 
 }
 
 @Composable
-private fun FavoritesSection(prompt: PromptState, controller: PromptController, onShare: (String, String) -> Unit) {
+private fun FavoritesSection(prompt: PromptState, controller: PromptController, onShare: (String, String) -> String?) {
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
         Text("Favorites", style = MaterialTheme.typography.titleSmall)
-        TextButton(onClick = { onShare(PromptController.EXPORT_NAME, controller.exportText()) }, enabled = prompt.kept.isNotEmpty()) { Text("Export") }
+        TextButton(onClick = { onShare(PromptController.EXPORT_NAME, controller.exportText())?.let(controller::report) }, enabled = prompt.kept.isNotEmpty()) { Text("Export") }
     }
     if (prompt.kept.isEmpty()) Text("No favorites yet.", style = MaterialTheme.typography.bodySmall)
     for (core in prompt.kept) {

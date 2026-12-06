@@ -13,11 +13,23 @@ class ProvidersCommonTest {
             assertFalse(Providers.navigable(bad), bad.toString())
     }
 
+    @Test fun theProviderTableMatchesIndependentlyWrittenLiterals() {
+        // Hard-coded on purpose: the drift tests compare copies to Providers.all, so a coordinated wrong edit would pass them.
+        val expected = mapOf(
+            "midjourney" to listOf("Midjourney", "https://www.midjourney.com/imagine"),
+            "chatgpt" to listOf("ChatGPT", "https://chatgpt.com/"),
+            "gemini" to listOf("Gemini", "https://gemini.google.com/app"),
+            "flux" to listOf("FLUX", "https://dashboard.bfl.ai/"),
+        )
+        assertEquals(expected.keys, Providers.all.keys)
+        for ((id, fields) in expected) assertEquals(fields, Providers.get(id)!!.let { listOf(it.name, it.url) }, id)
+    }
+
     @Test fun providerHostMatchingIsExact() {
         val chatgpt = Providers.get("chatgpt")!!
         assertTrue(Providers.onProviderHost(chatgpt, "https://chatgpt.com/c/1?x=1"))
         assertTrue(Providers.onProviderHost(chatgpt, "https://CHATGPT.com:443/"))
-        for (bad in listOf("https://chatgpt.com.evil.example/", "https://evilchatgpt.com/", "http://chatgpt.com/", "https://evil.example/?https://chatgpt.com/", null))
+        for (bad in listOf("https://chatgpt.com.evil.example/", "https://evilchatgpt.com/", "http://chatgpt.com/", "https://evil.example/?https://chatgpt.com/", "https://chatgpt.com:8443/", "https://chatgpt.com:pw@evil.example/", "https://chatgpt.com@evil.example/", null))
             assertFalse(Providers.onProviderHost(chatgpt, bad), bad.toString())
     }
 

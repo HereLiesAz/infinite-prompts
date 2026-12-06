@@ -19,6 +19,10 @@ test('the shell serves the composer and model pins that scripts/model.py enforce
     const value=py.match(new RegExp(`^${key} = ['"]?([0-9a-f_]+)`,'m'))[1].replaceAll('_','');
     assert.ok(manifest.replaceAll('_','').includes(value),key);
   }
+  assert.equal(manifest.match(/const val REPO = "([^"]+)"/)[1],py.match(/^REPO = '([^']+)'/m)[1]);
+  const weights=py.match(/^WEIGHTS = '([^']+)'/m)[1];
+  const names=(text,open)=>[...text.slice(text.indexOf(open)+open.length).split(')')[0].matchAll(/'([^']+)'|"([^"]+)"|\bWEIGHTS\b/g)].map(m=>m[1]??m[2]??weights).sort();
+  assert.deepEqual(names(manifest,'val FILES = setOf('),names(py,'FILES = ('));
 });
 
 test('the app bundles only the composer adapters: no PWA, service worker, WASM VM or relay',()=>{

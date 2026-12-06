@@ -1,6 +1,6 @@
 // Regression tests for the CLI scripts. Run from the skill directory: node scripts/rank.test.mjs
 import { spawnSync } from 'node:child_process';
-import { mkdtempSync, writeFileSync, readFileSync } from 'node:fs';
+import { mkdtempSync, writeFileSync, readFileSync, readdirSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import assert from 'node:assert/strict';
@@ -44,11 +44,16 @@ const vec = rank({ rows: [] }, ['--library', '--anchors', 'surge_then_lull', '--
 assert.equal(vec.status, 0, vec.stderr);
 assert.match(vec.stderr, /bundled vectors cover \d+ of \d+ concepts/);
 assert.ok(cols(vec.stdout).every((c) => c[5] !== '' && Number(c[5]) >= 0 && Number(c[5]) <= 2));
+assert.ok(cols(vec.stdout).some((c) => Number(c[5]) > 0), 'cosines must not all be zero');
 assert.equal(rank({ rows: [], embeddings: ['ghost\t1,0'] }, ['--library']).status, 1);
 
 // Association columns, and a positive remote weight raises novelty only where a cost exists.
 const swow = cols(rank({ rows: [] }, ['--library', '--anchors', 'surge_then_lull', '--swow']).stdout);
 assert.ok(swow.every((c) => c.length === 8 && Number(c[6]) >= 1 && Number(c[7]) > 0));
+const pair = swow[0];
+const queried = run('swowgraph.mjs', ['path', 'bundled', pair[0], pair[1]]).stdout.split('\t');
+assert.equal(`hops ${pair[6]}`, queried[2]);
+assert.equal(`cost ${Number(pair[7]).toFixed(3)}`, queried[3]);
 const weighted = cols(rank({ rows: [] }, ['--library', '--anchors', 'surge_then_lull', '--remote-weight', '0.25']).stdout);
 assert.ok(weighted.every((c) => c.length === 6));
 const base = new Map(plain.map((c) => [c[1], Number(c[2])]));
@@ -71,6 +76,7 @@ for (let seed = 0; seed < 25; seed++) {
 }
 assert.deepEqual(run('select.mjs', ['pick', '--seed', '3'], lib.stdout).stdout, run('select.mjs', ['pick', '--seed', '3'], lib.stdout).stdout);
 assert.equal(JSON.parse(readFileSync(history, 'utf8')).length, 1);
+assert.deepEqual(readdirSync(dir).filter((f) => f.endsWith('.tmp')), [], 'atomic writes leave no temp file');
 run('select.mjs', ['vote', '--ratings', ratings, '--core', 'A premise.', '--vote', '1']);
 assert.deepEqual(JSON.parse(readFileSync(ratings, 'utf8')), [{ core: 'A premise.', vote: 1 }]);
 run('select.mjs', ['vote', '--ratings', ratings, '--core', 'A premise.', '--vote', '0']);
@@ -89,6 +95,7 @@ assert.match(writing, /Lexical material \(WordNet, VerbNet/);
 assert.match(writing, /Idioms \(IdiomKB/);
 assert.doesNotMatch(prompt('PROBLEM_SOLVING'), /Idioms/);
 assert.equal(run('rank.mjs', ['--prompt', 'NOPE', 'a', 'b']).status, 1);
+for (const bad of ['-1', '5', 'x']) assert.equal(run('rank.mjs', ['--prompt', 'CREATIVE_WRITING', 'a', 'b', 'friction', '--idiom-min', bad]).status, 1, `--idiom-min ${bad}`);
 
 // Association queries accept library concept ids as well as words.
 const chain = run('swowgraph.mjs', ['path', 'bundled', 'surge_then_lull', 'mast_seeding']).stdout;

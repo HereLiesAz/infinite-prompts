@@ -57,13 +57,28 @@ test('explorer appends the association chain for the selected pair and ignores s
     const c=Object.fromEntries(['details','anchor','remote','current','view','metrics','history','notice'].map(k=>[k,node(k)]));
     const asked=[];
     const explorer=createGraphExplorer({...c,readState:()=>({core:'',associations:[],ratings:[]}),rank:async()=>({ranked,embeddingMetadata:{model:'m'}}),
-      explain:async row=>{asked.push(row.remote);return {from:'wave',to:'fire',cost:5.594956,chain:['wave','water','fire']};}});
+      explain:async row=>{asked.push(row.remote);return {from:'wave',to:'fire',cost:5.594956,chain:['wave',row.remote,'fire']};}});
     c.details.open=true;await c.details.emit('toggle');await new Promise(r=>setTimeout(r,0));
-    assert.deepEqual(asked,[asked[0]]);
-    assert.match(c.metrics.textContent,/Association chain \(wave to fire, cost 5\.59\): wave > water > fire\./);
+    assert.deepEqual(asked,[x]);assert.equal(c.remote.value,x);
+    assert.match(c.metrics.textContent,/Association chain \(wave to fire, cost 5\.59\): wave > hysteresis > fire\./);
     const failing=createGraphExplorer({...c,readState:()=>({core:'',associations:[],ratings:[]}),rank:async()=>({ranked,embeddingMetadata:{model:'m'}}),explain:async()=>{throw Error('offline');}});
     c.metrics.textContent='';c.details.open=true;await c.details.emit('toggle');await new Promise(r=>setTimeout(r,0));
-    assert.match(c.metrics.textContent,/Cosine distance/);assert.doesNotMatch(c.metrics.textContent,/Association chain/);
+    assert.match(c.metrics.textContent,/Cosine distance/);assert.doesNotMatch(c.metrics.textContent,/Association chain \(/);
+    assert.match(c.metrics.textContent,/Association chain unavailable\./);
     void failing;
+    // A lookup that resolves after the selection changed must not write to the metrics line.
+    const pendings=[];
+    const racing=createGraphExplorer({...c,readState:()=>({core:'',associations:[],ratings:[]}),rank:async()=>({ranked,embeddingMetadata:{model:'m'}}),
+      explain:row=>new Promise((resolve,reject)=>pendings.push({row,resolve,reject}))});
+    c.details.open=false;await c.details.emit('toggle');
+    c.metrics.textContent='';c.details.open=true;await c.details.emit('toggle');await new Promise(r=>setTimeout(r,0));
+    assert.equal(pendings.length,1);assert.equal(pendings[0].row.remote,x);
+    c.remote.value=y;c.remote.onchange();
+    assert.equal(pendings.length,2);assert.equal(pendings[1].row.remote,y);
+    pendings[0].resolve({from:'wave',to:'fire',cost:1,chain:['stale']});await new Promise(r=>setTimeout(r,0));
+    assert.doesNotMatch(c.metrics.textContent,/stale/);
+    pendings[1].reject(Error('offline'));await new Promise(r=>setTimeout(r,0));
+    assert.match(c.metrics.textContent,/Association chain unavailable\./);
+    void racing;
   }finally{if(original)Object.defineProperty(globalThis,'document',original);else delete globalThis.document;}
 });

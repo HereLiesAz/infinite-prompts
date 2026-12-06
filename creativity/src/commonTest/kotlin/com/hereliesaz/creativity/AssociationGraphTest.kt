@@ -44,6 +44,25 @@ class AssociationGraphTest {
         val out = associationCosts(graph, words, rows)
         assertEquals(1, out.size)
         assertTrue(out[0].startsWith("t\tv1\t"))
+        // t=a, v1=c: the cheapest chain is a-b-c at -ln(0.5) per hop.
+        assertEquals(-ln(0.5) * 2, out[0].split('\t')[2].toDouble(), 1e-6)
+    }
+
+    @Test fun strongestFirstOrderingDiffersFromAlphabeticalOrder() {
+        val g = AssociationGraph.parse("a\tb\t0.2\na\tz\t0.9\n")
+        assertEquals(listOf("z", "b"), g.near("a", 5).map { it.first })
+    }
+
+    @Test fun responseCosineOfDistinctCuesUsesSharedResponses() {
+        // x -> (r1 0.6, r2 0.8), y -> (r1 0.6, r3 0.8): dot 0.36, norms 1.0 each.
+        val g = AssociationGraph.parse("x\tr1\t0.6\nx\tr2\t0.8\ny\tr1\t0.6\ny\tr3\t0.8\n")
+        assertEquals(0.36, g.responseCosine("x", "y")!!, 1e-9)
+    }
+
+    @Test fun strengthsAboveOneAreIgnoredSoNoNegativeCycleCanHangSearch() {
+        val g = AssociationGraph.parse("a\tb\t1.5\nb\tc\t0.5\n")
+        assertFalse("a" in g)
+        assertEquals(1, g.path("b", "c")!!.hops)
     }
 
     @Test fun malformedInputIsRejected() {

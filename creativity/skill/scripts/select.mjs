@@ -6,8 +6,11 @@
 // only the least-used eligible pairs are candidates; inside that tier the weight is novelty, nudged by the votes on earlier premises
 // that used the same concepts; 20% of picks are uniform over the tier, and every candidate keeps a positive chance.
 // History is a JSON array (at most 1,000 records, one per distinct premise); ratings are [{core, vote}]. Both live in files you choose.
-import { readFileSync, writeFileSync, existsSync } from 'node:fs';
+import { readFileSync, writeFileSync, renameSync, existsSync } from 'node:fs';
 import { selectAssociation, rememberAssociation } from '../runtime/app/creativity.mjs';
+
+// Write beside the target, then rename, so an interrupted run never leaves a truncated history or ratings file.
+const writeAtomic = (file, text) => { const tmp = `${file}.tmp`; writeFileSync(tmp, text); renameSync(tmp, file); };
 
 const [mode, ...rest] = process.argv.slice(2);
 const flags = {};
@@ -48,11 +51,11 @@ if (mode === 'pick') {
 } else if (mode === 'record') {
   const { history: file, core, anchor, remote, bridges } = flags;
   if (!file || !core || !anchor || !remote || !bridges) fail('usage: record --history FILE --core "text" --anchor A --remote R --bridges "b1|b2"');
-  writeFileSync(file, `${JSON.stringify(rememberAssociation(load(file, 'records'), core.trim(), { anchor, remote, bridges: bridges.split('|').filter(Boolean) }), null, 1)}\n`);
+  writeAtomic(file, `${JSON.stringify(rememberAssociation(load(file, 'records'), core.trim(), { anchor, remote, bridges: bridges.split('|').filter(Boolean) }), null, 1)}\n`);
 } else if (mode === 'vote') {
   const { ratings: file, core, vote } = flags;
   if (!file || !core || !['1', '-1', '0'].includes(vote)) fail('usage: vote --ratings FILE --core "text" --vote 1|-1|0');
   const kept = load(file, '{core, vote} objects').filter((r) => r.core !== core.trim());
   if (vote !== '0') kept.unshift({ core: core.trim(), vote: Number(vote) });
-  writeFileSync(file, `${JSON.stringify(kept, null, 1)}\n`);
+  writeAtomic(file, `${JSON.stringify(kept, null, 1)}\n`);
 } else fail('modes: pick, record, vote');

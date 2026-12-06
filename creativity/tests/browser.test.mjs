@@ -77,7 +77,7 @@ test('compiled association index reproduces the bundled SWOW graph and feeds rem
   const index=new AssociationIndex(readFileSync(new URL('../data/swow/edges.tsv',import.meta.url),'utf8'));
   assert.equal(index.words,24907);
   const [hops,cost,chain]=index.path('wave','forest').split('\t');
-  assert.equal(chain.split(' > ')[0],'wave');assert.equal(Number(hops),chain.split(' > ').length-1);assert.ok(Number(cost)>0);
+  assert.equal(chain.split(' > ')[0],'wave');assert.equal(chain.split(' > ').at(-1),'forest');assert.equal(Number(hops),chain.split(' > ').length-1);assert.ok(Number(cost)>0);
   assert.equal(index.path('wave','no-such-word'),'');
   const words=readFileSync(new URL('../data/swow-words.tsv',import.meta.url),'utf8');
   const rows=['surge_then_lull\tPROBLEM_TENSION\tgeneral\tb','mast_seeding\tDOMAIN_VEHICLE\tbiology\tb','coral_bleaching\tDOMAIN_VEHICLE\tecology\tb','b\tMECHANISM_BRIDGE\t\t'];
@@ -87,6 +87,7 @@ test('compiled association index reproduces the bundled SWOW graph and feeds rem
   const weighted=rankAssociations(rows,[],[],costs,0.25).map(x=>x.split('\t'));
   assert.deepEqual(plain.map(x=>x[6]),['','']);assert.ok(weighted.every(x=>Number(x[6])>0));
   for(const p of plain)assert.ok(weighted.find(w=>w[1]===p[1])[2]>=p[2]);
+  assert.ok(weighted.some(w=>Number(w[2])>Number(plain.find(p=>p[1]===w[1])[2])),'remoteness must raise at least one score');
 });
 
 test('compiled idiom block reaches the writing modes and never image premises',()=>{

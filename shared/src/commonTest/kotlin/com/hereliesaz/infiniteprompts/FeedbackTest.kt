@@ -48,6 +48,10 @@ class FeedbackTest {
         val liked = listOf(Rating("Dignity became indispensable.", 1))
         assertSame(candidates[1], Feedback.prefer(candidates, liked) { 0.9 })
         assertSame(candidates[0], Feedback.prefer(candidates, liked) { 0.1 })
-        assertSame(candidates[0], Feedback.prefer(candidates, listOf(Rating("Dignity became indispensable.", -1))) { 0.9 })
+        // A dislike must steer away from the disliked candidate even when it is the default (first) one.
+        val disliked = listOf(Rating("Dignity became indispensable.", -1))
+        val dignityFirst = listOf(c("The disappearance of dignity."), c("The disappearance of certainty."))
+        assertSame(dignityFirst[1], Feedback.prefer(dignityFirst, disliked) { 0.9 })
+        assertSame(candidates[0], Feedback.prefer(candidates, disliked) { 0.9 })
     }
 }
