@@ -42,7 +42,8 @@ class LocalModelHost(private val scope: CoroutineScope, private val store: Model
         scope.launch {
             try {
                 // The download cannot be interrupted, so the guard is released only when it has really stopped.
-                withContext(Dispatchers.IO) { try { store.install { _status.value = it } } finally { installing.set(false) } }
+                var entered = false
+                try { withContext(Dispatchers.IO) { entered = true; try { store.install { _status.value = it } } finally { installing.set(false) } } } finally { if (!entered) installing.set(false) }
                 _installed.value = true
                 load()
             } catch (e: Exception) {
