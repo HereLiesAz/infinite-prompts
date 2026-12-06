@@ -24,6 +24,10 @@ TEXTS = [
     "   ",
     "'s 'T 'RE",
     "x" * 50,
+    "a\u3000\u3000b",
+    "x\u2003y\u2003\u2003z\u00a0\u00a0w\u0085v",
+    "tail\u2003",
+    "\u3000lead",
     '{"precedents":["An ancient surrealist sculpture."],"task":"Invent a new premise."}',
 ]
 

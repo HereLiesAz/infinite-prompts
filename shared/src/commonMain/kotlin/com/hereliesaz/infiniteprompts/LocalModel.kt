@@ -1,5 +1,8 @@
 package com.hereliesaz.infiniteprompts
 
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
+
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
@@ -89,10 +92,17 @@ object LocalPrompt {
 object Sampler {
     fun next(logits: FloatArray, history: Collection<Int>, params: SamplingParams, rng: Rng): Int {
         val scores = DoubleArray(logits.size) { logits[it].toDouble() }
-        for (id in history) if (id in scores.indices) scores[id] = if (scores[id] < 0) scores[id] * params.repetitionPenalty else scores[id] / params.repetitionPenalty
+        for (id in history.toSet()) if (id in scores.indices) scores[id] = if (scores[id] < 0) scores[id] * params.repetitionPenalty else scores[id] / params.repetitionPenalty
         for (i in scores.indices) scores[i] /= params.temperature
         val k = params.topK.coerceIn(1, scores.size)
-        val top = scores.indices.sortedByDescending { scores[it] }.take(k)
+        val top = ArrayList<Int>(k + 1) // k best ids, descending; one pass instead of sorting the whole vocabulary
+        for (i in scores.indices) {
+            if (top.size == k && scores[i] <= scores[top.last()]) continue
+            var at = top.size
+            while (at > 0 && scores[top[at - 1]] < scores[i]) at--
+            top.add(at, i)
+            if (top.size > k) top.removeAt(k)
+        }
         val max = scores[top[0]]
         val weights = top.map { exp(scores[it] - max) }
         var ticket = rng() * weights.sum()
@@ -112,16 +122,17 @@ class LocalGenerator(
     private val params: SamplingParams = SamplingParams(),
     private val stopId: Int = tokenizer.idOf("<|im_end|>"),
 ) : InferenceEngine {
-    private fun once(prompt: List<Int>): String {
+    private suspend fun once(prompt: List<Int>): String {
         newDecoder().use { decoder ->
             val history = ArrayList(prompt)
             val out = ArrayList<Int>()
             var logits = decoder.prefill(prompt.toIntArray())
             while (out.size < params.maxNewTokens) {
+                currentCoroutineContext().ensureActive()
                 val id = Sampler.next(logits, history, params, rng)
                 if (id == stopId) break
                 out.add(id); history.add(id)
-                logits = decoder.step(id)
+                if (out.size < params.maxNewTokens) logits = decoder.step(id)
             }
             return tokenizer.decode(out)
         }

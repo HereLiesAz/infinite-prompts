@@ -133,6 +133,7 @@ private fun ModelSection(prompt: PromptState, controller: PromptController, mode
     val installed by model.installed.collectAsState()
     val busy by model.busy.collectAsState()
     val status by model.status.collectAsState()
+    val loaded by model.loaded.collectAsState()
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         Text("Source", style = MaterialTheme.typography.labelMedium)
         Toggle("Patterns", "Generate from patterns", prompt.mode == "pattern") { controller.setMode("pattern") }
@@ -141,6 +142,7 @@ private fun ModelSection(prompt: PromptState, controller: PromptController, mode
     if (prompt.mode == "lfm") {
         Text(status, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         if (!installed) OutlinedButton(onClick = model::install, enabled = !busy) { Text("Install model") }
+        else if (!loaded) OutlinedButton(onClick = model::retryLoad, enabled = !busy) { Text("Load model") }
     }
 }
 

@@ -21,10 +21,17 @@ class LocalModelHost(private val scope: CoroutineScope, private val store: Model
     val installed: StateFlow<Boolean> = _installed
     private val _busy = MutableStateFlow(false)
     val busy: StateFlow<Boolean> = _busy
-    private var ort: OrtEngine? = null
+    @Volatile private var ort: OrtEngine? = null
+    private val generation = kotlinx.coroutines.SupervisorJob(scope.coroutineContext[kotlinx.coroutines.Job])
+    private val _loaded = MutableStateFlow(false)
+    /** True once an engine is attached; an installed model that failed to load shows a retry. */
+    val loaded: StateFlow<Boolean> = _loaded
 
     /** Load an already-installed model, e.g. at startup. */
-    fun loadIfInstalled() { if (store.installed()) scope.launch { load() } }
+    fun loadIfInstalled() { if (store.installed() && !_busy.value) scope.launch { load() } }
+
+    /** Retry after a failed load (the files are already verified). */
+    fun retryLoad() = loadIfInstalled()
 
     /** Download and verify (resumable), then load. Never starts a second install while one runs. */
     fun install() {
@@ -48,17 +55,21 @@ class LocalModelHost(private val scope: CoroutineScope, private val store: Model
             val engine = withContext(Dispatchers.Default) {
                 val tokenizer = Lfm3Tokenizer(store.file("tokenizer.json").readText())
                 val session = OrtEngine(store.file("onnx/model_q4f16.onnx"))
+                controller.engine = null; _loaded.value = false
                 ort?.close(); ort = session
                 val generator = LocalGenerator(tokenizer, { session.decoder() }, { Random.nextDouble() })
-                InferenceEngine { input, mode, seed -> withContext(Dispatchers.Default) { generator.generate(input, mode, seed) } }
+                InferenceEngine { input, mode, seed -> withContext(generation + Dispatchers.Default) { generator.generate(input, mode, seed) } }
             }
             controller.engine = engine
+            _loaded.value = true
             _status.value = "Local model ready."
+        } catch (e: kotlinx.coroutines.CancellationException) { throw e
         } catch (e: Throwable) {
-            controller.engine = null
+            controller.engine = null; _loaded.value = false
             _status.value = "Local model could not load: ${e.message ?: e.javaClass.simpleName}"
         } finally { _busy.value = false }
     }
 
-    fun close() { controller.engine = null; ort?.close(); ort = null }
+    /** Cancels any generation, then closes the session (which waits for an in-flight step). */
+    fun close() { generation.cancel(); controller.engine = null; _loaded.value = false; ort?.close(); ort = null }
 }

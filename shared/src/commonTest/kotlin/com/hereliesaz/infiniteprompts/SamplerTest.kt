@@ -1,5 +1,6 @@
 package com.hereliesaz.infiniteprompts
 
+import kotlin.math.exp
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
@@ -22,10 +23,23 @@ class SamplerTest {
         val n = 6000
         val counts = IntArray(4)
         repeat(n) { counts[Sampler.next(logits, emptyList(), flat, rng)]++ }
-        val z = Math.exp(2.0) + Math.exp(1.0) + 1.0
-        assertEquals(Math.exp(2.0) / z, counts[0].toDouble() / n, 0.03)
+        val z = exp(2.0) + exp(1.0) + 1.0
+        assertEquals(exp(2.0) / z, counts[0].toDouble() / n, 0.03)
         assertEquals(1.0 / z, counts[2].toDouble() / n, 0.03)
         assertEquals(0, counts[3])
+    }
+
+    @Test fun repetitionPenaltyCountsEachTokenOnce() {
+        // Once: 10/1.01 = 9.90 beats 9.5. Per occurrence (20x): 10/1.01^20 = 8.19 would lose.
+        val logits = floatArrayOf(10f, 9.5f)
+        val p = SamplingParams(temperature = 1.0, topK = 1, repetitionPenalty = 1.01)
+        assertEquals(0, Sampler.next(logits, List(20) { 0 }, p, { 0.0 }))
+    }
+
+    @Test fun topKKeepsTheBestInOrder() {
+        val logits = floatArrayOf(0f, 3f, 1f, 5f, 2f)
+        assertEquals(3, Sampler.next(logits, emptyList(), SamplingParams(temperature = 1.0, topK = 2, repetitionPenalty = 1.0), { 0.0 }))
+        assertEquals(1, Sampler.next(logits, emptyList(), SamplingParams(temperature = 1.0, topK = 2, repetitionPenalty = 1.0), { 0.999999 }))
     }
 
     @Test fun repetitionPenaltyShrinksPositiveAndGrowsNegativeLogits() {

@@ -39,10 +39,16 @@ class Lfm3Tokenizer(tokenizerJson: String) {
         }
         added.sortByDescending { it.first.length }
         val splitter = root.getValue("pre_tokenizer").jsonObject.getValue("pretokenizers").jsonArray[0].jsonObject
-        split = Regex(splitter.getValue("pattern").jsonObject.getValue("Regex").jsonPrimitive.content)
+        split = Regex(unicodeWhitespace(splitter.getValue("pattern").jsonObject.getValue("Regex").jsonPrimitive.content))
     }
 
     companion object {
+        /** HF tokenizers' `\s` is Unicode White_Space; the JVM's is ASCII-only. Widen it so ids match. */
+        private const val EXTRA_SPACE = "\\u0085\\u00A0\\u1680\\u2000-\\u200A\\u2028\\u2029\\u202F\\u205F\\u3000"
+        internal fun unicodeWhitespace(pattern: String): String {
+            val negated = "\u0001"
+            return pattern.replace("[^\\s", negated).replace("\\s", "[\\s$EXTRA_SPACE]").replace(negated, "[^\\s$EXTRA_SPACE")
+        }
         /** GPT-2's reversible byte to printable-character map. */
         private val byteToChar: Map<Int, Char> = run {
             val keep = ((33..126) + (161..172) + (174..255)).toMutableList()
