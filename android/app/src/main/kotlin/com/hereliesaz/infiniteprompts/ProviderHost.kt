@@ -81,13 +81,20 @@ class ProviderHost(
             val name = URLUtil.guessFileName(url, disposition, mime)
             val image = mime?.startsWith("image/") == true || Regex("\\.(png|jpe?g|webp|avif|gif|bmp|tiff?)$", RegexOption.IGNORE_CASE).containsMatchIn(name)
             if (!authorized || !url.startsWith("https://") || !image) { emit(WorkspaceEvent.DownloadUnavailable); return@setDownloadListener }
-            val request = DownloadManager.Request(Uri.parse(url))
-                .addRequestHeader("Cookie", CookieManager.getInstance().getCookie(url) ?: "")
-                .addRequestHeader("User-Agent", agent)
-                .setTitle(name)
-                .setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED)
-                .setDestinationInExternalPublicDir(Environment.DIRECTORY_DOWNLOADS, name)
-            downloads += (context.getSystemService(Context.DOWNLOAD_SERVICE) as DownloadManager).enqueue(request)
+            try {
+                val request = DownloadManager.Request(Uri.parse(url))
+                    .addRequestHeader("Cookie", CookieManager.getInstance().getCookie(url) ?: "")
+                    .addRequestHeader("User-Agent", agent)
+                    .setTitle(name)
+                    .setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED)
+                    .setDestinationInExternalPublicDir(Environment.DIRECTORY_DOWNLOADS, name)
+                downloads += (context.getSystemService(Context.DOWNLOAD_SERVICE) as DownloadManager).enqueue(request)
+            } catch (_: SecurityException) {
+                // API 26-28 needs WRITE_EXTERNAL_STORAGE for the public Downloads directory, which the app does not request.
+                emit(WorkspaceEvent.DownloadUnavailable)
+            } catch (_: IllegalArgumentException) {
+                emit(WorkspaceEvent.DownloadUnavailable)
+            }
         }
         if (WebViewFeature.isFeatureSupported(WebViewFeature.WEB_MESSAGE_LISTENER)) {
             WebViewCompat.addWebMessageListener(view, ComposerScript.HOST_OBJECT, Providers.allOrigins) { _, message, sourceOrigin, isMainFrame, _ ->

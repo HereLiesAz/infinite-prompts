@@ -84,6 +84,8 @@ class PromptController(
     private var statusSeen: String = ""
 
     private fun status(message: String) { statusSeen = workspace.state.value.message; _state.value = _state.value.copy(status = message) }
+    /** Show a failure from a native action (export, download) in the panel status. */
+    fun report(message: String) = status(message)
     private fun writeEvidence(value: DownloadEvidenceState) { _state.value = _state.value.copy(evidence = value); save(DownloadEvidence.KEY, DownloadEvidence.toJson(value)) }
 
     /** Implicit positives from attributed downloads join the explicit votes; explicit dislikes win. */

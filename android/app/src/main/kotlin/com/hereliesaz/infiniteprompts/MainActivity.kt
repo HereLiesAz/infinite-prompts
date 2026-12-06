@@ -38,13 +38,19 @@ class MainActivity : ComponentActivity() {
 
     override fun onDestroy() { model.close(); host.destroy(); super.onDestroy() }
 
-    /** Exports (favorites) go to the system share sheet; nothing is uploaded by the app itself. */
-    private fun share(name: String, text: String) {
-        if (!Regex("^[A-Za-z0-9][A-Za-z0-9._-]{0,99}$").matches(name) || text.length > 5_000_000) return
-        val file = File(File(cacheDir, "exports").apply { mkdirs() }, name)
-        try { file.writeText(text) } catch (_: java.io.IOException) { return }
+    /** Exports (favorites) go to the system share sheet; nothing is uploaded by the app itself. Returns a failure message, or null. */
+    private fun share(name: String, text: String): String? {
+        if (!Regex("^[A-Za-z0-9][A-Za-z0-9._-]{0,99}$").matches(name)) return "Export failed: invalid file name."
+        if (text.length > 5_000_000) return "Export failed: the list is too large to share."
+        // A fresh directory per export, so a share still being read is never overwritten; exports older than an hour are pruned.
+        val root = File(cacheDir, "exports").apply { mkdirs() }
+        val cutoff = System.currentTimeMillis() - 3_600_000
+        root.listFiles()?.filter { it.lastModified() < cutoff }?.forEach { it.deleteRecursively() }
+        val file = File(File(root, UUID.randomUUID().toString()).apply { mkdirs() }, name)
+        try { file.writeText(text) } catch (e: java.io.IOException) { return "Export failed: ${e.message ?: "could not write the file"}." }
         val uri = FileProvider.getUriForFile(this, "$packageName.files", file)
         val send = Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_STREAM, uri).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
         startActivity(Intent.createChooser(send, name))
+        return null
     }
 }
