@@ -1,6 +1,6 @@
 # Android app
 
-A native Kotlin shell (`android/`, application ID `com.hereliesaz.infiniteprompts`) that keeps the product invariant: the app is a prompt overlay on a visible, live image-provider browser. The WASM Chromium guest and Wisp relay are replaced by the device's own WebView; nothing else changes about what the overlay does.
+A native Kotlin shell (`android/`, application ID `com.hereliesaz.infiniteprompts`) that keeps the product invariant: the app is a prompt overlay on a visible, live image-provider browser. There is no relay and no separate control page: the provider site loads in the device's own WebView, you sign in normally, and the prompt panel floats over it. (The WASM Chromium guest and Wisp relay are a PWA-only workaround for a web page's inability to embed another site.)
 
 ## Why the overlay is a sheet
 

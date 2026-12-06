@@ -2,6 +2,12 @@
 
 Direction (Az, 2026-12-05): the PWA and Android are both written in Kotlin Multiplatform with Compose Multiplatform UI on both targets. Everything lands on `main` in small pull requests with CI green. Android local inference uses native ONNX Runtime (pinned 1.30.0) on the same pinned, vocabulary-trimmed LFM3-1.7B q4f16 model (900,061,184-byte weights); the model does not change. `extension/composer.mjs` stays JavaScript because it runs inside the provider page.
 
+## Corrected design (Az, 2026-12-06)
+
+No relay. The product is the Android app: a full-screen provider WebView (the live site, normal sign-in) with the prompt panel floating over it as a Compose sheet that can be hidden and shown. Compose and the WebView are siblings in one window, so touches outside the panel reach the site. `extension/composer.mjs` runs inside the provider page; the message-only `__infiniteHost` listener, probe-before-send, no automatic send and session invalidation are unchanged.
+
+The Wisp relay and WASM Chromium guest exist only because a web page cannot embed or overlay another site. They are a PWA workaround, not part of the Android flow, and nothing on Android depends on them. The web target's future (grammar-only page pointing to the app, versus keeping the guest) is pending Az's decision; no Compose-for-web work starts until then.
+
 ## Rules
 
 - A JavaScript module is deleted only after its Kotlin port passes the same cases. Ports move the tests first; both implementations run against the same expectations while they coexist.
