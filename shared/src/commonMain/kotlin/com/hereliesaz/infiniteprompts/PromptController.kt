@@ -80,7 +80,10 @@ class PromptController(
         onDownload = { row -> writeEvidence(DownloadEvidence.recordDownload(_state.value.evidence, row)) },
     )
 
-    private fun status(message: String) { _state.value = _state.value.copy(status = message) }
+    /** The workspace message current when [PromptState.status] was last set; a later workspace message wins in [statusLine]. */
+    private var statusSeen: String = ""
+
+    private fun status(message: String) { statusSeen = workspace.state.value.message; _state.value = _state.value.copy(status = message) }
     private fun writeEvidence(value: DownloadEvidenceState) { _state.value = _state.value.copy(evidence = value); save(DownloadEvidence.KEY, DownloadEvidence.toJson(value)) }
 
     /** Implicit positives from attributed downloads join the explicit votes; explicit dislikes win. */
@@ -88,7 +91,14 @@ class PromptController(
 
     fun setPremise(text: String) { _state.value = _state.value.copy(premise = text) }
     fun setFamily(family: String) { if (family == "any" || family in Grammar.families) _state.value = _state.value.copy(family = family) }
-    fun setProvider(id: String) { if (Providers.get(id) != null) { _state.value = _state.value.copy(provider = id); store.put(TARGET_KEY, JsonPrimitive(id).toString()) } }
+    fun setProvider(id: String) {
+        if (Providers.get(id) == null) return
+        // Changing providers locks the overlay and invalidates in-flight work: the live guest must never keep serving the old provider.
+        val live = workspace.state.value.provider
+        if (live != null && live != id) workspace.closeBrowser()
+        _state.value = _state.value.copy(provider = id)
+        store.put(TARGET_KEY, JsonPrimitive(id).toString())
+    }
 
     private fun procedural(): String {
         val learned = learningRatings()
@@ -134,7 +144,8 @@ class PromptController(
         val was = core in _state.value.kept
         val kept = if (was) _state.value.kept.filter { it != core } else listOf(core) + _state.value.kept
         saveStrings(KEPT_KEY, kept)
-        _state.value = _state.value.copy(kept = kept, status = if (was) "Removed from favorites." else "Added to favorites.")
+        status(if (was) "Removed from favorites." else "Added to favorites.")
+        _state.value = _state.value.copy(kept = kept)
     }
 
     fun removeFavorite(core: String) {
@@ -149,7 +160,8 @@ class PromptController(
         if (core.isEmpty()) return
         val ratings = Feedback.rate(_state.value.ratings, core, vote)
         save(Feedback.RATING_KEY, JsonArray(ratings.map { JsonObject(mapOf("core" to JsonPrimitive(it.core), "vote" to JsonPrimitive(it.vote))) }))
-        _state.value = _state.value.copy(ratings = ratings, status = if (ratings.any { it.core == core }) (if (vote == 1) "Liked." else "Disliked.") else "Rating cleared.")
+        status(if (ratings.any { it.core == core }) (if (vote == 1) "Liked." else "Disliked.") else "Rating cleared.")
+        _state.value = _state.value.copy(ratings = ratings)
     }
 
     /** Explicitly associate a completed download with the prompt that actually produced it; null unlinks. */
@@ -183,6 +195,10 @@ class PromptController(
         }
     }
 
-    /** Status line from the workspace (state machine messages) merged for display. */
-    fun statusLine(): String = _state.value.status.ifEmpty { workspace.state.value.message }
+    /** Status line for display: the panel status, unless the workspace has reported something newer since it was set. */
+    fun statusLine(): String {
+        val panel = _state.value.status
+        val message = workspace.state.value.message
+        return if (panel.isNotEmpty() && message == statusSeen) panel else message
+    }
 }

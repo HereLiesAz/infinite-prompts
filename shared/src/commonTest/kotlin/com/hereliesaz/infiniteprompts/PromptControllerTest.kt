@@ -125,6 +125,32 @@ class PromptControllerTest {
         assertEquals("gemini", PromptController(backgroundScope, Fake(), { "x" }, r.store, { 0.5 }).state.value.provider)
     }
 
+    @Test fun changingProvidersClosesTheWorkspaceAndLocksSending() = runTest {
+        val r = Rig(this)
+        r.authorize("flux")
+        r.c.setPremise("A premise.")
+        r.c.setProvider("gemini")
+        assertNull(r.c.workspace.session())
+        assertNull(r.c.workspace.state.value.provider)
+        r.c.send(generateNew = false)
+        assertEquals(0, r.fake.sent.size)
+        // Re-selecting the provider that is already live keeps the session.
+        val again = Rig(this)
+        again.authorize("flux")
+        again.c.setProvider("flux")
+        assertNotNull(again.c.workspace.session())
+    }
+
+    @Test fun aStalePanelStatusNeverMasksALaterWorkspaceMessage() = runTest {
+        val r = Rig(this)
+        r.authorize("flux")
+        r.c.setPremise("A premise.")
+        r.c.vote(1)
+        assertEquals("Liked.", r.c.statusLine())
+        r.c.workspace.closeBrowser()
+        assertTrue(r.c.statusLine().startsWith("Browser closed"), r.c.statusLine())
+    }
+
     @Test fun lfmModeUsesTheLocalEngineAndNeverFallsBackToTheGrammar() = runTest {
         val r = Rig(this)
         val session = r.authorize("flux")
