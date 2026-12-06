@@ -37,11 +37,12 @@ class LocalModelHost(private val scope: CoroutineScope, private val store: Model
 
     /** Download and verify (resumable), then load. Never starts a second install while one runs. */
     fun install() {
-        if (_busy.value) return
+        if (_busy.value || !installing.compareAndSet(false, true)) return // one installer per process, across activity recreation
         _busy.value = true
         scope.launch {
             try {
-                withContext(Dispatchers.IO) { store.install { _status.value = it } }
+                // The download cannot be interrupted, so the guard is released only when it has really stopped.
+                withContext(Dispatchers.IO) { try { store.install { _status.value = it } } finally { installing.set(false) } }
                 _installed.value = true
                 load()
             } catch (e: Exception) {
@@ -76,6 +77,8 @@ class LocalModelHost(private val scope: CoroutineScope, private val store: Model
     }
 
     /** Cancels any generation, then closes the session (which waits for an in-flight step). */
+    private companion object { val installing = java.util.concurrent.atomic.AtomicBoolean(false) }
+
     fun close() {
         generation.cancel()
         synchronized(lock) { closed = true; controller.engine = null; _loaded.value = false; ort?.close(); ort = null }
