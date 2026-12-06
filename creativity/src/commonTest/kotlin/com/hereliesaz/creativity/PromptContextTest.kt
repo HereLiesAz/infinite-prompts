@@ -38,7 +38,8 @@ class PromptContextTest {
         val many = (1..6).map { "m$it" }
         val ctx = PromptContext(many.joinToString("\n") { "$it\tmeaning $it" })
         val out = ctx.blocks(many, SynthesisMode.IMAGE_PREMISE)
-        assertTrue("m4" in out && "m5" !in out)
+        assertTrue("m4" in out && "m5" !in out && "m6" !in out)
+        assertEquals(4, out.lines().count { it.startsWith("- m") }, out)
         assertEquals("", PromptContext(definitions).blocks(listOf("unknown"), SynthesisMode.IMAGE_PREMISE))
     }
 

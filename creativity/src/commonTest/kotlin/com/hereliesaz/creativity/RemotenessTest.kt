@@ -33,6 +33,25 @@ class RemotenessTest {
         assertEquals(0.25, bonus("v10"), 1e-12)
     }
 
+    @Test fun twoCostedCandidatesStillSpreadAcrossTheFullScale() {
+        val g = BisociativeGraph().apply {
+            addNode(ConceptNode("t", NodeRole.PROBLEM_TENSION, "human"))
+            for (v in listOf("near", "far")) addNode(ConceptNode(v, NodeRole.DOMAIN_VEHICLE, "physics"))
+            addNode(ConceptNode("m", NodeRole.MECHANISM_BRIDGE))
+            for (id in listOf("t", "near", "far")) linkMechanism(id, "m")
+            setAssociativeCost("t", "near", 3.0); setAssociativeCost("t", "far", 9.0)
+        }
+        val base = g.findStructuralGaps("t", NodeRole.DOMAIN_VEHICLE, 5).associateBy { it.nodeB.id }
+        val gaps = g.findStructuralGaps("t", NodeRole.DOMAIN_VEHICLE, 5, remotenessWeight = 0.5).associateBy { it.nodeB.id }
+        assertEquals(0.0, gaps.getValue("near").noveltyScore - base.getValue("near").noveltyScore, 1e-12)
+        assertEquals(0.5, gaps.getValue("far").noveltyScore - base.getValue("far").noveltyScore, 1e-12)
+    }
+
+    @Test fun rejectsNonFiniteOrNegativeRemotenessWeights() {
+        for (w in listOf(Double.POSITIVE_INFINITY, Double.NaN, -0.1))
+            assertFailsWith<IllegalArgumentException> { graph().findStructuralGaps("t", NodeRole.DOMAIN_VEHICLE, 5, remotenessWeight = w) }
+    }
+
     @Test fun rejectsCostsForUnknownConceptsOrNonFiniteValues() {
         val g = graph()
         assertFailsWith<IllegalArgumentException> { g.setAssociativeCost("t", "nope", 1.0) }

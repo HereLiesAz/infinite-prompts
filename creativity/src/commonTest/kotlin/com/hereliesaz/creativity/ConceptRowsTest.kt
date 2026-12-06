@@ -17,6 +17,15 @@ class ConceptRowsTest {
         assertTrue("bridge \"queue\" has no MECHANISM_BRIDGE row" in fail("a\tDOMAIN_VEHICLE\tx\tqueue"))
     }
 
+    @Test fun undeclaredBridgeErrorsNameTheLine() {
+        assertTrue("line 3 (a): bridge \"queue\"" in fail("# header\n\na\tDOMAIN_VEHICLE\tx\tqueue"))
+    }
+
+    @Test fun aBridgeCannotReferenceItself() {
+        val message = fail("a\tDOMAIN_VEHICLE\tx\t\nq\tMECHANISM_BRIDGE\t\tq")
+        assertTrue("line 2 (q)" in message && "references itself" in message, message)
+    }
+
     @Test fun rolesNotUsedByRowFilesAreRejected() {
         assertTrue("role must be one of" in fail("a\tCONCEPT\tx\t"))
     }

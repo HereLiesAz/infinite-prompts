@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {CONCEPT_ROWS,associationHistory,rememberAssociation,selectAssociation,nextAssociation,withMeanings,explainAssociation,CUE_WORDS} from '../app/creativity.mjs';
+import {CONCEPT_ROWS,associationHistory,rememberAssociation,selectAssociation,nextAssociation,withMeanings,explainAssociation,CUE_WORDS,MECHANISM_DEFINITIONS} from '../app/creativity.mjs';
 
 const gap=(anchor,remote,observed=0)=>({anchor,remote,bridges:['threshold'],novelty:1.6,observed});
 test('pair usage outranks preference; history credits only one record per core',()=>{
@@ -53,7 +53,7 @@ test('explanations carry meanings and a chain from the compiled index, and degra
   const calls=[];
   const out=await explainAssociation(row,async()=>({path:(a,b)=>{calls.push([a,b]);return '2\t5.5\tsurrender > give > melting';}}));
   assert.deepEqual(calls,[['surrender','melting']]);
-  assert.deepEqual(Object.keys(out.meanings),['threshold']);
+  assert.deepEqual(Object.keys(out.meanings),['threshold']);assert.equal(out.meanings.threshold,MECHANISM_DEFINITIONS.threshold);assert.ok(out.meanings.threshold);
   assert.equal(out.hops,2);assert.equal(out.cost,5.5);assert.deepEqual(out.chain,['surrender','give','melting']);
   assert.equal((await explainAssociation(row,async()=>({path:()=>''}))).chain,null);
   assert.equal((await explainAssociation({...row,remote:'unknown concept'},async()=>{throw Error('must not load');})).chain,null);

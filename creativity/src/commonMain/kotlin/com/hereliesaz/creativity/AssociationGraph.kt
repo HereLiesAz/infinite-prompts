@@ -119,7 +119,7 @@ class AssociationGraph private constructor(
                 val f = line.split('\t')
                 if (f.size < 3) continue
                 val w = f[2].toDoubleOrNull() ?: continue
-                if (!w.isFinite() || w <= 0.0) continue
+                if (!w.isFinite() || w <= 0.0 || w > 1.0) continue // strengths are probabilities; w > 1 would make -ln(w) negative and loop Dijkstra
                 add(f[0], f[1], w); add(f[1], f[0], w)
                 responses.getOrPut(f[0]) { hashMapOf() }[f[1]] = w
             }
