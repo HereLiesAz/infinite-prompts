@@ -1,0 +1,163 @@
+package com.hereliesaz.infiniteprompts.desktop
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.darkColorScheme
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.collectAsState
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.dp
+import com.hereliesaz.infiniteprompts.DownloadEvidence
+import com.hereliesaz.infiniteprompts.Grammar
+import com.hereliesaz.infiniteprompts.PromptController
+import com.hereliesaz.infiniteprompts.PromptState
+import com.hereliesaz.infiniteprompts.Providers
+import com.hereliesaz.infiniteprompts.WorkspaceState
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.launch
+
+private val Ink = Color(0xFF191919)
+private val Paper = Color(0xFFE8E8E8)
+private val Ash = Color(0xFF8A8A8A)
+
+/** Monochromatic and dark, as the product is (the same palette as the Android app). */
+@Composable
+fun InfinitePromptsTheme(content: @Composable () -> Unit) = MaterialTheme(
+    colorScheme = darkColorScheme(primary = Paper, onPrimary = Ink, background = Ink, onBackground = Paper, surface = Color(0xFF222222), onSurface = Paper, surfaceVariant = Color(0xFF2B2B2B), onSurfaceVariant = Ash, outline = Ash),
+    content = content,
+)
+
+/** Provider choice, sign-in acknowledgment and the hide/show control. Nothing here sends anything. */
+@Composable
+fun ProviderBar(controller: PromptController, onConfirm: () -> Unit) {
+    val prompt by controller.state.collectAsState()
+    val ws by controller.workspace.state.collectAsState()
+    var menu by remember { mutableStateOf(false) }
+    Surface(color = MaterialTheme.colorScheme.surface) {
+        Column(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 4.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                Box {
+                    OutlinedButton(onClick = { menu = true }) { Text(Providers.get(prompt.provider)?.name ?: prompt.provider) }
+                    DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
+                        for (p in Providers.all.values) DropdownMenuItem(text = { Text(p.name) }, onClick = { menu = false; controller.setProvider(p.id) })
+                    }
+                }
+                if (ws.provider == null) Button(onClick = { runCatching { controller.workspace.open(prompt.provider) }.onFailure { controller.workspace.closeBrowser() } }) { Text("Open provider") }
+                else TextButton(onClick = { controller.workspace.closeBrowser() }, enabled = ws.closeEnabled) { Text("Close") }
+                if (ws.provider != null && !ws.authorized) Button(onClick = onConfirm, enabled = ws.confirmEnabled) { Text("I have signed in") }
+                if (ws.authorized) TextButton(onClick = { controller.workspace.togglePanel() }, enabled = ws.panelEnabled) { Text(if (ws.expanded) "Hide prompts" else "Show prompts") }
+            }
+            Text(controller.statusLine(), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.semantics { contentDescription = "Status" })
+        }
+    }
+}
+
+/**
+ * The prompt panel. Every send is a button the user presses, through [PromptController.send]; the panel exists only
+ * after sign-in is acknowledged and the read-only composer probe passed ([WorkspaceState.overlayVisible]).
+ * The on-device model is not on desktop yet: the source is always Patterns.
+ */
+@Composable
+fun PromptPanel(controller: PromptController, onExport: (String, String) -> String?, modifier: Modifier = Modifier) {
+    val prompt by controller.state.collectAsState()
+    val scope = rememberCoroutineScope()
+    var familyMenu by remember { mutableStateOf(false) }
+    Surface(modifier = modifier, color = MaterialTheme.colorScheme.surface) {
+        Column(Modifier.verticalScroll(rememberScrollState()).padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text("A GENERATOR OF UNRESOLVED PREMISES", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text("Mechanism", style = MaterialTheme.typography.labelMedium)
+                Box {
+                    OutlinedButton(onClick = { familyMenu = true }) { Text(prompt.family.replaceFirstChar { it.uppercase() }) }
+                    DropdownMenu(expanded = familyMenu, onDismissRequest = { familyMenu = false }) {
+                        for (f in listOf("any") + Grammar.families) DropdownMenuItem(text = { Text(f.replaceFirstChar { it.uppercase() }) }, onClick = { familyMenu = false; controller.setFamily(f) })
+                    }
+                }
+            }
+            OutlinedTextField(value = prompt.premise, onValueChange = controller::setPremise, label = { Text("Premise") }, minLines = 3, modifier = Modifier.fillMaxWidth())
+            Text(Grammar.SUFFIX, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Button(onClick = { scope.launch { controller.send(generateNew = true) } }, enabled = !prompt.sending) { Text("Generate & send") }
+                OutlinedButton(onClick = { scope.launch { controller.send(generateNew = false) } }, enabled = !prompt.sending) { Text("Send current prompt") }
+            }
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                OutlinedButton(onClick = controller::toggleFavorite) { Text(if (prompt.favorited) "★ Favorited" else "☆ Favorite") }
+                Toggle("+", "Like prompt", prompt.vote == 1) { controller.vote(1) }
+                Toggle("−", "Dislike prompt", prompt.vote == -1) { controller.vote(-1) }
+            }
+            DownloadsSection(prompt, controller)
+            FavoritesSection(prompt, controller, onExport)
+        }
+    }
+}
+
+@Composable
+private fun Toggle(label: String, description: String, selected: Boolean, onClick: () -> Unit) {
+    if (selected) Button(onClick = onClick, colors = ButtonDefaults.buttonColors(), modifier = Modifier.semantics { contentDescription = "$description, selected" }) { Text(label) }
+    else OutlinedButton(onClick = onClick, modifier = Modifier.semantics { contentDescription = description }) { Text(label) }
+}
+
+@Composable
+private fun DownloadsSection(prompt: PromptState, controller: PromptController) {
+    val state = prompt.evidence
+    val pending = state.downloads.count { it.attribution == null }
+    Text("Downloaded images", style = MaterialTheme.typography.titleSmall)
+    Text("${state.downloads.size} completed image-download candidates · $pending unlinked. Select the actual originating prompt for each generated image; unlinked files and repeated saves do not inflate preferences.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    for (item in state.downloads) {
+        var menu by remember(item.id) { mutableStateOf(false) }
+        Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Text("${item.filename} (${item.bytes} bytes)", style = MaterialTheme.typography.bodyMedium)
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Box {
+                    OutlinedButton(onClick = { menu = true }) { Text(item.attribution?.let { DownloadEvidence.core(it.prompt).take(40) } ?: "Unlinked / not a generated image") }
+                    DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
+                        DropdownMenuItem(text = { Text("Unlinked / not a generated image") }, onClick = { menu = false; controller.attribute(item.id, null) })
+                        val candidates = state.dispatches + listOfNotNull(item.attribution?.takeIf { a -> state.dispatches.none { it.id == a.id } })
+                        for (d in candidates) DropdownMenuItem(text = { Text("${Providers.get(d.provider)?.name ?: d.provider}: ${DownloadEvidence.core(d.prompt)}", maxLines = 2) }, onClick = { menu = false; controller.attribute(item.id, d.id) })
+                    }
+                }
+                TextButton(onClick = { controller.removeDownload(item.id) }) { Text("Remove record") }
+            }
+        }
+    }
+}
+
+@Composable
+private fun FavoritesSection(prompt: PromptState, controller: PromptController, onExport: (String, String) -> String?) {
+    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
+        Text("Favorites", style = MaterialTheme.typography.titleSmall)
+        TextButton(onClick = { onExport(PromptController.EXPORT_NAME, controller.exportText())?.let(controller::report) }, enabled = prompt.kept.isNotEmpty()) { Text("Export") }
+    }
+    if (prompt.kept.isEmpty()) Text("No favorites yet.", style = MaterialTheme.typography.bodySmall)
+    for (core in prompt.kept) {
+        Column(Modifier.fillMaxWidth()) {
+            Text(core, style = MaterialTheme.typography.bodyMedium)
+            Row { TextButton(onClick = { controller.setPremise(core) }) { Text("Use") }; TextButton(onClick = { controller.removeFavorite(core) }) { Text("Remove") } }
+        }
+    }
+}
