@@ -41,7 +41,9 @@ android {
     buildTypes {
         release {
             if (keystorePath != null) signingConfig = signingConfigs.getByName("release")
-            isMinifyEnabled = true
+            // R8 is off until a release build has been launched on a device: 0.1.2 shipped minified and showed a black screen,
+            // and minification is one unconfirmed suspect. Re-enable with a launch check on the release APK.
+            isMinifyEnabled = false
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
         }
     }

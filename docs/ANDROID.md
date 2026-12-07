@@ -84,3 +84,9 @@ The only web asset packaged is `extension/composer.mjs` as `composer.js`. Versio
 ## Launch test
 
 `LaunchTest` (Robolectric, API 34, part of `:app:testDebugUnitTest` in CI) starts the real `MainActivity` and fails on a blank launch: one WebView in the window, the provider bar and the prompt panel present, the provider opened without a tap, send controls disabled while locked, and the panel shrinking to a peek, hiding to the orb and coming back. It cannot prove that a site renders or that sign-in works; that needs a device.
+
+## Startup
+
+`MainActivity` draws a plain View screen ("Starting…") before anything else, then starts the WebView, the controller and the Compose UI after the first frame. If that startup throws, the screen shows the exception instead of going black. ONNX Runtime's `TelemetryInitializer` provider is removed in the manifest (it loaded the native library and started a telemetry HTTP client at process start); the app's own theme opts out of forced dark. R8 is off until a release build has been launched on a device.
+
+0.1.2 showed a fully black window (pixels exactly 0,0,0, not the app's #191919). The cause was never confirmed; these are the removals of every suspect that could be removed without a device.

@@ -19,7 +19,7 @@ Nothing here publishes by itself. A release (GitHub prerelease or Play) happens 
 
 ## CI evidence before a release
 
-`android-release-smoke` in `ci.yml` builds the unsigned release APK and AAB with R8 on every change. It does not prove the app runs: no device or emulator has run this build.
+`android-release-smoke` in `ci.yml` builds the unsigned release APK and AAB (R8 is off, see `build.gradle.kts`) on every change. It does not prove the app runs: no device or emulator has run this build.
 
 ## Not yet verified
 

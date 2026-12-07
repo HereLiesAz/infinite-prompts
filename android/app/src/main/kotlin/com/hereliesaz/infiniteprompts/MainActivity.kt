@@ -2,6 +2,9 @@ package com.hereliesaz.infiniteprompts
 
 import android.content.Intent
 import android.os.Bundle
+import android.view.View
+import android.widget.ScrollView
+import android.widget.TextView
 import androidx.activity.ComponentActivity
 import androidx.activity.OnBackPressedCallback
 import androidx.activity.compose.setContent
@@ -20,27 +23,57 @@ class MainActivity : ComponentActivity() {
     private lateinit var host: ProviderHost
     private lateinit var controller: PromptController
     private lateinit var model: LocalModelHost
+    private var started = false
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        WebView.setWebContentsDebuggingEnabled(BuildConfig.DEBUG)
-        val composer = assets.open("web/composer.js").use { String(it.readBytes(), Charsets.UTF_8) }
-        host = ProviderHost(this, composer) { controller.workspace.onEvent(it) }
-        controller = PromptController(lifecycleScope, host, { UUID.randomUUID().toString() }, PreferencesStore(this)) { kotlin.random.Random.nextDouble() }
-        model = LocalModelHost(lifecycleScope, ModelStore(File(filesDir, "models")), controller)
-        model.loadIfInstalled()
-        host.start()
-        onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
-            override fun handleOnBackPressed() { if (!host.goBack()) { isEnabled = false; onBackPressedDispatcher.onBackPressed() } }
-        })
-        setContent { InfinitePromptsTheme { PromptScreen(controller, model, host.view, ::share) } }
-        // Launch shows the live provider site at once; the user signs in there. Loading a page sends nothing.
-        // The panel stays locked until sign-in is confirmed (Workspace), whatever happens here.
-        runCatching { controller.workspace.open(controller.state.value.provider) }
-            .onFailure { controller.report("Could not open the provider: ${it.message ?: it.javaClass.simpleName}. Choose one and select Open provider.") }
+        // Something is on screen before any other work: a hang or failure below must show itself, never a black window.
+        setContentView(notice("Infinite Prompts\nStarting…"))
+        // After the first frame, so a slow WebView or model start cannot hold the window blank.
+        window.decorView.post { start() }
     }
 
-    override fun onDestroy() { model.close(); host.destroy(); super.onDestroy() }
+    private fun start() {
+        try {
+            WebView.setWebContentsDebuggingEnabled(BuildConfig.DEBUG)
+            val composer = assets.open("web/composer.js").use { String(it.readBytes(), Charsets.UTF_8) }
+            host = ProviderHost(this, composer) { controller.workspace.onEvent(it) }
+            controller = PromptController(lifecycleScope, host, { UUID.randomUUID().toString() }, PreferencesStore(this)) { kotlin.random.Random.nextDouble() }
+            model = LocalModelHost(lifecycleScope, ModelStore(File(filesDir, "models")), controller)
+            model.loadIfInstalled()
+            host.start()
+            onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
+                override fun handleOnBackPressed() { if (!host.goBack()) { isEnabled = false; onBackPressedDispatcher.onBackPressed() } }
+            })
+            setContent { InfinitePromptsTheme { PromptScreen(controller, model, host.view, ::share) } }
+            // Launch shows the live provider site at once; the user signs in there. Loading a page sends nothing.
+            // The panel stays locked until sign-in is confirmed (Workspace), whatever happens here.
+            runCatching { controller.workspace.open(controller.state.value.provider) }
+                .onFailure { controller.report("Could not open the provider: ${it.message ?: it.javaClass.simpleName}. Choose one and select Open provider.") }
+        } catch (t: Throwable) {
+            started = false
+            setContentView(notice("Infinite Prompts could not start.\n\n" + android.util.Log.getStackTraceString(t)))
+            return
+        }
+        started = true
+    }
+
+    /** A plain View screen (no Compose, no WebView) so that it can always draw. */
+    private fun notice(text: String): View = ScrollView(this).apply {
+        setBackgroundColor(0xFF191919.toInt())
+        addView(TextView(context).apply {
+            this.text = text
+            setTextColor(0xFFE8E8E8.toInt())
+            textSize = 15f
+            setPadding(48, 160, 48, 48)
+            setTextIsSelectable(true)
+        })
+    }
+
+    override fun onDestroy() {
+        if (started) { model.close(); host.destroy() }
+        super.onDestroy()
+    }
 
     /** Exports (favorites) go to the system share sheet; nothing is uploaded by the app itself. Returns a failure message, or null. */
     private fun share(name: String, text: String): String? {
