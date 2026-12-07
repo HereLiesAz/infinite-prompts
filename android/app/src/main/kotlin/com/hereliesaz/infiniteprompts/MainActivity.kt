@@ -8,6 +8,8 @@ import android.widget.TextView
 import androidx.activity.ComponentActivity
 import androidx.activity.OnBackPressedCallback
 import androidx.activity.compose.setContent
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
 import androidx.core.content.FileProvider
 import androidx.lifecycle.lifecycleScope
 import kotlinx.coroutines.Dispatchers
@@ -49,9 +51,15 @@ class MainActivity : ComponentActivity() {
             loadGraph()
             host.start()
             onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
-                override fun handleOnBackPressed() { if (!host.goBack()) { isEnabled = false; onBackPressedDispatcher.onBackPressed() } }
+                override fun handleOnBackPressed() { if (host.popup.value != null) host.closePopup() else if (!host.goBack()) { isEnabled = false; onBackPressedDispatcher.onBackPressed() } }
             })
-            setContent { InfinitePromptsTheme { PromptScreen(controller, model, study, host.view, ::share) } }
+            setContent {
+                InfinitePromptsTheme {
+                    val view by host.views.collectAsState()
+                    val popup by host.popup.collectAsState()
+                    PromptScreen(controller, model, study, view, popup, host::closePopup, ::share)
+                }
+            }
             // Launch shows the live provider site at once; the user signs in there. Loading a page sends nothing.
             // The panel stays locked until sign-in is confirmed (Workspace), whatever happens here.
             runCatching { controller.workspace.open(controller.state.value.provider) }

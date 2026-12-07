@@ -33,44 +33,36 @@ class LaunchTest {
         return out
     }
 
-    @Test fun launchShowsTheProviderPageAndTheFloatingPanel() {
-        rule.onNodeWithTag("provider-bar").assertExists()
+    @Test fun launchShowsTheProviderPageAndTheFloatingCard() {
         rule.onNodeWithTag("provider-web").assertExists()
+        rule.onNodeWithTag("prompt-sheet").assertExists()
         rule.onNodeWithTag("prompt-panel").assertExists()
         rule.onNodeWithTag("premise").assertExists()
         assertEquals("exactly one WebView is in the window", 1, webViews(rule.activity.window.decorView).size)
     }
 
     @Test fun launchOpensTheProviderWithoutATapButStaysLocked() {
-        // "Close" replaces "Open provider" only once a provider has been opened.
-        rule.onNodeWithText("Close").assertExists()
-        rule.onNodeWithTag("locked-note").assertExists()
+        rule.onNodeWithTag("confirm").assertExists()
         rule.onNodeWithText("Generate & send").assertIsNotEnabled()
+        rule.onNodeWithTag("popup-window").assertDoesNotExist()
+    }
+
+    @Test fun cardIsCompactUntilExpanded() {
+        rule.onNodeWithText("Send current prompt").assertDoesNotExist()
+        rule.onNodeWithTag("expand").performClick()
         rule.onNodeWithText("Send current prompt").assertIsNotEnabled()
     }
 
-    @Test fun panelHidesAndShowsFromLaunch() {
-        rule.onNodeWithText("Hide prompts").performClick()
+    @Test fun cardHidesToAnOrbAndTheOrbBringsItBack() {
+        rule.onNodeWithTag("toggle-panel").performClick()
         rule.onNodeWithTag("prompt-sheet").assertDoesNotExist()
-        rule.onNodeWithTag("orb").assertExists()
         rule.onNodeWithTag("provider-web").assertExists()
-        rule.onNodeWithText("Show prompts").performClick()
-        rule.onNodeWithTag("prompt-panel").assertExists()
-    }
-
-    @Test fun theOrbBringsTheHiddenPanelBack() {
-        rule.onNodeWithText("Hide prompts").performClick()
         rule.onNodeWithTag("orb").performClick()
         rule.onNodeWithTag("prompt-panel").assertExists()
     }
 
-    @Test fun theHandleShrinksTheSheetToAPeek() {
-        rule.onNodeWithTag("sheet-handle").performClick()
-        rule.onNodeWithTag("peek-status").assertExists()
-        rule.onNodeWithTag("prompt-panel").assertDoesNotExist()
-    }
-
     @Test fun theStudyScreenOpensFromThePanel() {
+        rule.onNodeWithTag("expand").performClick()
         rule.onNodeWithTag("study-toggle").performScrollTo().performClick()
         rule.onNodeWithTag("study").assertExists()
         rule.onNodeWithTag("study-start").assertExists()

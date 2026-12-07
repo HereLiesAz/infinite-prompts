@@ -46,3 +46,19 @@ class ProvidersCommonTest {
         assertEquals(Providers.all.values.sumOf { it.hosts.size }, Providers.allOrigins.size)
     }
 }
+
+class PageHealthTest {
+    @kotlin.test.Test fun blankPagesAreDetected() {
+        kotlin.test.assertTrue(PageHealth.isBlank("\"{\\\"t\\\":0,\\\"e\\\":2}\""))
+        kotlin.test.assertTrue(PageHealth.isBlank(null))
+        kotlin.test.assertTrue(PageHealth.isBlank("null"))
+        kotlin.test.assertTrue(!PageHealth.isBlank("\"{\\\"t\\\":120,\\\"e\\\":340}\""))
+        kotlin.test.assertTrue(!PageHealth.isBlank("{\"t\":0,\"e\":50}"))
+    }
+
+    @kotlin.test.Test fun agentLosesWebViewMarkers() {
+        val raw = "Mozilla/5.0 (Linux; Android 14; Pixel 8 Build/AP1A; wv) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/126.0.0.0 Mobile Safari/537.36"
+        val ua = PageHealth.browserAgent(raw)
+        kotlin.test.assertTrue("wv" !in ua && "Version/" !in ua && "Chrome/126.0.0.0" in ua)
+    }
+}

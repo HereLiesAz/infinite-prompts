@@ -46,3 +46,9 @@ No task is complete merely because a source file or planned workflow exists. Upd
 - Not verified: any launch on any OS; .msi and .dmg builds; sign-in, probe and send in the embedded browser; floating panel behaviour; security review (outstanding). Installers unsigned. Model not on desktop yet.
 - Release: staged only, HereLiesAz/workflows#263 (`release-requests/pending/infinite-prompts-desktop-release.json`). Nothing tagged or published.
 - Next: Az launches it (`./android/gradlew -p desktop run`) and gives the go-ahead; then fill target_sha and registry fields and move the profile live. Follow-ups: Android `ProviderHost` adopts `ProviderSession`; move `ModelStore`/`OrtDecoder` to `shared/` for the desktop model.
+
+## Android WebView fixes (PR 33, draft)
+
+- State: pop-ups, blank-page recovery and floating overlay implemented on claude/project-thread-409u4t at 1b55af5. CI green on that head except android-release-smoke and desktop-package-smoke, still running when written; earlier failures were Kotlin compile errors, fixed.
+- Unverified: any device behaviour (blank-page cause is a hypothesis; pop-up sign-in; layout).
+- Next: Az tries the build on a device; do not merge without Az (merge triggers a release).

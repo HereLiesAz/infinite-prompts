@@ -29,7 +29,8 @@ Compose and the WebView are siblings in one window, so touches outside the panel
 | [shared/](../shared/) `PromptController` | Everything the panel does: generation, favorites, reversible votes, download attribution, the single dispatch path; persists under the PWA's `otherwise.*` keys |
 | [shared/](../shared/) `DownloadEvidence`, `EvaluationStudy`, `Grammar`, `Feedback` | Ported pure logic with golden parity against the JavaScript |
 | `PromptScreen.kt` | The Compose UI over `PromptController.state`; no logic of its own |
-| `ProviderHost.kt` | The provider WebView and the `WorkspaceTransport`: navigation policy (HTTPS only), composer probe loop, send, download observation |
+| `ProviderHost.kt` | The provider WebView and the `WorkspaceTransport`: navigation policy (HTTPS only), sign-in pop-up windows, blank-page detection, composer probe loop, send, download observation |
+| `FloatingOverlay.kt` | The compact draggable card over the page, and the orb it hides to (after the IDEaz frame). Replaces the bottom sheet and top bar |
 | `MainActivity.kt` | Wires host, controller and screen; back navigation; the share sheet for exports |
 | `ComposerScript.kt` | Builds the page script from `extension/composer.mjs` (bundled as `composer.js`); the prompt is a quoted literal |
 | [shared/](../shared/) `Providers` | Fixed provider ids, URLs, hosts and prompt rule. Native code owns destinations; the UI names only an id |
@@ -61,6 +62,12 @@ cd android
 ~~~
 
 The only web asset packaged is `extension/composer.mjs` as `composer.js`. Versions come from the repository's `version.properties` (`a.b.c.d`); the central release workflows pass `-PversionCodeOverride` and `-PversionNameOverride`, and signing is injected through `KEYSTORE_FILE`, `KEYSTORE_PASSWORD`, `KEY_ALIAS` and `KEY_PASSWORD`. The repository root carries a `gradlew` shim that delegates to `android/gradlew`: the central workflows run `chmod +x gradlew` at the root before the profile's own `cd android && ./gradlew ...` build, and the first release run (workflows run 47769368757) failed there for want of that file.
+
+## Pop-ups and blank pages
+
+- The page may open windows (`setSupportMultipleWindows`, `javaScriptCanOpenWindowsAutomatically`, third-party cookies on). `onCreateWindow` hosts the pop-up in a second WebView above the page ("Sign in", with Close); `window.close()` (`onCloseWindow`) or Back closes it. The pop-up is HTTPS-only, has the page's cookies, and has no native listener, so it can message nothing. One pop-up at a time.
+- The user agent drops the `; wv` and `Version/x.x` markers, which Google sign-in and bot checks use to refuse or blank embedded WebViews.
+- A page is reported blank when the main frame errors, the renderer dies, or (12 s and 30 s after load starts) it has no visible text and almost no elements. The workspace locks and says: "The page is blank. Close the app completely, then open it again. Or try Retry." Retry opens the provider again in a fresh WebView. Close also builds a fresh WebView (reusing one after `about:blank` is the suspected cause of the blank page on reopen; unconfirmed on a device).
 
 ## Limits
 

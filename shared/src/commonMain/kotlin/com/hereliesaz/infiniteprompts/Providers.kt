@@ -43,3 +43,21 @@ object Providers {
         return authority.substringBefore(':') in provider.hosts
     }
 }
+
+/** Decides whether a loaded provider page actually drew anything (measured in the page by [SCRIPT]). */
+object PageHealth {
+    /** A stock WebView's `; wv` and `Version/x.x` markers get it refused or blanked by Google sign-in and bot checks; drop them. */
+    fun browserAgent(raw: String) = raw.replace("; wv", "").replace(Regex(" Version/\\d+\\.\\d+"), "")
+
+    /** Evaluates to a JSON string `{"t":visibleTextLength,"e":elementCount}`. Read-only; changes nothing in the page. */
+    const val SCRIPT = "(function(){var b=document.body;return JSON.stringify({t:b?(b.innerText||'').trim().length:0,e:b?b.querySelectorAll('*').length:0})})()"
+
+    /** Blank: nothing readable and almost no elements. Unparseable or missing measurements count as blank. */
+    fun isBlank(json: String?): Boolean {
+        val raw = json?.trim()?.removeSurrounding("\"")?.replace("\\\"", "\"") ?: return true
+        fun num(key: String): Int? = Regex("\"$key\":(\\d+)").find(raw)?.groupValues?.get(1)?.toIntOrNull()
+        val text = num("t") ?: return true
+        val elements = num("e") ?: return true
+        return text == 0 && elements < 8
+    }
+}

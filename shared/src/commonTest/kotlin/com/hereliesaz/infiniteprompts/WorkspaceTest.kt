@@ -239,4 +239,24 @@ class WorkspaceTest {
         h.emit(WorkspaceEvent.DownloadUnavailable)
         assertTrue(h.state.message.contains("unavailable"))
     }
+
+    @Test fun blankPageLocksTellsTheUserToRestartAndRetryReopens() = runTest {
+        val h = harness()
+        h.authorize("chatgpt")
+        h.emit(WorkspaceEvent.Blank("chatgpt"))
+        assertTrue(h.state.blank && !h.state.ready && !h.state.authorized && !h.state.opening)
+        assertEquals(Workspace.BLANK_MESSAGE, h.state.message)
+        assertTrue(Workspace.BLANK_MESSAGE.contains("Close the app completely"))
+        assertNull(h.ws.session())
+        h.ws.open("chatgpt")
+        assertTrue(!h.state.blank && h.state.opening)
+    }
+
+    @Test fun blankForAnotherProviderIsIgnoredAndParses() = runTest {
+        val h = harness()
+        h.ws.open("chatgpt")
+        h.emit(WorkspaceEvent.Blank("midjourney"))
+        assertTrue(!h.state.blank)
+        assertEquals(WorkspaceEvent.Blank("chatgpt"), WorkspaceEvent.parse("""{"type":"blank","provider":"chatgpt"}"""))
+    }
 }
