@@ -34,6 +34,10 @@ class MainActivity : ComponentActivity() {
             override fun handleOnBackPressed() { if (!host.goBack()) { isEnabled = false; onBackPressedDispatcher.onBackPressed() } }
         })
         setContent { InfinitePromptsTheme { PromptScreen(controller, model, host.view, ::share) } }
+        // Launch shows the live provider site at once; the user signs in there. Loading a page sends nothing.
+        // The panel stays locked until sign-in is confirmed (Workspace), whatever happens here.
+        runCatching { controller.workspace.open(controller.state.value.provider) }
+            .onFailure { controller.report("Could not open the provider: ${it.message ?: it.javaClass.simpleName}. Choose one and select Open provider.") }
     }
 
     override fun onDestroy() { model.close(); host.destroy(); super.onDestroy() }

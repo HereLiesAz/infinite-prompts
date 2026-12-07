@@ -51,6 +51,7 @@ android {
     }
     kotlin { compilerOptions { jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17) } }
     sourceSets.getByName("main").assets.srcDir(webOut)
+    testOptions { unitTests.isIncludeAndroidResources = true }
 }
 
 dependencies {
@@ -65,6 +66,10 @@ dependencies {
     implementation("com.microsoft.onnxruntime:onnxruntime-android:1.30.0")
     testImplementation("junit:junit:4.13.2")
     testImplementation("org.json:json:20250107")
+    // Launch test (LaunchTest): the real MainActivity under Robolectric with the Compose test rule.
+    testImplementation("org.robolectric:robolectric:4.18.1")
+    testImplementation("androidx.compose.ui:ui-test-junit4")
+    debugImplementation("androidx.compose.ui:ui-test-manifest")
 }
 
 /**

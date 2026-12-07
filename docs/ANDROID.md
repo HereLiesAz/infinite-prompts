@@ -13,7 +13,7 @@ The provider page fills the window under a slim provider bar, and the prompt pan
 | provider WebView            |  the real site, full height; persistent sign-in; only a message-only result listener
 |                             |
 |  +-----------------------+  |
-|  | prompt panel          |  |  Compose, floating over the page (55% of the height); hidden until sign-in is confirmed
+|  | prompt panel          |  |  Compose, floating over the page (38% of the height while locked, 55% once unlocked); on screen from launch, hide/show always available, send controls disabled until sign-in is confirmed
 |  | (Compose)             |  |  and the composer probe passes; "Hide prompts" removes it and exposes the whole site
 |  +-----------------------+  |
 +-----------------------------+
@@ -38,8 +38,8 @@ Compose and the WebView are siblings in one window, so touches outside the panel
 
 ## Flow
 
-1. Choose a provider, **Open provider**. The real site loads full-screen under the provider bar. Sign in there.
-2. **I have signed in** runs the read-only probe: current HTTPS host must be the provider's, and exactly one visible, writable, empty composer must exist (polled for up to 10 seconds). Only then does the overlay unlock.
+1. The app opens the selected provider at launch (**Open provider** reopens it after Close or a provider change). The real site loads full-screen under the provider bar, with the prompt panel already floating over it in its locked state. Sign in there.
+2. **I have signed in** runs the read-only probe: current HTTPS host must be the provider's, and exactly one visible, writable, empty composer must exist (polled for up to 10 seconds). Only then do the panel's send controls unlock.
 3. **Generate & send** or **Send current prompt** is one user action: native code re-checks the host, inserts the prompt, requires the composer to retain it (compared trimmed), and attempts one recognized submit click. There is no retry. A click is not evidence of an accepted generation.
 4. Closing the browser, changing provider, a probe or send failure, or the page leaving the provider's site locks the overlay and discards the session.
 
@@ -79,3 +79,8 @@ The only web asset packaged is `extension/composer.mjs` as `composer.js`. Versio
 3. Navigate the provider to another site after confirming; confirm the overlay locks.
 4. Choose "On-device model", install the model, enable airplane mode, generate. Record load time, tokens per second and peak memory; this is the unverified ARM run.
 5. Export favorites; confirm the share sheet opens.
+
+
+## Launch test
+
+`LaunchTest` (Robolectric, API 34, part of `:app:testDebugUnitTest` in CI) starts the real `MainActivity` and fails on a blank launch: one WebView in the window, the provider bar and the prompt panel present, the provider opened without a tap, send controls disabled while locked, and the panel hiding and showing. It cannot prove that a site renders or that sign-in works; that needs a device.
