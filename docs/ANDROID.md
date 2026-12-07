@@ -13,7 +13,7 @@ The provider page fills the window under a slim provider bar, and the prompt pan
 | provider WebView            |  the real site, full height; persistent sign-in; only a message-only result listener
 |                             |
 |  +-----------------------+  |
-|  | prompt panel          |  |  Compose, floating over the page (38% of the height while locked, 55% once unlocked); on screen from launch, hide/show always available, send controls disabled until sign-in is confirmed
+|  | prompt panel          |  |  Compose bottom sheet floating over the page, after the console sheet and orb of HereLiesAz/ideaz (`PanelSheet.kt`): half height from launch, handle taps or drags between peek, half and full, hide leaves a draggable orb that restores it; send controls disabled until sign-in is confirmed
 |  | (Compose)             |  |  and the composer probe passes; "Hide prompts" removes it and exposes the whole site
 |  +-----------------------+  |
 +-----------------------------+
@@ -83,4 +83,4 @@ The only web asset packaged is `extension/composer.mjs` as `composer.js`. Versio
 
 ## Launch test
 
-`LaunchTest` (Robolectric, API 34, part of `:app:testDebugUnitTest` in CI) starts the real `MainActivity` and fails on a blank launch: one WebView in the window, the provider bar and the prompt panel present, the provider opened without a tap, send controls disabled while locked, and the panel hiding and showing. It cannot prove that a site renders or that sign-in works; that needs a device.
+`LaunchTest` (Robolectric, API 34, part of `:app:testDebugUnitTest` in CI) starts the real `MainActivity` and fails on a blank launch: one WebView in the window, the provider bar and the prompt panel present, the provider opened without a tap, send controls disabled while locked, and the panel shrinking to a peek, hiding to the orb and coming back. It cannot prove that a site renders or that sign-in works; that needs a device.

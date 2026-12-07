@@ -9,7 +9,6 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNotNull
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -51,9 +50,22 @@ class LaunchTest {
 
     @Test fun panelHidesAndShowsFromLaunch() {
         rule.onNodeWithText("Hide prompts").performClick()
-        rule.onNodeWithTag("prompt-panel").assertDoesNotExist()
+        rule.onNodeWithTag("prompt-sheet").assertDoesNotExist()
+        rule.onNodeWithTag("orb").assertExists()
         rule.onNodeWithTag("provider-web").assertExists()
         rule.onNodeWithText("Show prompts").performClick()
-        assertNotNull(rule.onNodeWithTag("prompt-panel").fetchSemanticsNode())
+        rule.onNodeWithTag("prompt-panel").assertExists()
+    }
+
+    @Test fun theOrbBringsTheHiddenPanelBack() {
+        rule.onNodeWithText("Hide prompts").performClick()
+        rule.onNodeWithTag("orb").performClick()
+        rule.onNodeWithTag("prompt-panel").assertExists()
+    }
+
+    @Test fun theHandleShrinksTheSheetToAPeek() {
+        rule.onNodeWithTag("sheet-handle").performClick()
+        rule.onNodeWithTag("peek-status").assertExists()
+        rule.onNodeWithTag("prompt-panel").assertDoesNotExist()
     }
 }
