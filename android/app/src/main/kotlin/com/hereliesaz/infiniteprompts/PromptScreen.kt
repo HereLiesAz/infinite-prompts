@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
@@ -112,7 +113,7 @@ private fun PromptPanel(prompt: PromptState, ws: WorkspaceState, controller: Pro
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text("Mechanism", style = MaterialTheme.typography.labelMedium)
                 Box {
-                    OutlinedButton(onClick = { familyMenu = true }) { Text(prompt.family.replaceFirstChar { it.uppercase() }) }
+                    OutlinedButton(onClick = { familyMenu = true }, enabled = prompt.mode != "lfm") { Text(prompt.family.replaceFirstChar { it.uppercase() }) }
                     DropdownMenu(expanded = familyMenu, onDismissRequest = { familyMenu = false }) {
                         for (f in listOf("any") + Grammar.families) DropdownMenuItem(text = { Text(f.replaceFirstChar { it.uppercase() }) }, onClick = { familyMenu = false; controller.setFamily(f) })
                     }
@@ -144,10 +145,14 @@ private fun ModelSection(prompt: PromptState, controller: PromptController, mode
     val loaded by model.loaded.collectAsState()
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         Text("Source", style = MaterialTheme.typography.labelMedium)
-        Toggle("Patterns", "Generate from patterns", prompt.mode == "pattern") { controller.setMode("pattern") }
-        Toggle("On-device model", "Generate with the on-device model", prompt.mode == "lfm") { controller.setMode("lfm") }
     }
-    if (prompt.mode == "lfm") {
+    Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.horizontalScroll(rememberScrollState())) {
+        Toggle("Grammar", "Generate from the grammar, instantly", prompt.mode == "pattern") { controller.setMode("pattern") }
+        Toggle("Graph + model", "Graph and on-device model", prompt.mode == "lfm") { controller.setMode("lfm") }
+        Toggle("Hybrid", "Graph and grammar hybrid with the on-device model", prompt.mode == "hybrid") { controller.setMode("hybrid") }
+        Toggle("Adaptive", "Adaptive graph hybrid with the on-device model", prompt.mode == "adaptive") { controller.setMode("adaptive") }
+    }
+    if (prompt.mode != "pattern") {
         Text(status, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         if (!installed) OutlinedButton(onClick = model::install, enabled = !busy) { Text("Install model") }
         else if (!loaded) OutlinedButton(onClick = model::retryLoad, enabled = !busy) { Text("Load model") }

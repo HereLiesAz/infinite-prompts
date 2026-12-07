@@ -162,33 +162,18 @@ class PromptControllerTest {
         assertEquals(false, r.c.generateSelected(session))
         assertEquals("kept", r.c.state.value.premise)
         assertTrue(r.c.state.value.status.contains("not installed"))
-        // With an engine: its output is displayed, rated examples reach it, and recents are recorded.
-        var seen: LocalInput? = null
-        r.c.engine = InferenceEngine { input, mode, _ -> seen = input; assertEquals("lfm", mode); "A town that files its silences as evidence." }
-        r.c.vote(1)
-        assertEquals(true, r.c.generateSelected(session))
-        assertEquals("A town that files its silences as evidence.", r.c.state.value.premise)
-        assertTrue(seen!!.recent.contains("A town that files its silences as evidence.").not())
-        // An engine failure is reported, not papered over.
-        r.c.engine = InferenceEngine { _, _, _ -> error("The model did not return a usable original premise.") }
+        // An engine without the concept graph is not enough: the structural modes need both, and say so.
+        r.c.engine = InferenceEngine { _, _, _ -> "never reached" }
         assertEquals(false, r.c.generateSelected(session))
-        assertEquals("A town that files its silences as evidence.", r.c.state.value.premise)
-        assertTrue(r.c.state.value.status.contains("usable"))
-    }
-
-    @Test fun aSessionChangeWhileTheModelRunsDiscardsItsResult() = runTest {
-        val r = Rig(this)
-        val session = r.authorize("flux")
-        r.c.setMode("lfm")
-        r.c.setPremise("before")
-        r.c.engine = InferenceEngine { _, _, _ -> r.c.workspace.closeBrowser(); "late" }
-        assertEquals(false, r.c.generateSelected(session))
-        assertEquals("before", r.c.state.value.premise)
+        assertEquals("kept", r.c.state.value.premise)
+        assertTrue(r.c.state.value.status.contains("graph is not loaded"))
+        // The model path itself (gap, feedback, history, failures) is covered by GraphModesTest on the JVM, where the catalog files exist.
     }
 
     @Test fun modeSurvivesRestartAndRejectsUnknownValues() = runTest {
         val r = Rig(this)
         r.c.setMode("lfm"); r.c.setMode("bogus")
         assertEquals("lfm", Rig(this, r.store).c.state.value.mode)
+        for (m in listOf("hybrid", "adaptive", "pattern")) { r.c.setMode(m); assertEquals(m, Rig(this, r.store).c.state.value.mode) }
     }
 }

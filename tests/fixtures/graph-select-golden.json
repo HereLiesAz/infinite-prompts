@@ -1,0 +1,272 @@
+{
+ "ranked": [
+  {
+   "anchor": "t1",
+   "remote": "v1",
+   "novelty": 1.9,
+   "observed": 0,
+   "bridges": [
+    "threshold"
+   ]
+  },
+  {
+   "anchor": "t1",
+   "remote": "v2",
+   "novelty": 1.4,
+   "observed": 0,
+   "bridges": [
+    "threshold",
+    "feedback_loop"
+   ]
+  },
+  {
+   "anchor": "t2",
+   "remote": "v1",
+   "novelty": 1.1,
+   "observed": 0,
+   "bridges": [
+    "feedback_loop"
+   ]
+  },
+  {
+   "anchor": "t2",
+   "remote": "v3",
+   "novelty": 0.04,
+   "observed": 0,
+   "bridges": [
+    "scarcity"
+   ]
+  },
+  {
+   "anchor": "t3",
+   "remote": "v2",
+   "novelty": 2.2,
+   "observed": 1,
+   "bridges": [
+    "threshold"
+   ]
+  },
+  {
+   "anchor": "t3",
+   "remote": "v3",
+   "novelty": 1.7,
+   "observed": 2,
+   "bridges": [
+    "scarcity"
+   ]
+  }
+ ],
+ "cases": [
+  {
+   "name": "exploration branch picks by the second draw",
+   "history": [],
+   "ratings": [],
+   "draws": [
+    0.1,
+    0
+   ],
+   "picked": {
+    "anchor": "t1",
+    "remote": "v1"
+   }
+  },
+  {
+   "name": "exploration branch, last index",
+   "history": [],
+   "ratings": [],
+   "draws": [
+    0.19,
+    0.999
+   ],
+   "picked": {
+    "anchor": "t2",
+    "remote": "v3"
+   }
+  },
+  {
+   "name": "weighted branch, no evidence, low ticket",
+   "history": [],
+   "ratings": [],
+   "draws": [
+    0.5,
+    0
+   ],
+   "picked": {
+    "anchor": "t1",
+    "remote": "v1"
+   }
+  },
+  {
+   "name": "weighted branch, no evidence, high ticket",
+   "history": [],
+   "ratings": [],
+   "draws": [
+    0.5,
+    0.97
+   ],
+   "picked": {
+    "anchor": "t2",
+    "remote": "v1"
+   }
+  },
+  {
+   "name": "liked history raises its concepts",
+   "history": [
+    {
+     "core": "c1",
+     "anchor": "t1",
+     "remote": "v1",
+     "bridges": [
+      "threshold"
+     ]
+    },
+    {
+     "core": "c2",
+     "anchor": "t3",
+     "remote": "v2",
+     "bridges": [
+      "threshold"
+     ]
+    },
+    {
+     "core": "c3",
+     "anchor": "t2",
+     "remote": "v1",
+     "bridges": [
+      "feedback_loop"
+     ]
+    }
+   ],
+   "ratings": [
+    {
+     "core": "c1",
+     "vote": 1
+    },
+    {
+     "core": "c3",
+     "vote": 1
+    }
+   ],
+   "draws": [
+    0.9,
+    0.5
+   ],
+   "picked": {
+    "anchor": "t1",
+    "remote": "v2"
+   }
+  },
+  {
+   "name": "disliked history lowers its concepts",
+   "history": [
+    {
+     "core": "c1",
+     "anchor": "t1",
+     "remote": "v1",
+     "bridges": [
+      "threshold"
+     ]
+    },
+    {
+     "core": "c2",
+     "anchor": "t3",
+     "remote": "v2",
+     "bridges": [
+      "threshold"
+     ]
+    },
+    {
+     "core": "c3",
+     "anchor": "t2",
+     "remote": "v1",
+     "bridges": [
+      "feedback_loop"
+     ]
+    }
+   ],
+   "ratings": [
+    {
+     "core": "c1",
+     "vote": -1
+    },
+    {
+     "core": "c3",
+     "vote": -1
+    }
+   ],
+   "draws": [
+    0.9,
+    0.5
+   ],
+   "picked": {
+    "anchor": "t1",
+    "remote": "v2"
+   }
+  },
+  {
+   "name": "lexical preference on rated text only",
+   "history": [],
+   "ratings": [
+    {
+     "core": "t1 v2 threshold",
+     "vote": 1
+    }
+   ],
+   "draws": [
+    0.4,
+    0.3
+   ],
+   "picked": {
+    "anchor": "t1",
+    "remote": "v1"
+   }
+  },
+  {
+   "name": "mixed votes",
+   "history": [
+    {
+     "core": "c1",
+     "anchor": "t1",
+     "remote": "v1",
+     "bridges": [
+      "threshold"
+     ]
+    },
+    {
+     "core": "c2",
+     "anchor": "t3",
+     "remote": "v2",
+     "bridges": [
+      "threshold"
+     ]
+    },
+    {
+     "core": "c3",
+     "anchor": "t2",
+     "remote": "v1",
+     "bridges": [
+      "feedback_loop"
+     ]
+    }
+   ],
+   "ratings": [
+    {
+     "core": "c1",
+     "vote": 1
+    },
+    {
+     "core": "c2",
+     "vote": -1
+    }
+   ],
+   "draws": [
+    0.25,
+    0.8
+   ],
+   "picked": {
+    "anchor": "t2",
+    "remote": "v1"
+   }
+  }
+ ]
+}

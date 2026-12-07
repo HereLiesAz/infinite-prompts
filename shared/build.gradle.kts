@@ -20,6 +20,8 @@ kotlin {
     @OptIn(ExperimentalWasmDsl::class)
     wasmJs { browser() }
     sourceSets {
+        // The creativity engine (ranking, synthesis prompts) has one source of truth; the JVM clients compile it in.
+        commonMain { kotlin.srcDir("../creativity/src/commonMain/kotlin") }
         commonMain.dependencies {
             api("org.jetbrains.kotlinx:kotlinx-serialization-json:1.9.0")
             api("org.jetbrains.kotlinx:kotlinx-coroutines-core:1.10.2")
