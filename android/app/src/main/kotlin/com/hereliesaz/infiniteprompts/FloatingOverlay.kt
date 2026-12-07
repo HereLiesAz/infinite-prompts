@@ -120,7 +120,7 @@ fun FloatingOverlay(
             ) {
                 Column {
                     Row(Modifier.then(drag).testTag("sheet-handle"), verticalAlignment = Alignment.CenterVertically, content = header)
-                    Column(Modifier.heightIn(max = (maxHeight * 0.6f)).padding(horizontal = 10.dp).padding(bottom = 8.dp), content = body)
+                    Column(Modifier.heightIn(max = with(density) { (maxH * 0.6f).toDp() }).padding(horizontal = 10.dp).padding(bottom = 8.dp), content = body)
                 }
             }
         }
