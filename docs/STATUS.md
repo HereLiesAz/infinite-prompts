@@ -39,3 +39,10 @@ Baseline [db8e5b5](https://github.com/HereLiesAz/infinite-prompts/commit/db8e5b5
 - Verify the WASM guest runtime build, trusted Wisp relay, browser compatibility, overlay and authenticated dispatch. The desktop extension route is retired. No live embedded provider behavior is confirmed.
 
 No task is complete merely because a source file or planned workflow exists. Update this document with run/commit evidence as each verification is obtained.
+
+## Desktop app (PR 24, draft, 2026-12-07)
+
+- State: `desktop/` (Compose Desktop, embedded Chromium via KCEF) and `shared/` `ProviderSession` + `ComposerScript` are on branch `claude/project-thread-j7pbko`, head c8024e2 (code at 83f8f91). CI on 83f8f91: desktop-test, desktop-package-smoke (.deb), shared-test, android-test, android-release-smoke, wasm-build, test, creativity-build all green. Sandbox: shared 12 + 5 tests, desktop AppFilesTest 6.
+- Not verified: any launch on any OS; .msi and .dmg builds; sign-in, probe and send in the embedded browser; floating panel behaviour; security review (outstanding). Installers unsigned. Model not on desktop yet.
+- Release: staged only, HereLiesAz/workflows#263 (`release-requests/pending/infinite-prompts-desktop-release.json`). Nothing tagged or published.
+- Next: Az launches it (`./android/gradlew -p desktop run`) and gives the go-ahead; then fill target_sha and registry fields and move the profile live. Follow-ups: Android `ProviderHost` adopts `ProviderSession`; move `ModelStore`/`OrtDecoder` to `shared/` for the desktop model.
