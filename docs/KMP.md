@@ -20,6 +20,7 @@ The Wisp relay and WASM Chromium guest exist only because a web page cannot embe
 shared/        Kotlin Multiplatform (jvm for Android, wasmJs for the web)
 creativity/    existing Kotlin Multiplatform graph and synthesis library (to be absorbed)
 android/       Android app, consumes shared/ through a Gradle composite build
+desktop/       Compose Desktop app (Windows, macOS, Linux), consumes shared/ the same way; see DESKTOP.md
 app/           web client (JavaScript), retired module by module
 ~~~
 
@@ -35,6 +36,7 @@ app/           web client (JavaScript), retired module by module
 | One workspace state machine behind a transport interface (`Workspace`, `WorkspaceTransport`, `WorkspaceEvent`) | this change; 15 `WorkspaceTest` cases port the JS Android workspace tests; `app/*-workspace.mjs` stay until the web client moves over (web target pending Az's decision) |
 | Compose Multiplatform UI on web (Wasm) and Android | pending |
 | Android native ONNX Runtime inference behind an `InferenceEngine` interface | `Lfm3Tokenizer`, `LocalPrompt`, `Sampler`, `LocalGenerator` in shared/ with golden parity (HF tokenizers, the pinned Jinja template, the JS prompt context); `OrtDecoder` and `LocalModelHost` on Android. Compile and ARM behavior unverified until CI and a device |
+| Desktop app (Compose Desktop, embedded Chromium) with `ProviderSession` and `ComposerScript` moved into `shared/` | this change; see [DESKTOP.md](DESKTOP.md). Android's `ProviderHost` still carries its own copy of the probe/send rules and should adopt `ProviderSession` once its build can be verified. Model on desktop pending |
 | Retire `app/*.mjs` UI and publish the Wasm bundle through `pages.yml` | pending |
 
 Until the web client moves onto `shared/`, `app/providers.mjs` and `extension/providers.mjs` remain as copies, and `ProvidersDriftTest` fails on any difference.

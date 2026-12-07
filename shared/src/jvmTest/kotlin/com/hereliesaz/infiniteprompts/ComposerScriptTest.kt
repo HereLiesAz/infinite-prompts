@@ -1,17 +1,20 @@
 package com.hereliesaz.infiniteprompts
 
-import org.junit.Assert.*
-import org.junit.Test
 import java.io.File
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
+import kotlin.test.assertFalse
+import kotlin.test.assertTrue
 
 class ComposerScriptTest {
-    private val source = File("../../extension/composer.mjs").readText()
+    private val source = File("../extension/composer.mjs").readText()
 
     @Test fun promptIsAQuotedLiteralNotCode() {
         val hostile = "x\"); fetch('https://evil.example'); (\"\n</script>"
         val script = ComposerScript.build(source, "chatgpt", hostile, submit = true, probe = false, id = "r-1")
-        assertTrue(script.contains(org.json.JSONObject.quote(hostile)))
-        assertFalse("no raw break-out", script.contains("\"x\"); fetch"))
+        assertTrue(script.contains(ComposerScript.quote(hostile)))
+        assertFalse(script.contains("\"x\"); fetch"), "no raw break-out")
         assertTrue(script.contains("fillAndMaybeSubmit(adapters[\"chatgpt\"],"))
         assertTrue(script.contains(",true,false)"))
     }
@@ -27,9 +30,14 @@ class ComposerScriptTest {
         assertTrue(script.contains("window.__infiniteHost.postMessage"))
     }
 
+    /** Pins the literal's escapes (the hostile characters stay inside one JavaScript string). */
+    @Test fun quoteEscapesHostileCharacters() {
+        assertEquals("\"a\\\"b\\\\c<\\/d\\/e\\n\\t\\u0001\\u2028\"", ComposerScript.quote("a\"b\\c</d/e\n\t\u0001\u2028"))
+    }
+
     @Test fun rejectsUnknownProviderOversizePromptAndChangedSource() {
-        assertThrows(IllegalArgumentException::class.java) { ComposerScript.build(source, "evil", "p", true, false, "r") }
-        assertThrows(IllegalArgumentException::class.java) { ComposerScript.build(source, "flux", "x".repeat(8001), true, false, "r") }
-        assertThrows(IllegalArgumentException::class.java) { ComposerScript.build("function other(){}", "flux", "p", true, false, "r") }
+        assertFailsWith<IllegalArgumentException> { ComposerScript.build(source, "evil", "p", true, false, "r") }
+        assertFailsWith<IllegalArgumentException> { ComposerScript.build(source, "flux", "x".repeat(8001), true, false, "r") }
+        assertFailsWith<IllegalArgumentException> { ComposerScript.build("function other(){}", "flux", "p", true, false, "r") }
     }
 }

@@ -45,6 +45,9 @@ requested:
   # after Az approves a release.
   - android-github-release
   - android-play-release
+  # Desktop release automation (docs/RELEASE.md): Windows, macOS and Linux installers from desktop/. Existing catalog
+  # workflow; no new name is requested. Staged, not live: the profile is at release-requests/pending/infinite-prompts-desktop-release.json.
+  - multi-platform-app-release
 
 new_workflow_request:
   name: ""

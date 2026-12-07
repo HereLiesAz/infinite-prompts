@@ -25,3 +25,20 @@ Nothing here publishes by itself. A release (GitHub prerelease or Play) happens 
 
 - Anything on a real device: sign-in per provider, the probe and send path, memory use. See the checklist in [ANDROID.md](ANDROID.md).
 - Native inference on arm64 (see [KMP.md](KMP.md)).
+
+# Releasing the desktop app
+
+Nothing here publishes by itself. A release happens only when Az says so.
+
+| Piece | Where |
+| --- | --- |
+| Build, version and packaging wiring | this repository: `desktop/build.gradle.kts` (Compose `nativeDistributions`), `version.properties` |
+| Release automation (build on Windows, macOS and Linux, publish) | `HereLiesAz/workflows`: `multi-platform-app-release.yml`; requested in `.github/workflow-request.yml` |
+| Release profile (matrix, build commands, artifacts) | staged in `HereLiesAz/workflows` at `release-requests/pending/infinite-prompts-desktop-release.json`; copied to the live path only on approval |
+
+- **Version.** `version.properties` is the only source. The workflow passes `-PversionNameOverride=$RELEASE_VERSION` (`a.b.c.d`); a bad value fails the build. Installers carry `a.b.c` (MSI and DEB limit); the `.dmg` shows `1.b.c` while `a` is 0. The release tag and title carry all four parts.
+- **Outputs.** `desktop/build/compose/binaries/main/{msi,dmg,deb}/*`.
+- **Unsigned.** No Windows, Apple or Linux package signing exists yet. Releases are prereleases and say so; SmartScreen and Gatekeeper warn on first run. Signing is a separate decision (certificates, notarization).
+- **First launch** downloads Chromium (about 100 MB) from the KCEF release host into the user's data directory.
+- **CI evidence.** `desktop-test` (compile and unit tests) and `desktop-package-smoke` (`.deb`) in `ci.yml` passed on PR 24; neither starts the app.
+- **Not yet verified.** A launch on any OS, `.msi` and `.dmg` builds, and everything in [DESKTOP.md](DESKTOP.md) under "Verified and not".
