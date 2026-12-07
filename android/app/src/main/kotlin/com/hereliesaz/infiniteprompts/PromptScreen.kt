@@ -62,21 +62,26 @@ fun PromptScreen(controller: PromptController, model: LocalModelHost, providerVi
     val prompt by controller.state.collectAsState()
     val ws by controller.workspace.state.collectAsState()
     val scope = rememberCoroutineScope()
+    // Detent (hidden, peek, half, full) is a view concern only: it never changes what the panel may send, so it is available from launch.
+    val sheet = remember { SheetController() }
     Box(Modifier.fillMaxSize().background(Ink).safeDrawingPadding()) {
         Column(Modifier.fillMaxSize()) {
-            ProviderBar(prompt, ws, controller, onConfirm = { scope.launch { controller.workspace.confirm() } })
-            AndroidView(factory = { providerView }, modifier = Modifier.weight(1f).fillMaxWidth())
+            ProviderBar(prompt, ws, controller, sheet.detent != SheetDetent.HIDDEN, onTogglePanel = sheet::toggle, onConfirm = { scope.launch { controller.workspace.confirm() } })
+            AndroidView(factory = { providerView }, modifier = Modifier.weight(1f).fillMaxWidth().testTag("provider-web"))
         }
-        if (ws.overlayVisible) {
-            if (ws.expanded) PromptPanel(prompt, ws, controller, model, scope, onShare, Modifier.align(Alignment.BottomCenter))
+        // The panel is on screen from launch. While locked (no confirmed sign-in) every send control is disabled;
+        // PromptController.send also refuses without an unlocked workspace session, so this is presentation, not the gate.
+        SheetHost(sheet, Modifier.fillMaxSize()) { detent ->
+            if (detent == SheetDetent.PEEK) Text(controller.statusLine(), style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(horizontal = 12.dp).testTag("peek-status"))
+            else PromptPanel(prompt, ws, controller, model, scope, onShare)
         }
     }
 }
 
 @Composable
-private fun ProviderBar(prompt: PromptState, ws: WorkspaceState, controller: PromptController, onConfirm: () -> Unit) {
+private fun ProviderBar(prompt: PromptState, ws: WorkspaceState, controller: PromptController, panelShown: Boolean, onTogglePanel: () -> Unit, onConfirm: () -> Unit) {
     var menu by remember { mutableStateOf(false) }
-    Surface(color = MaterialTheme.colorScheme.surface) {
+    Surface(color = MaterialTheme.colorScheme.surface, modifier = Modifier.testTag("provider-bar")) {
         Column(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 4.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 Box {
@@ -88,7 +93,7 @@ private fun ProviderBar(prompt: PromptState, ws: WorkspaceState, controller: Pro
                 if (ws.provider == null) Button(onClick = { runCatching { controller.workspace.open(prompt.provider) }.onFailure { controller.workspace.closeBrowser() } }) { Text("Open provider") }
                 else TextButton(onClick = { controller.workspace.closeBrowser() }, enabled = ws.closeEnabled) { Text("Close") }
                 if (ws.provider != null && !ws.authorized) Button(onClick = onConfirm, enabled = ws.confirmEnabled) { Text("I have signed in") }
-                if (ws.authorized) TextButton(onClick = { controller.workspace.togglePanel() }, enabled = ws.panelEnabled) { Text(if (ws.expanded) "Hide prompts" else "Show prompts") }
+                TextButton(onClick = onTogglePanel, modifier = Modifier.testTag("toggle-panel")) { Text(if (panelShown) "Hide prompts" else "Show prompts") }
             }
             Text(controller.statusLine(), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.semantics { contentDescription = "Status" })
         }
@@ -96,10 +101,13 @@ private fun ProviderBar(prompt: PromptState, ws: WorkspaceState, controller: Pro
 }
 
 @Composable
-private fun PromptPanel(prompt: PromptState, ws: WorkspaceState, controller: PromptController, model: LocalModelHost, scope: kotlinx.coroutines.CoroutineScope, onShare: (String, String) -> String?, modifier: Modifier) {
+private fun PromptPanel(prompt: PromptState, ws: WorkspaceState, controller: PromptController, model: LocalModelHost, scope: kotlinx.coroutines.CoroutineScope, onShare: (String, String) -> String?) {
     var familyMenu by remember { mutableStateOf(false) }
-    Surface(modifier = modifier.fillMaxWidth().fillMaxHeight(0.55f), color = MaterialTheme.colorScheme.surface, tonalElevation = 6.dp) {
-        Column(Modifier.verticalScroll(rememberScrollState()).padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    val locked = !ws.authorized
+    // The sheet owns the surface and height; the handle drags it shorter while the sign-in form above needs room.
+    run {
+        Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(12.dp).testTag("prompt-panel"), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            if (locked) Text("Locked: sign in on the site above, then select \"I have signed in\". Nothing is sent until then.", style = MaterialTheme.typography.bodySmall, modifier = Modifier.testTag("locked-note"))
             Text("A GENERATOR OF UNRESOLVED PREMISES", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text("Mechanism", style = MaterialTheme.typography.labelMedium)
@@ -114,8 +122,8 @@ private fun PromptPanel(prompt: PromptState, ws: WorkspaceState, controller: Pro
             OutlinedTextField(value = prompt.premise, onValueChange = controller::setPremise, label = { Text("Premise") }, minLines = 3, modifier = Modifier.fillMaxWidth().testTag("premise"))
             Text(Grammar.SUFFIX, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Button(onClick = { scope.launch { controller.send(generateNew = true) } }, enabled = !prompt.sending) { Text("Generate & send") }
-                OutlinedButton(onClick = { scope.launch { controller.send(generateNew = false) } }, enabled = !prompt.sending) { Text("Send current prompt") }
+                Button(onClick = { scope.launch { controller.send(generateNew = true) } }, enabled = !prompt.sending && !locked) { Text("Generate & send") }
+                OutlinedButton(onClick = { scope.launch { controller.send(generateNew = false) } }, enabled = !prompt.sending && !locked) { Text("Send current prompt") }
             }
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
                 OutlinedButton(onClick = controller::toggleFavorite) { Text(if (prompt.favorited) "★ Favorited" else "☆ Favorite") }

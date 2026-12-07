@@ -45,6 +45,9 @@ class ProviderHost(
     private var epoch = 0
     private val downloads = HashSet<Long>()
 
+    /** False (never a crash) when the installed WebView lacks, or cannot report, the message-listener feature. */
+    private val listenerSupported: Boolean = try { WebViewFeature.isFeatureSupported(WebViewFeature.WEB_MESSAGE_LISTENER) } catch (_: RuntimeException) { false }
+
     val view: WebView = WebView(context).also(::configure)
 
     private fun emit(event: WorkspaceEvent) { main.post { events(event) } }
@@ -96,7 +99,7 @@ class ProviderHost(
                 emit(WorkspaceEvent.DownloadUnavailable)
             }
         }
-        if (WebViewFeature.isFeatureSupported(WebViewFeature.WEB_MESSAGE_LISTENER)) {
+        if (listenerSupported) {
             WebViewCompat.addWebMessageListener(view, ComposerScript.HOST_OBJECT, Providers.allOrigins) { _, message, sourceOrigin, isMainFrame, _ ->
                 main.post { composerResult(message, sourceOrigin.toString(), isMainFrame) }
             }
@@ -120,7 +123,7 @@ class ProviderHost(
     override fun open(provider: String) {
         val p = Providers.get(provider) ?: return
         current = p; readySent = false; authorized = false; pendingId = null; epoch++
-        if (!WebViewFeature.isFeatureSupported(WebViewFeature.WEB_MESSAGE_LISTENER)) { emit(WorkspaceEvent.Ready(provider, false)); return }
+        if (!listenerSupported) { emit(WorkspaceEvent.Ready(provider, false)); return }
         view.loadUrl(p.url)
     }
 

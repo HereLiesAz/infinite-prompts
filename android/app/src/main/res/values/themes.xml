@@ -1,6 +1,8 @@
 <resources>
     <style name="Theme.InfinitePrompts" parent="android:Theme.Material.NoActionBar">
-        <item name="android:windowBackground">@android:color/black</item>
+        <item name="android:windowBackground">@color/launcher_background</item>
+        <!-- A device-wide "dark mode for every app" must not re-darken a UI that is already dark. -->
+        <item name="android:forceDarkAllowed">false</item>
         <item name="android:statusBarColor">#191919</item>
         <item name="android:navigationBarColor">#191919</item>
     </style>
