@@ -1,7 +1,7 @@
 {
-  "run_id": "47773745988",
+  "run_id": "47933882096",
   "schema": 1,
-  "source_sha": "63a25d813cd5311800eef7049d5fb445d321de54",
-  "trigger_id": "infinite-prompts-android-release-2",
-  "version": "0.1.2.1"
+  "source_sha": "ee65cb28e567afa0b992399b8a5a6cf8be58cbcd",
+  "trigger_id": "infinite-prompts-android-release-3",
+  "version": "0.1.3.1"
 }
