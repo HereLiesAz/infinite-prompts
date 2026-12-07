@@ -62,6 +62,6 @@ The installer version is `MAJOR.MINOR.PATCH` from `version.properties` (MSI and 
 
 Run in the sandbox: shared `ProviderSessionTest` and `ComposerScriptTest`; `BrowserHost.kt` and `AppFiles.kt` compiled against the real KCEF 2025.03.23 API; `AppFilesTest` (data directories, preferences, download policy, origins).
 
-Never compiled or run anywhere yet: `Main.kt` and `PromptUi.kt` (Compose Desktop 1.13.0 needs Google Maven, which the sandbox cannot reach), so the module has not built as a whole; `packageDeb`, `.msi`, `.dmg`; the `desktop-test` and `desktop-package-smoke` CI jobs. Compose 1.13.0 with Kotlin 2.2.20 and the `--add-opens` flags are untested; expect a fix-up round when CI first runs.
+CI on PR 24 (2026-12-07), first run: `desktop-test` (the whole module compiled, including `Main.kt` and `PromptUi.kt`, and its tests passed), `desktop-package-smoke` (`.deb` built), `android-test` and `android-release-smoke` (Android still builds with `ComposerScript` in `shared/`). The `.msi` and `.dmg` have not been built, and the app has not been launched.
 
 Needs a display and a person: that Chromium starts on each OS, that sign-in works per provider, that the probe and send path work in the embedded browser (including a sign-in that opens a popup from `about:blank`, which is cancelled today), that the floating panel tracks and stacks correctly, memory use.
