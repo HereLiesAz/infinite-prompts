@@ -23,7 +23,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.collectAsState
 import androidx.compose.ui.Alignment
@@ -38,6 +37,7 @@ import com.hereliesaz.infiniteprompts.PromptController
 import com.hereliesaz.infiniteprompts.PromptState
 import com.hereliesaz.infiniteprompts.Providers
 import com.hereliesaz.infiniteprompts.WorkspaceState
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 
@@ -81,11 +81,12 @@ fun ProviderBar(controller: PromptController, onConfirm: () -> Unit) {
  * The prompt panel. Every send is a button the user presses, through [PromptController.send]; the panel exists only
  * after sign-in is acknowledged and the read-only composer probe passed ([WorkspaceState.overlayVisible]).
  * The on-device model is not on desktop yet: the source is always Patterns.
+ * [scope] belongs to the application, not to this composition: a send already dispatched to the page must still reach
+ * its attribution record if the panel is hidden before the composer answers.
  */
 @Composable
-fun PromptPanel(controller: PromptController, onExport: (String, String) -> String?, modifier: Modifier = Modifier) {
+fun PromptPanel(controller: PromptController, onExport: (String, String) -> String?, scope: CoroutineScope, modifier: Modifier = Modifier) {
     val prompt by controller.state.collectAsState()
-    val scope = rememberCoroutineScope()
     var familyMenu by remember { mutableStateOf(false) }
     Surface(modifier = modifier, color = MaterialTheme.colorScheme.surface) {
         Column(Modifier.verticalScroll(rememberScrollState()).padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {

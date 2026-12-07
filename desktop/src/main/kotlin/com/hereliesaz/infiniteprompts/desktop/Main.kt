@@ -24,8 +24,10 @@ import androidx.compose.ui.awt.SwingPanel
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.DialogModalityType
 import androidx.compose.ui.window.DialogWindow
 import androidx.compose.ui.window.Window
+import androidx.compose.ui.window.WindowDecoration
 import androidx.compose.ui.window.WindowPosition
 import androidx.compose.ui.window.application
 import androidx.compose.ui.window.rememberDialogState
@@ -107,6 +109,7 @@ fun main() = application {
                         }
                         // The panel floats over the browser in its own window, owned by this one; the browser (a native
                         // Chromium surface) cannot be drawn over from inside Compose. Hiding it returns the whole page to the site.
+                        // Modeless, so the provider page and ProviderBar stay usable while the panel is up.
                         if (ws.overlayVisible && ws.expanded) {
                             val panelHeight = (windowState.size.height.value * PANEL_FRACTION).dp
                             val panel = rememberDialogState(
@@ -118,8 +121,8 @@ fun main() = application {
                                 panel.size = DpSize(windowState.size.width, h)
                                 panel.position = WindowPosition(windowState.position.x, windowState.position.y + windowState.size.height - h)
                             }
-                            DialogWindow(onCloseRequest = { s.controller.workspace.togglePanel() }, state = panel, title = "Prompts", undecorated = true, resizable = false) {
-                                InfinitePromptsTheme { PromptPanel(s.controller, onExport = ::export, modifier = Modifier.fillMaxSize()) }
+                            DialogWindow(onCloseRequest = { s.controller.workspace.togglePanel() }, state = panel, title = "Prompts", decoration = WindowDecoration.Undecorated(), resizable = false, modalityType = DialogModalityType.Modeless) {
+                                InfinitePromptsTheme { PromptPanel(s.controller, onExport = ::export, scope = scope, modifier = Modifier.fillMaxSize()) }
                             }
                         }
                     }

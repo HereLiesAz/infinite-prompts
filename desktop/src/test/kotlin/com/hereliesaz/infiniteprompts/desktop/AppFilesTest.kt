@@ -73,4 +73,10 @@ class AppFilesTest {
         assertNull(originOf("http://chatgpt.com/"))
         assertNull(originOf(null))
     }
+
+    @Test fun downloadRecordIdsDoNotRepeatAcrossLaunches() {
+        val ids = List(1000) { DownloadPolicy.newRecordId() }
+        assertEquals(ids.size, ids.toSet().size)
+        assertTrue(ids.all { it.startsWith("dl-") })
+    }
 }

@@ -10,7 +10,6 @@ import dev.datlag.kcef.KCEFBrowser
 import dev.datlag.kcef.KCEFClient
 import java.io.File
 import java.util.concurrent.ConcurrentHashMap
-import java.util.concurrent.atomic.AtomicLong
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 import org.cef.browser.CefBrowser
@@ -57,7 +56,6 @@ class BrowserHost(
     val session = ProviderSession(scope, composer, page) { events(it) }
 
     private val saving = ConcurrentHashMap<Int, File>()
-    private val ids = AtomicLong()
 
     init {
         val router = CefMessageRouter.create(CefMessageRouter.CefMessageRouterConfig("cefQuery", "cefQueryCancel"))
@@ -104,7 +102,7 @@ class BrowserHost(
                 if (item.isCanceled) { saving.remove(item.id); return }
                 if (!item.isComplete) return
                 val file = saving.remove(item.id) ?: return
-                val record = DownloadRecord("dl-${ids.incrementAndGet()}-${item.id}", file.name, file.length())
+                val record = DownloadRecord(DownloadPolicy.newRecordId(), file.name, file.length())
                 scope.launch { events(WorkspaceEvent.Download(record)) }
             }
         })

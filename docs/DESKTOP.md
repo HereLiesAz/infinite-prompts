@@ -17,7 +17,7 @@ A Compose Desktop app (`desktop/`, JVM 17) for Windows, macOS and Linux that kee
 +-----------------------------+
 ~~~
 
-The browser is a native Chromium surface, so Compose cannot draw over it from inside the same window. The panel is therefore its own owned window that tracks the main window's position and size; "Hide prompts" closes it and returns the whole page to the site.
+The browser is a native Chromium surface, so Compose cannot draw over it from inside the same window. The panel is therefore its own owned window that tracks the main window's position and size; "Hide prompts" closes it and returns the whole page to the site. The window is modeless (`DialogModalityType.Modeless`), so the provider page and the provider bar stay usable while it is up, and its sends run in the application's scope, so hiding it cannot cancel a send already dispatched to the page.
 
 ## What runs where
 

@@ -58,6 +58,9 @@ object DownloadPolicy {
     fun isImage(mime: String?, name: String) = imageName.containsMatchIn(name) && (mime.isNullOrBlank() || mime.startsWith("image/"))
 
     /** The page's own download may be a `blob:https://` object URL; any other scheme is refused. */
+    /** Chromium's own download ids restart at 1 on every launch, so a saved record needs an id that cannot repeat. */
+    fun newRecordId(): String = "dl-${java.util.UUID.randomUUID()}"
+
     private fun secure(url: String) = url.startsWith("https://") || url.startsWith("blob:https://")
 
     fun accept(authorized: Boolean, url: String, mime: String?, name: String) = authorized && secure(url) && isImage(mime, name)
