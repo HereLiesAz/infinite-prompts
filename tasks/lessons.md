@@ -1,3 +1,5 @@
 # Lessons
 
 - 0.1.2 shipped a first screen that was a bar over an empty WebView with the prompt panel hidden until sign-in. "Builds and unit tests pass" is not "launches into the specified app". Any user-facing surface needs a launch test that asserts what the user sees (WebView present, panel present), and a first-launch walk-through against the spec before calling it releasable.
+
+- 0.1.3 was judged by builds and a launch test, not by a person's device: blank WebViews, no pop-up support and a bottom-sheet UI reached Az. The ideaz overlay is the stated UI model; copy its pattern (small floating card over the real site) before inventing a layout. Never `loadUrl("about:blank")` and reuse a WebView; a blank page needs a visible, actionable state, not silence.

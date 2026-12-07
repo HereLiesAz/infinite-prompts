@@ -5,6 +5,8 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -31,6 +33,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.key
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -54,62 +58,73 @@ fun InfinitePromptsTheme(content: @Composable () -> Unit) = MaterialTheme(
 )
 
 /**
- * The live provider page fills the window; the prompt panel floats over it and can be hidden. Compose and the
- * WebView are siblings in one window, so touches outside the panel reach the site. Nothing here sends
- * anything by itself: every send is a button the user presses, through [PromptController.send].
+ * The live provider page fills the window; a compact draggable card floats over it and hides to an orb. Compose and
+ * the WebView are siblings in one window, so touches outside the card reach the site. A sign-in pop-up the page opens
+ * (window.open) sits above the page until it closes. Nothing here sends anything by itself: every send is a button
+ * the user presses, through [PromptController.send].
  */
 @Composable
-fun PromptScreen(controller: PromptController, model: LocalModelHost, study: StudyController, providerView: WebView, onShare: (String, String) -> String?) {
+fun PromptScreen(controller: PromptController, model: LocalModelHost, study: StudyController, providerView: WebView, popup: WebView?, onClosePopup: () -> Unit, onShare: (String, String) -> String?) {
     val prompt by controller.state.collectAsState()
     val ws by controller.workspace.state.collectAsState()
     val scope = rememberCoroutineScope()
-    // Detent (hidden, peek, half, full) is a view concern only: it never changes what the panel may send, so it is available from launch.
-    val sheet = remember { SheetController() }
+    val overlay = remember { OverlayController() }
     Box(Modifier.fillMaxSize().background(Ink).safeDrawingPadding()) {
-        Column(Modifier.fillMaxSize()) {
-            ProviderBar(prompt, ws, controller, sheet.detent != SheetDetent.HIDDEN, onTogglePanel = sheet::toggle, onConfirm = { scope.launch { controller.workspace.confirm() } })
-            AndroidView(factory = { providerView }, modifier = Modifier.weight(1f).fillMaxWidth().testTag("provider-web"))
-        }
-        // The panel is on screen from launch. While locked (no confirmed sign-in) every send control is disabled;
-        // PromptController.send also refuses without an unlocked workspace session, so this is presentation, not the gate.
-        SheetHost(sheet, Modifier.fillMaxSize()) { detent ->
-            if (detent == SheetDetent.PEEK) Text(controller.statusLine(), style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(horizontal = 12.dp).testTag("peek-status"))
-            else PromptPanel(prompt, ws, controller, model, study, scope, onShare)
-        }
+        key(providerView) { AndroidView(factory = { providerView }, modifier = Modifier.fillMaxSize().testTag("provider-web")) }
+        FloatingOverlay(
+            overlay, Modifier.fillMaxSize(),
+            header = { OverlayHeader(prompt, ws, controller, overlay) },
+            body = {
+                Text(controller.statusLine(), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 4, modifier = Modifier.padding(vertical = 4.dp).semantics { contentDescription = "Status" }.testTag("status"))
+                if (ws.blank) Button(onClick = { runCatching { controller.workspace.open(prompt.provider) } }, modifier = Modifier.testTag("retry")) { Text("Retry") }
+                else if (ws.provider == null) Button(onClick = { runCatching { controller.workspace.open(prompt.provider) }.onFailure { controller.workspace.closeBrowser() } }) { Text("Open provider") }
+                else if (!ws.authorized) Button(onClick = { scope.launch { controller.workspace.confirm() } }, enabled = ws.confirmEnabled, modifier = Modifier.testTag("confirm")) { Text("I have signed in") }
+                if (!ws.blank) PromptPanel(prompt, ws, controller, model, study, scope, onShare, overlay.state == OverlayState.EXPANDED)
+            },
+        )
+        if (popup != null) SignInWindow(popup, onClosePopup)
     }
 }
 
 @Composable
-private fun ProviderBar(prompt: PromptState, ws: WorkspaceState, controller: PromptController, panelShown: Boolean, onTogglePanel: () -> Unit, onConfirm: () -> Unit) {
+private fun RowScope.OverlayHeader(prompt: PromptState, ws: WorkspaceState, controller: PromptController, overlay: OverlayController) {
     var menu by remember { mutableStateOf(false) }
-    Surface(color = MaterialTheme.colorScheme.surface, modifier = Modifier.testTag("provider-bar")) {
-        Column(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 4.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                Box {
-                    OutlinedButton(onClick = { menu = true }, modifier = Modifier.testTag("provider")) { Text(Providers.get(prompt.provider)?.name ?: prompt.provider) }
-                    DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
-                        for (p in Providers.all.values) DropdownMenuItem(text = { Text(p.name) }, onClick = { menu = false; controller.setProvider(p.id) })
-                    }
-                }
-                if (ws.provider == null) Button(onClick = { runCatching { controller.workspace.open(prompt.provider) }.onFailure { controller.workspace.closeBrowser() } }) { Text("Open provider") }
-                else TextButton(onClick = { controller.workspace.closeBrowser() }, enabled = ws.closeEnabled) { Text("Close") }
-                if (ws.provider != null && !ws.authorized) Button(onClick = onConfirm, enabled = ws.confirmEnabled) { Text("I have signed in") }
-                TextButton(onClick = onTogglePanel, modifier = Modifier.testTag("toggle-panel")) { Text(if (panelShown) "Hide prompts" else "Show prompts") }
+    Box(Modifier.padding(start = 6.dp)) {
+        TextButton(onClick = { menu = true }, modifier = Modifier.testTag("provider")) { Text("∞ " + (Providers.get(prompt.provider)?.name ?: prompt.provider)) }
+        DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
+            for (p in Providers.all.values) DropdownMenuItem(text = { Text(p.name) }, onClick = { menu = false; controller.setProvider(p.id) })
+            if (ws.provider != null) DropdownMenuItem(text = { Text("Close browser") }, enabled = ws.closeEnabled, onClick = { menu = false; controller.workspace.closeBrowser() })
+        }
+    }
+    Spacer(Modifier.weight(1f))
+    TextButton(onClick = overlay::toggleExpanded, modifier = Modifier.testTag("expand")) { Text(if (overlay.state == OverlayState.EXPANDED) "Less" else "More") }
+    TextButton(onClick = overlay::hide, modifier = Modifier.testTag("toggle-panel")) { Text("Hide") }
+}
+
+/** The pop-up window of a provider page (OAuth sign-in), full over the page; closes by its button or the page's own window.close(). */
+@Composable
+private fun SignInWindow(popup: WebView, onClose: () -> Unit) {
+    Surface(Modifier.fillMaxSize().padding(8.dp).testTag("popup-window"), shape = RoundedCornerShape(12.dp), color = MaterialTheme.colorScheme.surface, border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outline)) {
+        Column {
+            Row(Modifier.fillMaxWidth().padding(start = 12.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
+                Text("Sign in", style = MaterialTheme.typography.labelLarge)
+                TextButton(onClick = onClose, modifier = Modifier.testTag("popup-close")) { Text("Close") }
             }
-            Text(controller.statusLine(), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.semantics { contentDescription = "Status" })
+            key(popup) { AndroidView(factory = { popup }, modifier = Modifier.weight(1f).fillMaxWidth()) }
         }
     }
 }
 
 @Composable
-private fun PromptPanel(prompt: PromptState, ws: WorkspaceState, controller: PromptController, model: LocalModelHost, study: StudyController, scope: kotlinx.coroutines.CoroutineScope, onShare: (String, String) -> String?) {
+private fun PromptPanel(prompt: PromptState, ws: WorkspaceState, controller: PromptController, model: LocalModelHost, study: StudyController, scope: kotlinx.coroutines.CoroutineScope, onShare: (String, String) -> String?, expanded: Boolean) {
     var familyMenu by remember { mutableStateOf(false) }
     val locked = !ws.authorized
-    // The sheet owns the surface and height; the handle drags it shorter while the sign-in form above needs room.
-    run {
-        Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(12.dp).testTag("prompt-panel"), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            if (locked) Text("Locked: sign in on the site above, then select \"I have signed in\". Nothing is sent until then.", style = MaterialTheme.typography.bodySmall, modifier = Modifier.testTag("locked-note"))
+    Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).testTag("prompt-panel"), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        OutlinedTextField(value = prompt.premise, onValueChange = controller::setPremise, label = { Text("Premise") }, minLines = 1, maxLines = 3, modifier = Modifier.fillMaxWidth().testTag("premise"))
+        Button(onClick = { scope.launch { controller.send(generateNew = true) } }, enabled = !prompt.sending && !locked) { Text("Generate & send") }
+        if (expanded) {
             Text("A GENERATOR OF UNRESOLVED PREMISES", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            OutlinedButton(onClick = { scope.launch { controller.send(generateNew = false) } }, enabled = !prompt.sending && !locked) { Text("Send current prompt") }
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text("Mechanism", style = MaterialTheme.typography.labelMedium)
                 Box {
@@ -120,12 +135,7 @@ private fun PromptPanel(prompt: PromptState, ws: WorkspaceState, controller: Pro
                 }
             }
             ModelSection(prompt, controller, model)
-            OutlinedTextField(value = prompt.premise, onValueChange = controller::setPremise, label = { Text("Premise") }, minLines = 3, modifier = Modifier.fillMaxWidth().testTag("premise"))
             Text(Grammar.SUFFIX, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Button(onClick = { scope.launch { controller.send(generateNew = true) } }, enabled = !prompt.sending && !locked) { Text("Generate & send") }
-                OutlinedButton(onClick = { scope.launch { controller.send(generateNew = false) } }, enabled = !prompt.sending && !locked) { Text("Send current prompt") }
-            }
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
                 OutlinedButton(onClick = controller::toggleFavorite) { Text(if (prompt.favorited) "★ Favorited" else "☆ Favorite") }
                 Toggle("+", "Like prompt", prompt.vote == 1) { controller.vote(1) }

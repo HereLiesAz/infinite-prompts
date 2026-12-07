@@ -10,7 +10,14 @@ import android.net.Uri
 import android.os.Environment
 import android.os.Handler
 import android.os.Looper
+import android.graphics.Bitmap
+import android.os.Message
 import android.webkit.CookieManager
+import android.webkit.RenderProcessGoneDetail
+import android.webkit.WebChromeClient
+import android.webkit.WebResourceError
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
 import android.webkit.URLUtil
 import android.webkit.WebResourceRequest
 import android.webkit.WebSettings
@@ -48,7 +55,27 @@ class ProviderHost(
     /** False (never a crash) when the installed WebView lacks, or cannot report, the message-listener feature. */
     private val listenerSupported: Boolean = try { WebViewFeature.isFeatureSupported(WebViewFeature.WEB_MESSAGE_LISTENER) } catch (_: RuntimeException) { false }
 
-    val view: WebView = WebView(context).also(::configure)
+    private val _views = MutableStateFlow(WebView(context).also(::configure))
+    /** The current provider WebView. It is replaced (never reused) after Close, a blank page or a renderer crash. */
+    val views: StateFlow<WebView> = _views
+    val view: WebView get() = _views.value
+
+    private val _popup = MutableStateFlow<WebView?>(null)
+    /** The sign-in pop-up window the page opened (window.open), shown by the UI above the page; null when none. */
+    val popup: StateFlow<WebView?> = _popup
+
+    /** Replace the WebView with a fresh one. Cookies are process-wide, so sign-in survives; page state does not. */
+    private fun rebuild() {
+        closePopup()
+        val old = _views.value
+        _views.value = WebView(context).also(::configure)
+        old.stopLoading(); main.post { old.destroy() }
+    }
+
+    fun closePopup() { _popup.value?.let { it.stopLoading(); main.post { it.destroy() } }; _popup.value = null }
+
+    /** Chrome-like user agent: a stock WebView's `; wv` and `Version/x.x` markers get it refused or blanked by Google sign-in and bot checks. */
+    private fun browserAgent(raw: String) = PageHealth.browserAgent(raw)
 
     private fun emit(event: WorkspaceEvent) { main.post { events(event) } }
 
@@ -60,15 +87,39 @@ class ProviderHost(
             allowFileAccess = false
             allowContentAccess = false
             mixedContentMode = WebSettings.MIXED_CONTENT_NEVER_ALLOW
-            setSupportMultipleWindows(false)
-            javaScriptCanOpenWindowsAutomatically = false
+            setSupportMultipleWindows(true)
+            javaScriptCanOpenWindowsAutomatically = true
+            userAgentString = browserAgent(userAgentString)
         }
         CookieManager.getInstance().setAcceptCookie(true)
         // Third-party cookies are required by the identity providers' sign-in redirects (OAuth, SSO).
         CookieManager.getInstance().setAcceptThirdPartyCookies(view, true)
+        view.webChromeClient = object : WebChromeClient() {
+            override fun onCreateWindow(v: WebView, isDialog: Boolean, isUserGesture: Boolean, resultMsg: Message): Boolean {
+                val transport = resultMsg.obj as? WebView.WebViewTransport ?: return false
+                closePopup()
+                val child = WebView(context).also(::configurePopup)
+                transport.webView = child
+                resultMsg.sendToTarget()
+                _popup.value = child
+                return true
+            }
+            override fun onCloseWindow(window: WebView) { if (window === _popup.value) closePopup() }
+        }
         view.webViewClient = object : WebViewClient() {
+            override fun onPageStarted(v: WebView, url: String?, favicon: Bitmap?) { if (v === _views.value) scheduleBlankCheck() }
+            override fun onReceivedError(v: WebView, request: WebResourceRequest, error: WebResourceError) {
+                if (request.isForMainFrame && v === _views.value && Providers.navigable(request.url.toString())) blank()
+            }
+            override fun onRenderProcessGone(v: WebView, detail: RenderProcessGoneDetail): Boolean {
+                // Returning false would crash the app; true means we replace the dead view. The WebView needs a fresh view either way.
+                if (v === _views.value) blank()
+                else if (v === _popup.value) closePopup()
+                return true
+            }
             override fun shouldOverrideUrlLoading(v: WebView, request: WebResourceRequest) = !Providers.navigable(request.url.toString())
             override fun onPageFinished(v: WebView, url: String?) {
+                if (v !== _views.value) return
                 val p = current ?: return
                 if (!Providers.navigable(url)) return
                 if (!readySent) {
@@ -106,12 +157,51 @@ class ProviderHost(
         }
     }
 
+    /** A sign-in pop-up: same JavaScript and cookies as the page, https only, and no native listener (it can message nothing). */
+    @SuppressLint("SetJavaScriptEnabled")
+    private fun configurePopup(popup: WebView) {
+        popup.settings.apply {
+            javaScriptEnabled = true
+            domStorageEnabled = true
+            allowFileAccess = false
+            allowContentAccess = false
+            mixedContentMode = WebSettings.MIXED_CONTENT_NEVER_ALLOW
+            setSupportMultipleWindows(false)
+            javaScriptCanOpenWindowsAutomatically = true
+            userAgentString = browserAgent(userAgentString)
+        }
+        CookieManager.getInstance().setAcceptThirdPartyCookies(popup, true)
+        popup.webChromeClient = object : WebChromeClient() { override fun onCloseWindow(window: WebView) { closePopup() } }
+        popup.webViewClient = object : WebViewClient() {
+            override fun shouldOverrideUrlLoading(v: WebView, request: WebResourceRequest) = !Providers.navigable(request.url.toString())
+            override fun onRenderProcessGone(v: WebView, detail: RenderProcessGoneDetail): Boolean { closePopup(); return true }
+        }
+    }
+
+    private var rebuildOnNextOpen = false
+
+    private fun blank() { val p = current ?: return; rebuildOnNextOpen = true; emit(WorkspaceEvent.Blank(p.id)) }
+
+    /**
+     * A page that never finishes, or finishes with nothing drawn, is reported blank. Checked after load starts (never
+     * finishes) and again after it should have rendered. Read-only: one measuring script, no changes to the page.
+     */
+    private fun scheduleBlankCheck() {
+        val session = epoch
+        for (delayMs in listOf(12_000L, 30_000L)) main.postDelayed({
+            val p = current ?: return@postDelayed
+            if (epoch != session || !Providers.onProviderHost(p, view.url)) return@postDelayed
+            view.evaluateJavascript(PageHealth.SCRIPT) { json -> if (epoch == session && PageHealth.isBlank(json)) blank() }
+        }, delayMs)
+    }
+
     fun start() {
         ContextCompat.registerReceiver(context, downloadDone, IntentFilter(DownloadManager.ACTION_DOWNLOAD_COMPLETE), ContextCompat.RECEIVER_EXPORTED)
     }
 
     fun destroy() {
         try { context.unregisterReceiver(downloadDone) } catch (_: IllegalArgumentException) {}
+        closePopup()
         view.destroy()
     }
 
@@ -123,11 +213,13 @@ class ProviderHost(
     override fun open(provider: String) {
         val p = Providers.get(provider) ?: return
         current = p; readySent = false; authorized = false; pendingId = null; epoch++
+        if (rebuildOnNextOpen) { rebuildOnNextOpen = false; rebuild() }
         if (!listenerSupported) { emit(WorkspaceEvent.Ready(provider, false)); return }
         view.loadUrl(p.url)
     }
 
-    override fun close() { current = null; authorized = false; pendingId = null; readySent = false; epoch++; view.loadUrl("about:blank") }
+    /** A fresh WebView on every close: reusing one after about:blank is a suspect for the blank page on reopen. */
+    override fun close() { current = null; authorized = false; pendingId = null; readySent = false; epoch++; rebuild() }
 
     /** The overlay locked itself (timeout, rejected send, page left): drop native authorization and any request in flight. */
     override fun lock() { authorized = false; pendingId = null; epoch++ }

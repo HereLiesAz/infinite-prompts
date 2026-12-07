@@ -32,6 +32,8 @@ sealed interface WorkspaceEvent {
     data class Result(val id: String?, val ok: Boolean, val state: String?, val message: String?) : WorkspaceEvent
     data class Download(val record: DownloadRecord) : WorkspaceEvent
     data object DownloadUnavailable : WorkspaceEvent
+    /** The provider page drew nothing, failed to load, or its renderer died: the view needs a fresh start. */
+    data class Blank(val provider: String?) : WorkspaceEvent
 
     companion object {
         /** Parse a native event; malformed or non-object input yields null and changes nothing. */
@@ -42,6 +44,7 @@ sealed interface WorkspaceEvent {
             return when (str("type")) {
                 "ready" -> Ready(str("provider"), ok())
                 "left" -> Left
+                "blank" -> Blank(str("provider"))
                 "result" -> Result(str("id"), ok(), str("state"), str("message"))
                 "download-unavailable" -> DownloadUnavailable
                 "download" -> {
@@ -68,6 +71,8 @@ data class WorkspaceState(
     val opening: Boolean = false,
     val busy: Boolean = false,
     val expanded: Boolean = true,
+    /** The provider page is blank or failed; see [Workspace.BLANK_MESSAGE]. Cleared by the next open. */
+    val blank: Boolean = false,
     val message: String = "Choose a provider to load the live website.",
 ) {
     /** The prompt overlay exists only after sign-in is acknowledged and the composer probe passed. */
@@ -93,6 +98,8 @@ class Workspace(
     companion object {
         const val REQUEST_TIMEOUT_MS = 75_000L
         const val MAX_PROMPT = 8000
+        /** Shown whenever the provider page is blank. A stuck WebView process is only fully reset by ending the app. */
+        const val BLANK_MESSAGE = "The page is blank. Close the app completely, then open it again. Or try Retry."
     }
 
     private class Pending(val id: String, val deferred: CompletableDeferred<WorkspaceEvent.Result>, val timer: Job)
@@ -134,6 +141,11 @@ class Workspace(
                 lock()
                 report(if (event.ok) "Sign in on the visible website, then select I have signed in." else "Provider page unavailable. Prompt overlay locked.")
             }
+            is WorkspaceEvent.Blank -> if (s.provider != null && (event.provider == null || event.provider == s.provider)) {
+                update { it.copy(ready = false, opening = false, blank = true) }
+                lock()
+                report(BLANK_MESSAGE)
+            }
             WorkspaceEvent.Left -> if (s.provider != null && (s.authorized || s.ready)) {
                 update { it.copy(ready = false) }
                 lock()
@@ -151,7 +163,7 @@ class Workspace(
         if (Providers.get(id) == null) throw WorkspaceError("Unknown provider.")
         if (_state.value.opening || pending != null) throw WorkspaceError("Browser request already running.")
         reset()
-        update { it.copy(opening = true, provider = id) }
+        update { it.copy(opening = true, provider = id, blank = false) }
         report("Loading ${Providers.get(id)!!.name}…")
         transport.open(id)
     }
