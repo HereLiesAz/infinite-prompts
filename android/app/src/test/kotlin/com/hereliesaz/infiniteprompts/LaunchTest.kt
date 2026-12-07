@@ -8,6 +8,7 @@ import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
@@ -70,7 +71,7 @@ class LaunchTest {
     }
 
     @Test fun theStudyScreenOpensFromThePanel() {
-        rule.onNodeWithTag("study-toggle").performClick()
+        rule.onNodeWithTag("study-toggle").performScrollTo().performClick()
         rule.onNodeWithTag("study").assertExists()
         rule.onNodeWithTag("study-start").assertExists()
     }
