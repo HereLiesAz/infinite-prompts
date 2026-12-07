@@ -1,0 +1,8 @@
+{
+  "model": "sentence-transformers/all-MiniLM-L6-v2",
+  "revision": "8b3219a92973c328a8e22fadcfa821b5dc75636a",
+  "dimension": 384,
+  "weightsSha256": "c01c3fb6f89996e15c1cb92ea3fa9cc3c76e9f385ed0b88ca71aebfad2be1547",
+  "tokenizerSha256": "be50c3628f2bf5bb5e3a7f17b1f74611b2561a3a27eeab05e5aa30f411572037",
+  "pinnedWeights": true
+}

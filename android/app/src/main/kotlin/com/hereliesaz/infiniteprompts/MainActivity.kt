@@ -10,6 +10,9 @@ import androidx.activity.OnBackPressedCallback
 import androidx.activity.compose.setContent
 import androidx.core.content.FileProvider
 import androidx.lifecycle.lifecycleScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import android.webkit.WebView
 import java.io.File
 import java.util.UUID
@@ -23,6 +26,7 @@ class MainActivity : ComponentActivity() {
     private lateinit var host: ProviderHost
     private lateinit var controller: PromptController
     private lateinit var model: LocalModelHost
+    private lateinit var study: StudyController
     private var started = false
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -40,12 +44,14 @@ class MainActivity : ComponentActivity() {
             host = ProviderHost(this, composer) { controller.workspace.onEvent(it) }
             controller = PromptController(lifecycleScope, host, { UUID.randomUUID().toString() }, PreferencesStore(this)) { kotlin.random.Random.nextDouble() }
             model = LocalModelHost(lifecycleScope, ModelStore(File(filesDir, "models")), controller)
+            study = StudyController(controller) { UUID.randomUUID().toString() }
             model.loadIfInstalled()
+            loadGraph()
             host.start()
             onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
                 override fun handleOnBackPressed() { if (!host.goBack()) { isEnabled = false; onBackPressedDispatcher.onBackPressed() } }
             })
-            setContent { InfinitePromptsTheme { PromptScreen(controller, model, host.view, ::share) } }
+            setContent { InfinitePromptsTheme { PromptScreen(controller, model, study, host.view, ::share) } }
             // Launch shows the live provider site at once; the user signs in there. Loading a page sends nothing.
             // The panel stays locked until sign-in is confirmed (Workspace), whatever happens here.
             runCatching { controller.workspace.open(controller.state.value.provider) }
@@ -56,6 +62,21 @@ class MainActivity : ComponentActivity() {
             return
         }
         started = true
+    }
+
+    /** The structural modes need the concept catalog; it is validated off the main thread and a failure is reported, never ignored. */
+    private fun loadGraph() {
+        lifecycleScope.launch {
+            try {
+                val engine = withContext(Dispatchers.Default) {
+                    fun asset(name: String) = assets.open("graph/$name").use { String(it.readBytes(), Charsets.UTF_8) }
+                    GraphEngine(GraphCatalog(asset("concept-rows.tsv"), asset("definitions.tsv"), asset("embeddings.tsv"), asset("embeddings.json")))
+                }
+                controller.graph = engine
+            } catch (e: Exception) {
+                controller.report("The concept graph could not load: ${e.message ?: e.javaClass.simpleName}. Pattern mode still works.")
+            }
+        }
     }
 
     /** A plain View screen (no Compose, no WebView) so that it can always draw. */

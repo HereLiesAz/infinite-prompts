@@ -24,7 +24,7 @@ data class PromptState(
     val provider: String = "midjourney",
     val status: String = "",
     val sending: Boolean = false,
-    /** "pattern" (grammar) or "lfm" (on-device model). */
+    /** "pattern" (grammar), or an on-device model mode: "lfm" (graph + model), "hybrid" (graph + grammar seed), "adaptive" (hybrid with more feedback). */
     val mode: String = "pattern",
 ) {
     val core get() = JsText.trim(premise)
@@ -47,6 +47,14 @@ class PromptController(
     /** The on-device model, once installed. Null means "lfm" mode fails visibly; it never falls back to the grammar. */
     var engine: InferenceEngine? = null
 
+    /** The concept graph the structural modes read; null until the host has loaded and validated the catalog. */
+    var graph: GraphEngine? = null
+        set(value) { field = value; associations = value?.let { GraphEngine.loadHistory(load(GraphEngine.KEY), it.catalog) } ?: emptyList() }
+    private var associations: List<Association> = emptyList()
+
+    /** The recorded provenance of generated premises, for the blind study's isolated copy. */
+    fun associationSnapshot(): List<Association> = associations
+
     companion object {
         const val KEPT_KEY = "otherwise.kept"
         const val RECENT_KEY = "otherwise.recent"
@@ -55,6 +63,7 @@ class PromptController(
         const val MODE_KEY = "otherwise.mode"
         const val EXPORT_NAME = "infinite-prompts.txt"
         private const val RECENT_LIMIT = 500
+        val MODES = listOf("pattern", "lfm", "hybrid", "adaptive")
     }
 
     private fun load(key: String): JsonElement? = store.get(key)?.let { try { Json.parseToJsonElement(it) } catch (_: Exception) { null } }
@@ -69,7 +78,7 @@ class PromptController(
             ratings = Feedback.loadRatings(load(Feedback.RATING_KEY), load(REJECTED_KEY)),
             evidence = DownloadEvidence.load(load(DownloadEvidence.KEY)),
             provider = (load(TARGET_KEY) as? JsonPrimitive)?.takeIf { it.isString && Providers.get(it.content) != null }?.content ?: "midjourney",
-            mode = (load(MODE_KEY) as? JsonPrimitive)?.takeIf { it.isString && it.content == "lfm" }?.content ?: "pattern",
+            mode = (load(MODE_KEY) as? JsonPrimitive)?.takeIf { it.isString && it.content in MODES && it.content != "pattern" }?.content ?: "pattern",
         ),
     )
     val state: StateFlow<PromptState> = _state
@@ -116,20 +125,34 @@ class PromptController(
         _state.value = _state.value.copy(premise = core)
     }
 
-    fun setMode(mode: String) { if (mode == "pattern" || mode == "lfm") { _state.value = _state.value.copy(mode = mode); store.put(MODE_KEY, JsonPrimitive(mode).toString()) } }
+    fun setMode(mode: String) { if (mode in MODES) { _state.value = _state.value.copy(mode = mode); store.put(MODE_KEY, JsonPrimitive(mode).toString()) } }
 
-    /** Generate with the selected mode. The local model is slow; a session change while it runs discards the result. */
+    /**
+     * Generate with the selected mode (app/app.mjs `fresh`). The model modes pick a least-used structural gap, give
+     * the model the gap and the current feedback (a grammar seed too, for hybrid and adaptive), and record the
+     * association only for a premise that was actually produced. The local model is slow; a session change while it
+     * runs discards the result. A failure is reported and nothing is substituted: a fallback is never sent.
+     */
     suspend fun generateSelected(session: Int?): Boolean {
-        if (_state.value.mode != "lfm") return generate(session)
+        val mode = _state.value.mode
+        if (mode == "pattern") return generate(session)
         if (session == null || workspace.session() != session) return false
         val model = engine ?: run { status("The local model is not installed."); return false }
+        val concepts = graph ?: run { status("The concept graph is not loaded."); return false }
         return try {
-            status("Generating on this device…")
+            status("Finding a remote conceptual association…")
             val learned = learningRatings()
             val examples = Feedback.examples(learned)
-            val premise = model.generate(LocalInput(null, examples.liked, examples.rejected, recent), "lfm", "")
+            val seed = if (mode == "lfm") "" else procedural()
+            val gap = concepts.next(associations, learned, rng)
             if (workspace.session() != session) return false
-            display(premise); status(""); true
+            status("Generating on this device…")
+            val premise = model.generate(LocalInput(gap, examples.liked, examples.rejected, recent), mode, seed)
+            if (workspace.session() != session) return false
+            display(premise)
+            associations = GraphEngine.remember(associations, premise, gap)
+            save(GraphEngine.KEY, GraphEngine.toJson(associations))
+            status("Generated on device from a structural gap."); true
         } catch (e: kotlinx.coroutines.CancellationException) { throw e }
         catch (e: Exception) { status(e.message ?: "Could not generate a premise."); false }
     }
