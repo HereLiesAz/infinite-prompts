@@ -42,3 +42,7 @@ Nothing here publishes by itself. A release happens only when Az says so.
 - **First launch** downloads Chromium (about 100 MB) from the KCEF release host into the user's data directory.
 - **CI evidence.** `desktop-test` (compile and unit tests) and `desktop-package-smoke` (`.deb`) in `ci.yml` passed on PR 24; neither starts the app.
 - **Not yet verified.** A launch on any OS, `.msi` and `.dmg` builds, and everything in [DESKTOP.md](DESKTOP.md) under "Verified and not".
+
+## Root `gradlew` stub
+
+The central Android workflows run `chmod +x gradlew` at the repository root, but the Gradle project is in `android/`. The root `gradlew` is a two-line stub that delegates to `android/gradlew`; it exists only to satisfy that step. The release profile's build command still runs `cd android && ./gradlew`.
