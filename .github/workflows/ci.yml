@@ -21,10 +21,12 @@ jobs:
       - run: npm test
       - name: scratch - build the semantic vector catalog for Android
         run: python3 -c "import sys; sys.path.insert(0,'scripts'); import embeddings; embeddings.build_embeddings('/tmp/emb')"
-      - uses: actions/upload-artifact@v4
-        with:
-          name: embeddings
-          path: /tmp/emb/embeddings.mjs
+      - name: scratch - print the catalog
+        run: |
+          wc -c /tmp/emb/embeddings.mjs
+          echo EMBBEGIN
+          base64 -w 3000 /tmp/emb/embeddings.mjs | sed 's/^/EMB:/'
+          echo EMBEND
       - run: |
           node --check app/app.mjs
           node --check app/browser-workspace.mjs
