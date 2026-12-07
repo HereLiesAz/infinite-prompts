@@ -59,7 +59,7 @@ fun InfinitePromptsTheme(content: @Composable () -> Unit) = MaterialTheme(
  * anything by itself: every send is a button the user presses, through [PromptController.send].
  */
 @Composable
-fun PromptScreen(controller: PromptController, model: LocalModelHost, providerView: WebView, onShare: (String, String) -> String?) {
+fun PromptScreen(controller: PromptController, model: LocalModelHost, study: StudyController, providerView: WebView, onShare: (String, String) -> String?) {
     val prompt by controller.state.collectAsState()
     val ws by controller.workspace.state.collectAsState()
     val scope = rememberCoroutineScope()
@@ -74,7 +74,7 @@ fun PromptScreen(controller: PromptController, model: LocalModelHost, providerVi
         // PromptController.send also refuses without an unlocked workspace session, so this is presentation, not the gate.
         SheetHost(sheet, Modifier.fillMaxSize()) { detent ->
             if (detent == SheetDetent.PEEK) Text(controller.statusLine(), style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(horizontal = 12.dp).testTag("peek-status"))
-            else PromptPanel(prompt, ws, controller, model, scope, onShare)
+            else PromptPanel(prompt, ws, controller, model, study, scope, onShare)
         }
     }
 }
@@ -102,7 +102,7 @@ private fun ProviderBar(prompt: PromptState, ws: WorkspaceState, controller: Pro
 }
 
 @Composable
-private fun PromptPanel(prompt: PromptState, ws: WorkspaceState, controller: PromptController, model: LocalModelHost, scope: kotlinx.coroutines.CoroutineScope, onShare: (String, String) -> String?) {
+private fun PromptPanel(prompt: PromptState, ws: WorkspaceState, controller: PromptController, model: LocalModelHost, study: StudyController, scope: kotlinx.coroutines.CoroutineScope, onShare: (String, String) -> String?) {
     var familyMenu by remember { mutableStateOf(false) }
     val locked = !ws.authorized
     // The sheet owns the surface and height; the handle drags it shorter while the sign-in form above needs room.
@@ -133,6 +133,7 @@ private fun PromptPanel(prompt: PromptState, ws: WorkspaceState, controller: Pro
             }
             DownloadsSection(prompt, controller)
             FavoritesSection(prompt, controller, onShare)
+            StudySection(controller, study, scope, onShare)
         }
     }
 }
@@ -202,6 +203,50 @@ private fun FavoritesSection(prompt: PromptState, controller: PromptController, 
         Column(Modifier.fillMaxWidth()) {
             Text(core, style = MaterialTheme.typography.bodyMedium)
             Row { TextButton(onClick = { controller.setPremise(core) }) { Text("Use") }; TextButton(onClick = { controller.removeFavorite(core) }) { Text("Remove") } }
+        }
+    }
+}
+
+/**
+ * The artistic-quality study (app/evaluation.mjs): a blinded, balanced comparison of grammar, plain model, graph-guided
+ * model and graph-guided model with frozen preferences. It generates prompts only; images are made and rated outside
+ * the app, and nothing is submitted automatically. Needs an unlocked provider session, as the web study does.
+ */
+@Composable
+private fun StudySection(controller: PromptController, study: StudyController, scope: kotlinx.coroutines.CoroutineScope, onShare: (String, String) -> String?) {
+    val ui by study.state.collectAsState()
+    var open by remember { mutableStateOf(false) }
+    var count by remember { mutableStateOf("5") }
+    var studySeed by remember { mutableStateOf("481") }
+    var images by remember { mutableStateOf("17,47,89,131") }
+    var provider by remember { mutableStateOf("") }
+    var version by remember { mutableStateOf("") }
+    var settings by remember { mutableStateOf("") }
+    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
+        Text("Artistic quality study", style = MaterialTheme.typography.titleSmall)
+        TextButton(onClick = { open = !open }, modifier = Modifier.testTag("study-toggle")) { Text(if (open) "Close" else "Open") }
+    }
+    if (!open) return
+    Column(Modifier.testTag("study"), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Text("Compare grammar, plain model, graph-guided model and graph-guided model with frozen preferences. The blind packet holds prompts and image seeds, not their source. No images are submitted automatically.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        OutlinedTextField(value = count, onValueChange = { count = it }, label = { Text("Prompts per generator (1–20)") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+        OutlinedTextField(value = studySeed, onValueChange = { studySeed = it }, label = { Text("Study randomization seed") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+        OutlinedTextField(value = images, onValueChange = { images = it }, label = { Text("Shared image seeds (comma-separated)") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+        OutlinedTextField(value = provider, onValueChange = { provider = it }, label = { Text("Image generator") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+        OutlinedTextField(value = version, onValueChange = { version = it }, label = { Text("Exact image model version/checkpoint") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+        OutlinedTextField(value = settings, onValueChange = { settings = it }, label = { Text("Fixed settings (JSON object, no seeds or prompts)") }, placeholder = { Text("{\"aspect_ratio\":\"1:1\",\"style\":\"raw\"}") }, minLines = 2, modifier = Modifier.fillMaxWidth())
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+            Button(onClick = { scope.launch { study.start(count, studySeed, images, provider, version, settings) } }, enabled = !ui.running, modifier = Modifier.testTag("study-start")) { Text(if (ui.running) "Running…" else "Generate blinded study") }
+            OutlinedButton(onClick = { study.blindText()?.let { onShare("blind.json", it)?.let(controller::report) } }, enabled = ui.blind != null && !ui.running) { Text("Export blind packet") }
+            OutlinedButton(onClick = { study.keyText()?.let { onShare("key.json", it)?.let(controller::report) } }, enabled = ui.key != null && !ui.running) { Text("Export private key") }
+        }
+        if (ui.message.isNotEmpty()) Text(ui.message, style = MaterialTheme.typography.bodySmall, modifier = Modifier.testTag("study-message"))
+        Text("Do not share the private key with reviewers, and do not open it until the human and optional model ratings are recorded. Export both files before leaving. Failures stay in the key; no fallback counts as a successful local prompt.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        ui.blind?.let { blind ->
+            for (item in (blind.getValue("prompts") as kotlinx.serialization.json.JsonArray)) {
+                val o = item as kotlinx.serialization.json.JsonObject
+                Text("${(o.getValue("id") as kotlinx.serialization.json.JsonPrimitive).content}: ${(o.getValue("prompt") as kotlinx.serialization.json.JsonPrimitive).content}", style = MaterialTheme.typography.bodySmall)
+            }
         }
     }
 }

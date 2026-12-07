@@ -52,6 +52,9 @@ class PromptController(
         set(value) { field = value; associations = value?.let { GraphEngine.loadHistory(load(GraphEngine.KEY), it.catalog) } ?: emptyList() }
     private var associations: List<Association> = emptyList()
 
+    /** The recorded provenance of generated premises, for the blind study's isolated copy. */
+    fun associationSnapshot(): List<Association> = associations
+
     companion object {
         const val KEPT_KEY = "otherwise.kept"
         const val RECENT_KEY = "otherwise.recent"

@@ -68,4 +68,10 @@ class LaunchTest {
         rule.onNodeWithTag("peek-status").assertExists()
         rule.onNodeWithTag("prompt-panel").assertDoesNotExist()
     }
+
+    @Test fun theStudyScreenOpensFromThePanel() {
+        rule.onNodeWithTag("study-toggle").performClick()
+        rule.onNodeWithTag("study").assertExists()
+        rule.onNodeWithTag("study-start").assertExists()
+    }
 }
