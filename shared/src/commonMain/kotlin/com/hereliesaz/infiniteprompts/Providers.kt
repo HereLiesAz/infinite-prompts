@@ -55,7 +55,9 @@ object PageHealth {
     /** Blank: nothing readable and almost no elements. Unparseable or missing measurements count as blank. */
     fun isBlank(json: String?): Boolean {
         val raw = json?.trim()?.removeSurrounding("\"")?.replace("\\\"", "\"") ?: return true
-        fun num(key: String) = Regex("\"$key\":(\\d+)").find(raw)?.groupValues?.get(1)?.toIntOrNull() ?: return true
-        return num("t") == 0 && num("e") < 8
+        fun num(key: String): Int? = Regex("\"$key\":(\\d+)").find(raw)?.groupValues?.get(1)?.toIntOrNull()
+        val text = num("t") ?: return true
+        val elements = num("e") ?: return true
+        return text == 0 && elements < 8
     }
 }
