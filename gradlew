@@ -1,4 +1,7 @@
 #!/bin/sh
-# The central Android release workflow runs `chmod +x gradlew` at the repository root. The Gradle project lives
-# in android/, so this stub exists only to satisfy that step; builds run android/gradlew (see docs/RELEASE.md).
-exec "$(dirname "$0")/android/gradlew" "$@"
+# Root shim: the central Android release workflows (HereLiesAz/workflows) assume a Gradle
+# wrapper at the repository root, but this repository's wrapper lives in android/. The release
+# profiles run the real build from android/ themselves; this exists so the generic
+# `chmod +x gradlew` step finds a file, and delegates if anything calls it.
+d=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
+cd "$d/android" && exec ./gradlew "$@"

@@ -60,7 +60,7 @@ cd android
 ./gradlew :app:assembleRelease :app:bundleRelease   # unsigned unless the release workflow injects the key
 ~~~
 
-The only web asset packaged is `extension/composer.mjs` as `composer.js`. Versions come from the repository's `version.properties` (`a.b.c.d`); the central release workflows pass `-PversionCodeOverride` and `-PversionNameOverride`, and signing is injected through `KEYSTORE_FILE`, `KEYSTORE_PASSWORD`, `KEY_ALIAS` and `KEY_PASSWORD`.
+The only web asset packaged is `extension/composer.mjs` as `composer.js`. Versions come from the repository's `version.properties` (`a.b.c.d`); the central release workflows pass `-PversionCodeOverride` and `-PversionNameOverride`, and signing is injected through `KEYSTORE_FILE`, `KEYSTORE_PASSWORD`, `KEY_ALIAS` and `KEY_PASSWORD`. The repository root carries a `gradlew` shim that delegates to `android/gradlew`: the central workflows run `chmod +x gradlew` at the root before the profile's own `cd android && ./gradlew ...` build, and the first release run (workflows run 47769368757) failed there for want of that file.
 
 ## Limits
 
