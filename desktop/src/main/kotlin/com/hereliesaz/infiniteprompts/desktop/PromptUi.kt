@@ -38,7 +38,6 @@ import com.hereliesaz.infiniteprompts.PromptState
 import com.hereliesaz.infiniteprompts.Providers
 import com.hereliesaz.infiniteprompts.WorkspaceState
 import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 
 private val Ink = Color(0xFF191919)

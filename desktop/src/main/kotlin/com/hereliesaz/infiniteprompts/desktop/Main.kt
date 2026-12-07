@@ -1,3 +1,5 @@
+@file:OptIn(ExperimentalComposeUiApi::class) // DialogModalityType / WindowDecoration: the only way to open a modeless owned window
+
 package com.hereliesaz.infiniteprompts.desktop
 
 import androidx.compose.foundation.background
@@ -19,6 +21,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.awt.SwingPanel
 import androidx.compose.ui.graphics.Color
