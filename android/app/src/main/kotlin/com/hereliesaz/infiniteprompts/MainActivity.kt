@@ -25,11 +25,16 @@ import java.util.UUID
  * is one explicit user action with no retry; closing or leaving the provider's site locks it again.
  */
 class MainActivity : ComponentActivity() {
-    private lateinit var host: ProviderHost
+    private lateinit var host: PageHost
     private lateinit var controller: PromptController
     private lateinit var model: LocalModelHost
     private lateinit var study: StudyController
     private var started = false
+
+    companion object {
+        /** Builds the page host. Tests replace it with a plain-View host: the browser engine's native libraries do not load under Robolectric. */
+        var hostFactory: (MainActivity, String, (WorkspaceEvent) -> Unit) -> PageHost = { activity, composer, events -> ProviderHost(activity, composer, events) }
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -43,7 +48,7 @@ class MainActivity : ComponentActivity() {
         try {
             WebView.setWebContentsDebuggingEnabled(BuildConfig.DEBUG)
             val composer = assets.open("web/composer.js").use { String(it.readBytes(), Charsets.UTF_8) }
-            host = ProviderHost(this, composer) { controller.workspace.onEvent(it) }
+            host = hostFactory(this, composer) { controller.workspace.onEvent(it) }
             controller = PromptController(lifecycleScope, host, { UUID.randomUUID().toString() }, PreferencesStore(this)) { kotlin.random.Random.nextDouble() }
             model = LocalModelHost(lifecycleScope, ModelStore(File(filesDir, "models")), controller)
             study = StudyController(controller) { UUID.randomUUID().toString() }
@@ -55,9 +60,7 @@ class MainActivity : ComponentActivity() {
             })
             setContent {
                 InfinitePromptsTheme {
-                    val view by host.views.collectAsState()
-                    val popup by host.popup.collectAsState()
-                    PromptScreen(controller, model, study, view, popup, host::closePopup, ::share)
+                    PromptScreen(controller, model, study, host, ::share)
                 }
             }
             // Launch shows the live provider site at once; the user signs in there. Loading a page sends nothing.

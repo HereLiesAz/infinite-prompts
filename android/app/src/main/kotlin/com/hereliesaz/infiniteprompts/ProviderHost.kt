@@ -47,7 +47,7 @@ class ProviderHost(
     private val context: Context,
     private val composer: String,
     private val events: (WorkspaceEvent) -> Unit,
-) : WorkspaceTransport {
+) : PageHost {
     private val main = Handler(Looper.getMainLooper())
     private var current: Providers.Provider? = null
     private var readySent = false
@@ -65,12 +65,12 @@ class ProviderHost(
 
     private val _views = MutableStateFlow(WebView(context).also(::configure))
     /** The current provider WebView. It is replaced (never reused) after Close, a blank page or a renderer crash. */
-    val views: StateFlow<WebView> = _views
+    override val views: StateFlow<WebView> = _views
     val view: WebView get() = _views.value
 
     private val _popup = MutableStateFlow<WebView?>(null)
     /** The sign-in pop-up window the page opened (window.open), shown by the UI above the page; null when none. */
-    val popup: StateFlow<WebView?> = _popup
+    override val popup: StateFlow<WebView?> = _popup
 
     /** Replace the WebView with a fresh one. Cookies are process-wide, so sign-in survives; page state does not. */
     private fun rebuild() {
@@ -80,7 +80,7 @@ class ProviderHost(
         old.stopLoading(); main.post { old.destroy() }
     }
 
-    fun closePopup() { _popup.value?.let { it.stopLoading(); main.post { it.destroy() } }; _popup.value = null }
+    override fun closePopup() { _popup.value?.let { it.stopLoading(); main.post { it.destroy() } }; _popup.value = null }
 
     /** Chrome-like user agent: a stock WebView's `; wv` and `Version/x.x` markers get it refused or blanked by Google sign-in and bot checks. */
     private fun browserAgent(raw: String) = PageHealth.browserAgent(raw)
@@ -249,18 +249,22 @@ class ProviderHost(
         }, delayMs)
     }
 
-    fun start() {
+    override fun start() {
         ContextCompat.registerReceiver(context, downloadDone, IntentFilter(DownloadManager.ACTION_DOWNLOAD_COMPLETE), ContextCompat.RECEIVER_EXPORTED)
     }
 
-    fun destroy() {
+    override fun destroy() {
         try { context.unregisterReceiver(downloadDone) } catch (_: IllegalArgumentException) {}
         closePopup()
         view.destroy()
     }
 
     /** Back navigates inside the provider page; false when there is nowhere to go. */
-    fun goBack(): Boolean = if (current != null && view.canGoBack()) { view.goBack(); true } else false
+    override fun canGoBack(): Boolean = current != null && view.canGoBack()
+
+    override fun goBack(): Boolean = if (current != null && view.canGoBack()) { view.goBack(); true } else false
+
+    override fun reload() { view.reload() }
 
     // ---- WorkspaceTransport ----
 
