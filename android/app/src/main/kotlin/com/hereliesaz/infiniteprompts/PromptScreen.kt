@@ -2,7 +2,8 @@ package com.hereliesaz.infiniteprompts
 
 import android.annotation.SuppressLint
 import android.view.MotionEvent
-import android.webkit.WebView
+import android.widget.Toast
+import android.view.View
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -49,7 +50,7 @@ import kotlinx.coroutines.launch
  * sign-in is confirmed and the composer probe has passed.
  */
 @Composable
-fun PromptScreen(controller: PromptController, model: LocalModelHost, study: StudyController, providerView: WebView, popup: WebView?, onClosePopup: () -> Unit, onShare: (String, String) -> String?) {
+fun PromptScreen(controller: PromptController, model: LocalModelHost, study: StudyController, host: PageHost, onShare: (String, String) -> String?) {
     val prompt by controller.state.collectAsState()
     val ws by controller.workspace.state.collectAsState()
     val installed by model.installed.collectAsState()
@@ -58,8 +59,10 @@ fun PromptScreen(controller: PromptController, model: LocalModelHost, study: Stu
     val studyUi by study.state.collectAsState()
     val scope = rememberCoroutineScope()
     val orb = remember { OrbState() }
+    val providerView by host.views.collectAsState()
+    val popup by host.popup.collectAsState()
     // History is not observable; read it when the panel opens or the page reports something.
-    val canGoBack = remember(orb.expanded, ws.message, ws.provider, popup) { popup != null || providerView.canGoBack() }
+    val canGoBack = remember(orb.expanded, ws.message, ws.provider, popup) { popup != null || host.canGoBack() }
     val evidence = prompt.evidence
     val entries = orbActions(
         OrbContext(
@@ -71,6 +74,12 @@ fun PromptScreen(controller: PromptController, model: LocalModelHost, study: Stu
             studyRunning = studyUi.running, hasBlind = studyUi.blind != null, hasKey = studyUi.key != null,
         ),
     )
+    // The orb has no text area, so the workspace's status and failures ("composer unavailable", "page is blank", a
+    // download that could not start) surface as a system toast. Without this a failed confirm or send is silent.
+    val context = LocalContext.current
+    LaunchedEffect(ws.message) {
+        if (ws.message.isNotBlank() && ws.message != WorkspaceState().message) Toast.makeText(context, ws.message, Toast.LENGTH_LONG).show()
+    }
     // A change of context makes an open panel stale.
     LaunchedEffect(ws.provider, ws.blank, ws.authorized, prompt.sending) { orb.collapse() }
     Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).safeDrawingPadding()) {
@@ -94,8 +103,8 @@ fun PromptScreen(controller: PromptController, model: LocalModelHost, study: Stu
                     OrbAction.Prompt -> orb.openPrompt()
                     OrbAction.Places -> orb.openPlaces()
                     // The page's own history, never a send. A sign-in pop-up closes first.
-                    OrbAction.Back -> if (popup != null) onClosePopup() else if (providerView.canGoBack()) providerView.goBack()
-                    OrbAction.Reload -> providerView.reload()
+                    OrbAction.Back -> if (popup != null) host.closePopup() else host.goBack()
+                    OrbAction.Reload -> host.reload()
                     OrbAction.CloseBrowser -> controller.workspace.closeBrowser()
                     OrbAction.Sending -> Unit
                     OrbAction.Keep -> controller.toggleFavorite()
@@ -124,7 +133,7 @@ fun PromptScreen(controller: PromptController, model: LocalModelHost, study: Stu
                 scope.launch { controller.send(generateNew = false) }
             },
         )
-        if (popup != null) SignInWindow(popup, onClosePopup)
+        popup?.let { SignInWindow(it, host::closePopup) }
     }
 }
 
@@ -141,7 +150,7 @@ private fun AppIcon() {
 /** The page under the orb. Any touch on it fades the orb (a double tap on the orb brings it back); the touch is never consumed. */
 @SuppressLint("ClickableViewAccessibility")
 @Composable
-private fun ProviderPage(view: WebView, orb: OrbState) {
+private fun ProviderPage(view: View, orb: OrbState) {
     AndroidView(
         factory = { view },
         update = { it.setOnTouchListener { _, e -> if (e.actionMasked == MotionEvent.ACTION_DOWN) orb.appTouched(); false } },
@@ -151,7 +160,7 @@ private fun ProviderPage(view: WebView, orb: OrbState) {
 
 /** The pop-up window of a provider page (OAuth sign-in), full over the page; closes by its chip or the page's own window.close(). */
 @Composable
-private fun SignInWindow(popup: WebView, onClose: () -> Unit) {
+private fun SignInWindow(popup: View, onClose: () -> Unit) {
     Surface(Modifier.fillMaxSize().padding(8.dp).testTag("popup-window"), shape = RoundedCornerShape(12.dp), color = MaterialTheme.colorScheme.surface, border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline)) {
         Column {
             Row(Modifier.fillMaxWidth().padding(8.dp), verticalAlignment = Alignment.CenterVertically) {

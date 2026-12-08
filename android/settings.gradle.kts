@@ -10,6 +10,11 @@ dependencyResolutionManagement {
     repositories {
         google()
         mavenCentral()
+        // GeckoView, Firefox's engine: passkeys, extensions and a browser's sign-in compatibility that a stock WebView lacks.
+        maven {
+            url = uri("https://maven.mozilla.org/maven2/")
+            content { includeGroup("org.mozilla.geckoview") }
+        }
         // convey and conveyance-core, the UI's design system and action model (as in HereLiesAz/ideaz).
         maven {
             url = uri("https://jitpack.io")

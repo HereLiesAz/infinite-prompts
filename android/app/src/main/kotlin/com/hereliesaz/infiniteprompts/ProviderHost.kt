@@ -2,6 +2,7 @@ package com.hereliesaz.infiniteprompts
 
 import android.annotation.SuppressLint
 import android.app.DownloadManager
+import android.content.ActivityNotFoundException
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
@@ -19,12 +20,17 @@ import android.webkit.WebResourceError
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import android.webkit.URLUtil
+import android.webkit.ValueCallback
 import android.webkit.WebResourceRequest
 import android.webkit.WebSettings
 import android.webkit.WebView
 import android.webkit.WebViewClient
+import androidx.activity.ComponentActivity
+import androidx.activity.result.ActivityResultLauncher
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.core.content.ContextCompat
 import androidx.webkit.WebMessageCompat
+import androidx.webkit.WebSettingsCompat
 import androidx.webkit.WebViewCompat
 import androidx.webkit.WebViewFeature
 import org.json.JSONObject
@@ -41,7 +47,7 @@ class ProviderHost(
     private val context: Context,
     private val composer: String,
     private val events: (WorkspaceEvent) -> Unit,
-) : WorkspaceTransport {
+) : PageHost {
     private val main = Handler(Looper.getMainLooper())
     private var current: Providers.Provider? = null
     private var readySent = false
@@ -51,18 +57,20 @@ class ProviderHost(
     /** Bumped on every open, close and lock; delayed work from an older session is dropped. */
     private var epoch = 0
     private val downloads = HashSet<Long>()
+    /** The page's pending file-chooser request; it must always be answered, or the page's picker never returns. */
+    private var chooser: ValueCallback<Array<Uri>>? = null
 
     /** False (never a crash) when the installed WebView lacks, or cannot report, the message-listener feature. */
     private val listenerSupported: Boolean = try { WebViewFeature.isFeatureSupported(WebViewFeature.WEB_MESSAGE_LISTENER) } catch (_: RuntimeException) { false }
 
     private val _views = MutableStateFlow(WebView(context).also(::configure))
     /** The current provider WebView. It is replaced (never reused) after Close, a blank page or a renderer crash. */
-    val views: StateFlow<WebView> = _views
+    override val views: StateFlow<WebView> = _views
     val view: WebView get() = _views.value
 
     private val _popup = MutableStateFlow<WebView?>(null)
     /** The sign-in pop-up window the page opened (window.open), shown by the UI above the page; null when none. */
-    val popup: StateFlow<WebView?> = _popup
+    override val popup: StateFlow<WebView?> = _popup
 
     /** Replace the WebView with a fresh one. Cookies are process-wide, so sign-in survives; page state does not. */
     private fun rebuild() {
@@ -72,7 +80,7 @@ class ProviderHost(
         old.stopLoading(); main.post { old.destroy() }
     }
 
-    fun closePopup() { _popup.value?.let { it.stopLoading(); main.post { it.destroy() } }; _popup.value = null }
+    override fun closePopup() { _popup.value?.let { it.stopLoading(); main.post { it.destroy() } }; _popup.value = null }
 
     /** Chrome-like user agent: a stock WebView's `; wv` and `Version/x.x` markers get it refused or blanked by Google sign-in and bot checks. */
     private fun browserAgent(raw: String) = PageHealth.browserAgent(raw)
@@ -91,6 +99,7 @@ class ProviderHost(
             javaScriptCanOpenWindowsAutomatically = true
             userAgentString = browserAgent(userAgentString)
         }
+        hideRequestedWith(view.settings)
         CookieManager.getInstance().setAcceptCookie(true)
         // Third-party cookies are required by the identity providers' sign-in redirects (OAuth, SSO).
         CookieManager.getInstance().setAcceptThirdPartyCookies(view, true)
@@ -105,6 +114,7 @@ class ProviderHost(
                 return true
             }
             override fun onCloseWindow(window: WebView) { if (window === _popup.value) closePopup() }
+            override fun onShowFileChooser(v: WebView, callback: ValueCallback<Array<Uri>>, params: FileChooserParams): Boolean = chooseFiles(callback, params)
         }
         view.webViewClient = object : WebViewClient() {
             override fun onPageStarted(v: WebView, url: String?, favicon: Bitmap?) { if (v === _views.value) scheduleBlankCheck() }
@@ -117,8 +127,9 @@ class ProviderHost(
                 else if (v === _popup.value) closePopup()
                 return true
             }
-            override fun shouldOverrideUrlLoading(v: WebView, request: WebResourceRequest) = !Providers.navigable(request.url.toString())
+            override fun shouldOverrideUrlLoading(v: WebView, request: WebResourceRequest) = overrideLoading(v, request)
             override fun onPageFinished(v: WebView, url: String?) {
+                CookieManager.getInstance().flush()
                 if (v !== _views.value) return
                 val p = current ?: return
                 if (!Providers.navigable(url)) return
@@ -157,6 +168,48 @@ class ProviderHost(
         }
     }
 
+    /**
+     * A stock WebView adds `X-Requested-With: <package>` to every request, which Google sign-in and bot checks read as
+     * "embedded app" and refuse. An empty allow-list stops WebView sending it to any origin.
+     */
+    @SuppressLint("RequiresFeature")
+    private fun hideRequestedWith(settings: WebSettings) {
+        try {
+            if (WebViewFeature.isFeatureSupported(WebViewFeature.REQUESTED_WITH_HEADER_ALLOW_LIST)) {
+                WebSettingsCompat.setRequestedWithHeaderOriginAllowList(settings, emptySet())
+            }
+        } catch (_: RuntimeException) {
+            // An old or unusual WebView: sign-in may be refused, but the page still loads.
+        }
+    }
+
+    /** https only. A plain-http link (common in redirect chains) is reloaded as https instead of silently dropped; anything else is refused. */
+    private fun overrideLoading(v: WebView, request: WebResourceRequest): Boolean {
+        val url = request.url.toString()
+        if (Providers.navigable(url)) return false
+        Providers.httpsUpgrade(url)?.let { if (request.isForMainFrame) v.loadUrl(it) }
+        return true
+    }
+
+    /** The page's file picker (reference images, uploads) through the system chooser. Answers the callback exactly once. */
+    private fun chooseFiles(callback: ValueCallback<Array<Uri>>, params: WebChromeClient.FileChooserParams): Boolean {
+        val registry = (context as? ComponentActivity)?.activityResultRegistry ?: return false
+        chooser?.onReceiveValue(null)
+        chooser = callback
+        lateinit var launcher: ActivityResultLauncher<Intent>
+        launcher = registry.register("provider-file-${System.nanoTime()}", ActivityResultContracts.StartActivityForResult()) { result ->
+            chooser?.onReceiveValue(WebChromeClient.FileChooserParams.parseResult(result.resultCode, result.data))
+            chooser = null
+            launcher.unregister()
+        }
+        try {
+            launcher.launch(params.createIntent())
+        } catch (_: ActivityNotFoundException) {
+            chooser?.onReceiveValue(null); chooser = null; launcher.unregister()
+        }
+        return true
+    }
+
     /** A sign-in pop-up: same JavaScript and cookies as the page, https only, and no native listener (it can message nothing). */
     @SuppressLint("SetJavaScriptEnabled")
     private fun configurePopup(popup: WebView) {
@@ -170,10 +223,11 @@ class ProviderHost(
             javaScriptCanOpenWindowsAutomatically = true
             userAgentString = browserAgent(userAgentString)
         }
+        hideRequestedWith(popup.settings)
         CookieManager.getInstance().setAcceptThirdPartyCookies(popup, true)
         popup.webChromeClient = object : WebChromeClient() { override fun onCloseWindow(window: WebView) { closePopup() } }
         popup.webViewClient = object : WebViewClient() {
-            override fun shouldOverrideUrlLoading(v: WebView, request: WebResourceRequest) = !Providers.navigable(request.url.toString())
+            override fun shouldOverrideUrlLoading(v: WebView, request: WebResourceRequest) = overrideLoading(v, request)
             override fun onRenderProcessGone(v: WebView, detail: RenderProcessGoneDetail): Boolean { closePopup(); return true }
         }
     }
@@ -195,18 +249,22 @@ class ProviderHost(
         }, delayMs)
     }
 
-    fun start() {
+    override fun start() {
         ContextCompat.registerReceiver(context, downloadDone, IntentFilter(DownloadManager.ACTION_DOWNLOAD_COMPLETE), ContextCompat.RECEIVER_EXPORTED)
     }
 
-    fun destroy() {
+    override fun destroy() {
         try { context.unregisterReceiver(downloadDone) } catch (_: IllegalArgumentException) {}
         closePopup()
         view.destroy()
     }
 
     /** Back navigates inside the provider page; false when there is nowhere to go. */
-    fun goBack(): Boolean = if (current != null && view.canGoBack()) { view.goBack(); true } else false
+    override fun canGoBack(): Boolean = current != null && view.canGoBack()
+
+    override fun goBack(): Boolean = if (current != null && view.canGoBack()) { view.goBack(); true } else false
+
+    override fun reload() { view.reload() }
 
     // ---- WorkspaceTransport ----
 
