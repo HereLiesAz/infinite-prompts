@@ -2,6 +2,7 @@ package com.hereliesaz.infiniteprompts
 
 import android.annotation.SuppressLint
 import android.view.MotionEvent
+import android.widget.Toast
 import android.webkit.WebView
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
@@ -71,6 +72,12 @@ fun PromptScreen(controller: PromptController, model: LocalModelHost, study: Stu
             studyRunning = studyUi.running, hasBlind = studyUi.blind != null, hasKey = studyUi.key != null,
         ),
     )
+    // The orb has no text area, so the workspace's status and failures ("composer unavailable", "page is blank", a
+    // download that could not start) surface as a system toast. Without this a failed confirm or send is silent.
+    val context = LocalContext.current
+    LaunchedEffect(ws.message) {
+        if (ws.message.isNotBlank() && ws.message != WorkspaceState().message) Toast.makeText(context, ws.message, Toast.LENGTH_LONG).show()
+    }
     // A change of context makes an open panel stale.
     LaunchedEffect(ws.provider, ws.blank, ws.authorized, prompt.sending) { orb.collapse() }
     Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).safeDrawingPadding()) {

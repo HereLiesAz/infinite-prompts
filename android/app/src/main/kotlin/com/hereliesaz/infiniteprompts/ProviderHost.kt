@@ -30,6 +30,7 @@ import androidx.activity.result.ActivityResultLauncher
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.core.content.ContextCompat
 import androidx.webkit.WebMessageCompat
+import androidx.webkit.WebSettingsCompat
 import androidx.webkit.WebViewCompat
 import androidx.webkit.WebViewFeature
 import org.json.JSONObject
@@ -98,6 +99,7 @@ class ProviderHost(
             javaScriptCanOpenWindowsAutomatically = true
             userAgentString = browserAgent(userAgentString)
         }
+        hideRequestedWith(view.settings)
         CookieManager.getInstance().setAcceptCookie(true)
         // Third-party cookies are required by the identity providers' sign-in redirects (OAuth, SSO).
         CookieManager.getInstance().setAcceptThirdPartyCookies(view, true)
@@ -166,6 +168,21 @@ class ProviderHost(
         }
     }
 
+    /**
+     * A stock WebView adds `X-Requested-With: <package>` to every request, which Google sign-in and bot checks read as
+     * "embedded app" and refuse. An empty allow-list stops WebView sending it to any origin.
+     */
+    @SuppressLint("RequiresFeature")
+    private fun hideRequestedWith(settings: WebSettings) {
+        try {
+            if (WebViewFeature.isFeatureSupported(WebViewFeature.REQUESTED_WITH_HEADER_ALLOW_LIST)) {
+                WebSettingsCompat.setRequestedWithHeaderOriginAllowList(settings, emptySet())
+            }
+        } catch (_: RuntimeException) {
+            // An old or unusual WebView: sign-in may be refused, but the page still loads.
+        }
+    }
+
     /** https only. A plain-http link (common in redirect chains) is reloaded as https instead of silently dropped; anything else is refused. */
     private fun overrideLoading(v: WebView, request: WebResourceRequest): Boolean {
         val url = request.url.toString()
@@ -206,6 +223,7 @@ class ProviderHost(
             javaScriptCanOpenWindowsAutomatically = true
             userAgentString = browserAgent(userAgentString)
         }
+        hideRequestedWith(popup.settings)
         CookieManager.getInstance().setAcceptThirdPartyCookies(popup, true)
         popup.webChromeClient = object : WebChromeClient() { override fun onCloseWindow(window: WebView) { closePopup() } }
         popup.webViewClient = object : WebViewClient() {
