@@ -51,7 +51,7 @@ android {
         targetCompatibility = JavaVersion.VERSION_17
     }
     kotlin { compilerOptions { jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17) } }
-    sourceSets.getByName("main").assets.srcDir(webOut)
+    sourceSets.getByName("main").assets.srcDir(webOut.get().asFile)
     testOptions { unitTests.isIncludeAndroidResources = true }
 }
 
@@ -91,5 +91,5 @@ val syncGraph by tasks.registering(Sync::class) {
     into(graphOut.map { it.dir("graph") })
     from(File(repoRoot, "creativity/data/graph"))
 }
-android.sourceSets.getByName("main").assets.srcDir(graphOut)
+android.sourceSets.getByName("main").assets.srcDir(graphOut.get().asFile)
 tasks.matching { it.name == "preBuild" }.configureEach { dependsOn(syncWeb, syncGraph) }
