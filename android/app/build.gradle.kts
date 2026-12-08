@@ -63,7 +63,7 @@ dependencies {
     implementation("androidx.compose.material3:material3")
     implementation("androidx.compose.material:material-icons-extended:1.7.8")
     // The design system and the action model. Pins are the ones HereLiesAz/ideaz uses (its gradle/libs.versions.toml).
-    implementation("com.github.HereLiesAz.convey:convey:0.7.0")
+    implementation("com.github.HereLiesAz.convey:convey:8e463b63562d41aa50a4b0a695082263ed23b45a")
     implementation("com.github.HereLiesAz.Conveyance:conveyance-core:4a02b42")
     implementation("androidx.activity:activity-compose:1.11.0")
     implementation("androidx.lifecycle:lifecycle-runtime-ktx:2.9.4")

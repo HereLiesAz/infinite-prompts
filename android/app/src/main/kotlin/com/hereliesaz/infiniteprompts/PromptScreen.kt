@@ -4,18 +4,18 @@ import android.annotation.SuppressLint
 import android.view.MotionEvent
 import android.webkit.WebView
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
-import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -24,64 +24,98 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
+import androidx.core.graphics.drawable.toBitmap
 import compose.conveyance.foundation.ConveyChip
-import compose.conveyance.foundation.ConveySheet
 import compose.conveyance.orb.OrbShell
 import compose.conveyance.orb.OrbState
 import kotlinx.coroutines.launch
 
 /**
  * The live provider page fills the window and the orb floats over it (convey's `compose.conveyance.orb`, lifted from
- * IDEaz). The orb offers only what is pertinent now; everything else is a place, a sheet over the page. Compose and the
- * WebView are siblings in one window, so touches off the orb reach the site, and a touch there fades the orb.
- * A sign-in pop-up the page opens (window.open) sits above the page until it closes. Nothing here sends anything by
- * itself: Generate, Send current and the prompt pill are explicit presses that go through [PromptController.send],
- * which refuses until sign-in is confirmed and the composer probe has passed.
+ * IDEaz). The orb is the whole interface: a text input and a menu. It offers only what is pertinent now, and anything
+ * that cannot be used at this moment is not offered. A touch on the page fades the orb. A sign-in pop-up the page
+ * opens (window.open) sits above the page until it closes. Nothing here sends anything by itself: Generate, Send
+ * current and the prompt pill are explicit presses that go through [PromptController.send], which refuses until
+ * sign-in is confirmed and the composer probe has passed.
  */
 @Composable
 fun PromptScreen(controller: PromptController, model: LocalModelHost, study: StudyController, providerView: WebView, popup: WebView?, onClosePopup: () -> Unit, onShare: (String, String) -> String?) {
     val prompt by controller.state.collectAsState()
     val ws by controller.workspace.state.collectAsState()
+    val installed by model.installed.collectAsState()
+    val loaded by model.loaded.collectAsState()
+    val busy by model.busy.collectAsState()
+    val studyUi by study.state.collectAsState()
     val scope = rememberCoroutineScope()
     val orb = remember { OrbState() }
-    var place by remember { mutableStateOf<Place?>(null) }
-    val actions = orbActions(OrbContext(ws.provider != null, ws.blank, ws.confirmEnabled, ws.authorized, prompt.sending, orb.placesOpen))
-    // A change of context makes an open panel stale; losing the unlock also closes any place that needs it.
+    // History is not observable; read it when the panel opens or the page reports something.
+    val canGoBack = remember(orb.expanded, ws.message, ws.provider, popup) { popup != null || providerView.canGoBack() }
+    val evidence = prompt.evidence
+    val entries = orbActions(
+        OrbContext(
+            providerOpen = ws.provider != null, blank = ws.blank, confirmEnabled = ws.confirmEnabled, authorized = ws.authorized,
+            sending = prompt.sending, placesOpen = orb.placesOpen, canGoBack = canGoBack, provider = prompt.provider,
+            hasPremise = prompt.core.isNotEmpty(), favorited = prompt.favorited, vote = prompt.vote, mode = prompt.mode, family = prompt.family,
+            modelInstalled = installed, modelLoaded = loaded, modelBusy = busy,
+            hasUnlinkedDownload = evidence.downloads.any { it.attribution == null }, hasDispatch = evidence.dispatches.isNotEmpty(), hasDownload = evidence.downloads.isNotEmpty(),
+            studyRunning = studyUi.running, hasBlind = studyUi.blind != null, hasKey = studyUi.key != null,
+        ),
+    )
+    // A change of context makes an open panel stale.
     LaunchedEffect(ws.provider, ws.blank, ws.authorized, prompt.sending) { orb.collapse() }
-    LaunchedEffect(ws.authorized) { if (!ws.authorized && place == Place.Study) place = null }
     Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).safeDrawingPadding()) {
         key(providerView) { ProviderPage(providerView, orb) }
         OrbShell(
             state = orb,
             sheetClearance = 0.dp,
-            atFullHeight = place != null,
-            actions = actions.map { it.toButton() },
-            prompt = OrbAction.Prompt.toButton(),
+            atFullHeight = false,
+            actions = entries.map { it.toButton() },
+            prompt = OrbEntry(OrbAction.Prompt).toButton(),
             promptHint = "Premise",
+            face = { _ -> AppIcon() },
             onAction = { button ->
-                when (OrbAction.of(button)) {
-                    OrbAction.OpenProvider, OrbAction.Retry -> { orb.collapse(); runCatching { controller.workspace.open(prompt.provider) }.onFailure { controller.workspace.closeBrowser() } }
-                    OrbAction.SignedIn -> { orb.collapse(); scope.launch { controller.workspace.confirm() } }
-                    OrbAction.Generate -> { orb.collapse(); scope.launch { controller.send(generateNew = true) } }
-                    OrbAction.SendCurrent -> { orb.collapse(); scope.launch { controller.send(generateNew = false) } }
+                val entry = OrbEntry.of(button)
+                orb.collapse()
+                when (entry.action) {
+                    OrbAction.OpenProvider, OrbAction.Retry -> runCatching { controller.workspace.open(prompt.provider) }.onFailure { controller.workspace.closeBrowser() }
+                    OrbAction.SignedIn -> scope.launch { controller.workspace.confirm() }
+                    OrbAction.Generate -> scope.launch { controller.send(generateNew = true) }
+                    OrbAction.SendCurrent -> scope.launch { controller.send(generateNew = false) }
                     OrbAction.Prompt -> orb.openPrompt()
                     OrbAction.Places -> orb.openPlaces()
                     // The page's own history, never a send. A sign-in pop-up closes first.
-                    OrbAction.Back -> { orb.collapse(); if (popup != null) onClosePopup() else if (providerView.canGoBack()) providerView.goBack() }
-                    OrbAction.Reload -> { orb.collapse(); providerView.reload() }
-                    OrbAction.CloseBrowser -> { orb.collapse(); controller.workspace.closeBrowser() }
+                    OrbAction.Back -> if (popup != null) onClosePopup() else if (providerView.canGoBack()) providerView.goBack()
+                    OrbAction.Reload -> providerView.reload()
+                    OrbAction.CloseBrowser -> controller.workspace.closeBrowser()
                     OrbAction.Sending -> Unit
-                    OrbAction.PlacePrompt, OrbAction.PlaceSource, OrbAction.PlaceFavorites, OrbAction.PlaceDownloads, OrbAction.PlaceStudy, OrbAction.PlaceProvider ->
-                        { place = OrbAction.of(button).place; orb.collapse() }
+                    OrbAction.Keep -> controller.toggleFavorite()
+                    OrbAction.Like -> controller.vote(1)
+                    OrbAction.Dislike -> controller.vote(-1)
+                    OrbAction.SwitchProvider -> entry.arg?.let(controller::setProvider)
+                    OrbAction.ChangeSource -> controller.setMode(nextSource(prompt.mode, loaded))
+                    OrbAction.ChangeMechanism -> controller.setFamily(nextMechanism(prompt.family))
+                    OrbAction.InstallModel -> model.install()
+                    OrbAction.LoadModel -> model.retryLoad()
+                    // Explicit and the user's: the newest download to the newest dispatched prompt (both lists are newest first).
+                    OrbAction.LinkDownload -> {
+                        val d = evidence.downloads.firstOrNull { it.attribution == null }
+                        val p = evidence.dispatches.firstOrNull()
+                        if (d != null && p != null) controller.attribute(d.id, p.id)
+                    }
+                    OrbAction.RemoveDownload -> evidence.downloads.firstOrNull()?.let { controller.removeDownload(it.id) }
+                    OrbAction.RunStudy -> scope.launch { study.start("5", "481", "17,47,89,131", Providers.get(prompt.provider)?.name ?: prompt.provider, "unspecified", "{}") }
+                    OrbAction.ExportBlind -> study.blindText()?.let { onShare("blind.json", it)?.let(controller::report) }
+                    OrbAction.ExportKey -> study.keyText()?.let { onShare("key.json", it)?.let(controller::report) }
                 }
             },
             onSubmitPrompt = { text ->
@@ -90,21 +124,16 @@ fun PromptScreen(controller: PromptController, model: LocalModelHost, study: Stu
                 scope.launch { controller.send(generateNew = false) }
             },
         )
-        ConveySheet(open = place != null, title = place?.title ?: "", onDismiss = { place = null }) {
-            Column(Modifier.heightIn(max = 480.dp).verticalScroll(rememberScrollState()).testTag("place")) {
-                when (place) {
-                    Place.Prompt -> PromptPlace(prompt, controller)
-                    Place.Source -> SourcePlace(prompt, controller, model)
-                    Place.Favorites -> FavoritesPlace(prompt, controller, onShare)
-                    Place.Downloads -> DownloadsPlace(prompt, controller)
-                    Place.Study -> StudyPlace(controller, study, scope, onShare)
-                    Place.Provider -> ProviderPlace(prompt, ws, controller)
-                    null -> Unit
-                }
-            }
-        }
         if (popup != null) SignInWindow(popup, onClosePopup)
     }
+}
+
+/** The app's own launcher icon, drawn in the orb. */
+@Composable
+private fun AppIcon() {
+    val context = LocalContext.current
+    val bitmap = remember(context) { context.packageManager.getApplicationIcon(context.packageName).toBitmap().asImageBitmap() }
+    Image(bitmap, contentDescription = null, modifier = Modifier.size(40.dp).clip(CircleShape))
 }
 
 /** The page under the orb. Any touch on it fades the orb (a double tap on the orb brings it back); the touch is never consumed. */

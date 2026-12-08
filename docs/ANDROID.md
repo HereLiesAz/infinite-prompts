@@ -28,9 +28,8 @@ Compose and the WebView are siblings in one window, so touches outside the panel
 | [shared/](../shared/) `Workspace`, `WorkspaceTransport`, `WorkspaceEvent` | The one state machine: lock, confirm, send, 75 s timeout, session invalidation. Ported from `app/android-workspace.mjs` (still guarding the web client until it moves) |
 | [shared/](../shared/) `PromptController` | Everything the panel does: generation, favorites, reversible votes, download attribution, the single dispatch path; persists under the PWA's `otherwise.*` keys |
 | [shared/](../shared/) `DownloadEvidence`, `EvaluationStudy`, `Grammar`, `Feedback` | Ported pure logic with golden parity against the JavaScript |
-| `PromptScreen.kt` | The Compose UI over `PromptController.state`; no logic of its own. The page, convey's orb (`compose.conveyance.orb`, lifted from IDEaz), and the place sheets |
-| `OrbActions.kt` | The pertinent-actions table: `orbActions(OrbContext)` returns only what applies now, Hero first. Locked states offer no Generate, Prompt or Send. Unit-tested without a screen |
-| `Places.kt` | The sheets reached from the orb's Places: premise and votes, source and mechanism, favorites, downloads, study, provider |
+| `PromptScreen.kt` | The Compose UI over `PromptController.state`; no logic of its own. The page and convey's orb (`compose.conveyance.orb`, lifted from IDEaz): the orb is a text input and a menu and is the whole interface; its face is the app icon |
+| `OrbActions.kt` | The pertinent-actions table: `orbActions(OrbContext)` returns only what applies now, Hero first. Anything unusable at the moment is not offered (Back with no history, Send current without a premise, model actions without a model, Run study when locked). Favorites are the linked image generators (one switch button per provider). Downloads are Link (newest download to newest sent prompt) and Remove; the study is Run (defaults, current provider, version `unspecified`) and two exports. Unit-tested without a screen |
 | `Theme.kt` | The IDEaz palette and the one `ConveySystem` |
 | `ProviderHost.kt` | The provider WebView and the `WorkspaceTransport`: navigation policy (HTTPS only), sign-in pop-up windows, blank-page detection, composer probe loop, send, download observation |
 | `MainActivity.kt` | Wires host, controller and screen; back navigation; the share sheet for exports |
