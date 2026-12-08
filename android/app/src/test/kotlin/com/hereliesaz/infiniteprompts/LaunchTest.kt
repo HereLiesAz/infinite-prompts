@@ -57,11 +57,10 @@ class LaunchTest {
         rule.onNodeWithTag("popup-window").assertDoesNotExist()
     }
 
-    @Test fun placesOpenAsSheetsFromTheOrb() {
+    @Test fun theFavoritesAreTheOtherProvidersAndLiveInTheOrb() {
         rule.onNode(orbFace).performClick()
         rule.onNode(action(OrbAction.Places)).performClick()
-        rule.onNode(action(OrbAction.PlaceFavorites)).performClick()
-        rule.onNodeWithTag("place").assertExists()
+        rule.onNode(hasContentDescription("Switch to ChatGPT")).assertExists()
     }
 
     @Test fun lockedTableOffersNothingThatSends() {
@@ -70,8 +69,8 @@ class LaunchTest {
             OrbContext(providerOpen = true, blank = false, confirmEnabled = true, authorized = false, sending = false, placesOpen = false),
             OrbContext(providerOpen = true, blank = true, confirmEnabled = false, authorized = false, sending = false, placesOpen = false),
             OrbContext(providerOpen = true, blank = false, confirmEnabled = true, authorized = false, sending = false, placesOpen = true),
-        ).flatMap { orbActions(it) }
+        ).flatMap { orbActions(it) }.map { it.action }
         assertTrue(locked.none { it == OrbAction.Generate || it == OrbAction.SendCurrent || it == OrbAction.Prompt })
-        assertFalse(locked.contains(OrbAction.PlaceStudy))
+        assertFalse(locked.contains(OrbAction.RunStudy))
     }
 }
