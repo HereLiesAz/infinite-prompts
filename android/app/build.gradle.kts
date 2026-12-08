@@ -17,7 +17,8 @@ val webOut = layout.buildDirectory.dir("generated/web")
 
 android {
     namespace = "com.hereliesaz.infiniteprompts"
-    compileSdk = 37  // convey 0.7.0 compiles against platform 37
+    // Compose 1.13 (BOM 2026.11.01) requires compileSdk 37.1 or later; convey 0.7.0 needs 37 or later. AGP downloads the platform if the runner lacks it.
+    compileSdk { version = release(37) { minorApiLevel = 1 } }
     defaultConfig {
         applicationId = "com.hereliesaz.infiniteprompts"
         minSdk = 26
@@ -51,7 +52,7 @@ android {
         targetCompatibility = JavaVersion.VERSION_17
     }
     kotlin { compilerOptions { jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17) } }
-    sourceSets.getByName("main").assets.srcDir(webOut)
+    sourceSets.getByName("main").assets.srcDir(webOut.get().asFile)
     testOptions { unitTests.isIncludeAndroidResources = true }
 }
 
@@ -91,5 +92,5 @@ val syncGraph by tasks.registering(Sync::class) {
     into(graphOut.map { it.dir("graph") })
     from(File(repoRoot, "creativity/data/graph"))
 }
-android.sourceSets.getByName("main").assets.srcDir(graphOut)
+android.sourceSets.getByName("main").assets.srcDir(graphOut.get().asFile)
 tasks.matching { it.name == "preBuild" }.configureEach { dependsOn(syncWeb, syncGraph) }
