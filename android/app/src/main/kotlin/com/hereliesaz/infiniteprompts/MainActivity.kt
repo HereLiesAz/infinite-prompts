@@ -32,8 +32,18 @@ class MainActivity : ComponentActivity() {
     private var started = false
 
     companion object {
-        /** Builds the page host. Tests replace it with a plain-View host: the browser engine's native libraries do not load under Robolectric. */
-        var hostFactory: (MainActivity, String, (WorkspaceEvent) -> Unit) -> PageHost = { activity, composer, events -> ProviderHost(activity, composer, events) }
+        /**
+         * Builds the page host: Firefox's engine (GeckoView) first, for passkeys, Google sign-in and ordinary browser
+         * behavior; the system WebView if the engine cannot start. Tests replace it with the WebView host, since the
+         * engine's native libraries do not load under Robolectric.
+         */
+        var hostFactory: (MainActivity, String, (WorkspaceEvent) -> Unit) -> PageHost = { activity, composer, events ->
+            try { GeckoProviderHost(activity, events) }
+            catch (e: Throwable) {
+                android.util.Log.e("MainActivity", "GeckoView unavailable; using the system WebView", e)
+                ProviderHost(activity, composer, events)
+            }
+        }
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {

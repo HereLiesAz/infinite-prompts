@@ -1,0 +1,21 @@
+{
+  "manifest_version": 2,
+  "name": "Infinite Prompts composer",
+  "version": "1.0",
+  "description": "Runs the fixed composer adapters in the provider page and reports to the app. Built in; never installed from anywhere else.",
+  "browser_specific_settings": { "gecko": { "id": "composer@infiniteprompts.hereliesaz.com" } },
+  "permissions": ["nativeMessaging", "nativeMessagingFromContent", "geckoViewAddons"],
+  "content_scripts": [
+    {
+      "matches": [
+        "https://www.midjourney.com/*",
+        "https://midjourney.com/*",
+        "https://chatgpt.com/*",
+        "https://gemini.google.com/*",
+        "https://dashboard.bfl.ai/*"
+      ],
+      "js": ["content.js"],
+      "run_at": "document_idle"
+    }
+  ]
+}

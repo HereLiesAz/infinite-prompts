@@ -1,0 +1,420 @@
+package com.hereliesaz.infiniteprompts
+
+import android.content.ActivityNotFoundException
+import android.content.ContentValues
+import android.content.Context
+import android.content.Intent
+import android.net.Uri
+import android.os.Build
+import android.os.Environment
+import android.os.Handler
+import android.os.Looper
+import android.provider.MediaStore
+import android.util.Log
+import android.view.View
+import android.webkit.URLUtil
+import androidx.activity.ComponentActivity
+import androidx.activity.result.ActivityResultLauncher
+import androidx.activity.result.contract.ActivityResultContracts
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import org.json.JSONObject
+import org.mozilla.geckoview.AllowOrDeny
+import org.mozilla.geckoview.GeckoResult
+import org.mozilla.geckoview.GeckoRuntime
+import org.mozilla.geckoview.GeckoRuntimeSettings
+import org.mozilla.geckoview.GeckoSession
+import org.mozilla.geckoview.GeckoSessionSettings
+import org.mozilla.geckoview.GeckoView
+import org.mozilla.geckoview.WebExtension
+import org.mozilla.geckoview.WebResponse
+import kotlin.concurrent.thread
+
+/** One GeckoRuntime per process: creating a second one throws. */
+object GeckoRuntimes {
+    private var runtime: GeckoRuntime? = null
+
+    fun get(context: Context): GeckoRuntime = runtime ?: GeckoRuntime.create(
+        context.applicationContext,
+        GeckoRuntimeSettings.Builder()
+            .remoteDebuggingEnabled(BuildConfig.DEBUG)
+            .javaScriptEnabled(true)
+            .aboutConfigEnabled(false)
+            .webManifest(true)
+            .build(),
+    ).also { runtime = it }
+}
+
+/**
+ * The live provider website in Firefox's engine (GeckoView), with the same contract as the WebView host: the page
+ * loads at once, the user signs in there, and the composer probe and sends run only after the user confirms. Passkeys,
+ * Google sign-in and ordinary browser behavior work here as they do in Firefox. The composer adapters run in a built-in
+ * extension's content script (assets/gecko-ext, built from extension/composer.mjs), which the page cannot see and which
+ * talks to this class over a native-messaging port. Main thread only.
+ */
+class GeckoProviderHost(
+    private val context: Context,
+    private val events: (WorkspaceEvent) -> Unit,
+) : PageHost {
+    companion object {
+        /** The native-app name the content script connects to (gecko-ext/content.js). */
+        const val NATIVE_APP = "infiniteHost"
+        private const val EXTENSION_URI = "resource://android/assets/gecko-ext/"
+        private const val EXTENSION_ID = "composer@infiniteprompts.hereliesaz.com"
+        private const val TAG = "GeckoProviderHost"
+    }
+
+    private val main = Handler(Looper.getMainLooper())
+    private val runtime: GeckoRuntime = GeckoRuntimes.get(context)
+    private var current: Providers.Provider? = null
+    private var readySent = false
+    private var authorized = false
+    private var pendingId: String? = null
+    private var probeAttempt = 0
+    /** Bumped on every open, close and lock; delayed work from an older session is dropped. */
+    private var epoch = 0
+    private var requestSeq = 0
+
+    private var extension: WebExtension? = null
+    private var extensionFailed = false
+    private var pendingUrl: String? = null
+    /** The content script's port in the main page; null until the page's script connects, and after it leaves. */
+    private var port: WebExtension.Port? = null
+    private var url: String? = null
+    private var canBack = false
+    private var rebuildOnNextOpen = false
+    private val healthWaiters = HashMap<String, (String) -> Unit>()
+
+    private var session: GeckoSession = newSession()
+    private val _views = MutableStateFlow<View>(GeckoView(context).also { it.setSession(session) })
+    override val views: StateFlow<View> = _views
+
+    private val _popup = MutableStateFlow<View?>(null)
+    override val popup: StateFlow<View?> = _popup
+    private var popupSession: GeckoSession? = null
+
+    private fun emit(event: WorkspaceEvent) { main.post { events(event) } }
+
+    private fun settings() = GeckoSessionSettings.Builder()
+        .usePrivateMode(false)
+        .allowJavascript(true)
+        .useTrackingProtection(false)
+        .build()
+
+    private fun newSession(): GeckoSession = GeckoSession(settings()).also { s ->
+        s.setNavigationDelegate(navigation(main = true))
+        s.setProgressDelegate(progress)
+        s.setContentDelegate(content(main = true))
+        s.setPromptDelegate(prompts)
+        s.open(runtime)
+        attachMessaging(s)
+    }
+
+    init {
+        runtime.webExtensionController.ensureBuiltIn(EXTENSION_URI, EXTENSION_ID).accept(
+            { ext ->
+                main.post {
+                    extension = ext
+                    attachMessaging(session)
+                    pendingUrl?.let { session.loadUri(it); pendingUrl = null }
+                }
+            },
+            { error ->
+                Log.e(TAG, "composer extension failed to install", error)
+                main.post {
+                    extensionFailed = true
+                    pendingUrl = null
+                    current?.let { emit(WorkspaceEvent.Ready(it.id, false)) }
+                }
+            },
+        )
+    }
+
+    /** Routes the content script's port for [s] to this class. Needs the extension; a no-op until it is installed. */
+    private fun attachMessaging(s: GeckoSession) {
+        val ext = extension ?: return
+        s.webExtensionController.setMessageDelegate(ext, object : WebExtension.MessageDelegate {
+            override fun onConnect(port: WebExtension.Port) { main.post { connected(s, port) } }
+        }, NATIVE_APP)
+    }
+
+    private fun originOf(url: String?): String? {
+        val uri = try { Uri.parse(url ?: return null) } catch (_: Exception) { return null }
+        if (uri.scheme != "https" || uri.host == null || uri.port != -1 || uri.userInfo != null) return null
+        return "https://${uri.host}"
+    }
+
+    private fun connected(s: GeckoSession, p: WebExtension.Port) {
+        val origin = originOf(p.sender.url)
+        val provider = current
+        // Same rule as the WebView host: the main frame of a recognized provider origin, for the selected provider.
+        if (s !== session || !p.sender.isTopLevel || provider == null || origin == null ||
+            origin !in Providers.allOrigins || origin.removePrefix("https://") !in provider.hosts) { p.disconnect(); return }
+        port = p
+        p.setDelegate(object : WebExtension.PortDelegate {
+            override fun onPortMessage(message: Any, port: WebExtension.Port) { main.post { fromPage(message, port) } }
+            override fun onDisconnect(port: WebExtension.Port) { main.post { if (this@GeckoProviderHost.port === port) this@GeckoProviderHost.port = null } }
+        })
+    }
+
+    // ---- delegates ----
+
+    private fun allowLoad(uri: String): Boolean = Providers.navigable(uri) || uri == "about:blank" || uri.startsWith("blob:https://")
+
+    private fun navigation(main isMain: Boolean) = object : GeckoSession.NavigationDelegate {
+        override fun onLoadRequest(s: GeckoSession, request: GeckoSession.NavigationDelegate.LoadRequest): GeckoResult<AllowOrDeny>? {
+            if (allowLoad(request.uri)) return GeckoResult.fromValue(AllowOrDeny.ALLOW)
+            // A plain-http hop in a redirect chain is retried as https; anything else is refused.
+            Providers.httpsUpgrade(request.uri)?.let { up -> main.post { s.loadUri(up) } }
+            return GeckoResult.fromValue(AllowOrDeny.DENY)
+        }
+
+        override fun onNewSession(s: GeckoSession, uri: String): GeckoResult<GeckoSession>? {
+            // window.open (OAuth and SSO sign-in): one pop-up at a time, hosted above the page.
+            closePopup()
+            val child = GeckoSession(settings())
+            child.setNavigationDelegate(navigation(main = false))
+            child.setContentDelegate(content(main = false))
+            child.setPromptDelegate(prompts)
+            popupSession = child
+            main.post { showPopup(child, 0) }
+            return GeckoResult.fromValue(child)
+        }
+
+        override fun onLocationChange(s: GeckoSession, newUrl: String?, perms: MutableList<GeckoSession.PermissionDelegate.ContentPermission>, hasUserGesture: Boolean) {
+            if (isMain && s === session) url = newUrl
+        }
+
+        override fun onCanGoBack(s: GeckoSession, can: Boolean) { if (isMain && s === session) canBack = can }
+    }
+
+    /** Gecko opens the session it was handed once the result lands; attach the view only after, never open it here. */
+    private fun showPopup(child: GeckoSession, tries: Int) {
+        if (popupSession !== child) return
+        if (child.isOpen) { _popup.value = GeckoView(context).also { it.setSession(child) }; return }
+        if (tries < 40) main.postDelayed({ showPopup(child, tries + 1) }, 50) else closePopup()
+    }
+
+    private val progress = object : GeckoSession.ProgressDelegate {
+        override fun onPageStart(s: GeckoSession, pageUrl: String) { if (s === session) scheduleBlankCheck() }
+
+        override fun onPageStop(s: GeckoSession, success: Boolean) {
+            if (s !== session) return
+            val p = current ?: return
+            val at = url
+            if (!Providers.navigable(at)) return
+            if (!success) { if (Providers.onProviderHost(p, at)) blank(); return }
+            if (!readySent) {
+                readySent = true
+                emit(WorkspaceEvent.Ready(p.id, true))
+            } else if (authorized && !Providers.onProviderHost(p, at)) {
+                authorized = false
+                emit(WorkspaceEvent.Left)
+            }
+        }
+    }
+
+    private fun content(main isMain: Boolean) = object : GeckoSession.ContentDelegate {
+        override fun onCloseRequest(s: GeckoSession) { if (!isMain) closePopup() }
+        override fun onCrash(s: GeckoSession) { if (isMain && s === session) blank() else if (s === popupSession) closePopup() }
+        override fun onKill(s: GeckoSession) { onCrash(s) }
+        override fun onExternalResponse(s: GeckoSession, response: WebResponse) { saveDownload(response) }
+    }
+
+    private val prompts = object : GeckoSession.PromptDelegate {
+        override fun onFilePrompt(s: GeckoSession, prompt: GeckoSession.PromptDelegate.FilePrompt): GeckoResult<GeckoSession.PromptDelegate.PromptResponse>? {
+            val registry = (context as? ComponentActivity)?.activityResultRegistry ?: return GeckoResult.fromValue(prompt.dismiss())
+            val result = GeckoResult<GeckoSession.PromptDelegate.PromptResponse>()
+            val intent = Intent(Intent.ACTION_GET_CONTENT).addCategory(Intent.CATEGORY_OPENABLE).setType("*/*")
+                .putExtra(Intent.EXTRA_ALLOW_MULTIPLE, prompt.type == GeckoSession.PromptDelegate.FilePrompt.Type.MULTIPLE)
+            prompt.mimeTypes?.takeIf { it.isNotEmpty() }?.let { intent.putExtra(Intent.EXTRA_MIME_TYPES, it) }
+            lateinit var launcher: ActivityResultLauncher<Intent>
+            launcher = registry.register("gecko-file-${System.nanoTime()}", ActivityResultContracts.StartActivityForResult()) { r ->
+                val data = r.data
+                val uris = ArrayList<Uri>()
+                data?.data?.let(uris::add)
+                data?.clipData?.let { clip -> for (i in 0 until clip.itemCount) clip.getItemAt(i).uri?.let(uris::add) }
+                result.complete(if (r.resultCode != android.app.Activity.RESULT_OK || uris.isEmpty()) prompt.dismiss() else prompt.confirm(context, uris.toTypedArray()))
+                launcher.unregister()
+            }
+            try { launcher.launch(intent) } catch (_: ActivityNotFoundException) { result.complete(prompt.dismiss()); launcher.unregister() }
+            return result
+        }
+    }
+
+    // ---- downloads ----
+
+    /** Only an image, only https, only while unlocked; the stream is already authenticated, so it is copied, not re-requested. */
+    private fun saveDownload(response: WebResponse) {
+        val mime = response.headers.entries.firstOrNull { it.key.equals("content-type", true) }?.value?.substringBefore(';')?.trim()
+        val disposition = response.headers.entries.firstOrNull { it.key.equals("content-disposition", true) }?.value
+        val name = URLUtil.guessFileName(response.uri, disposition, mime)
+        val image = mime?.startsWith("image/") == true || Regex("\\.(png|jpe?g|webp|avif|gif|bmp|tiff?)$", RegexOption.IGNORE_CASE).containsMatchIn(name)
+        val body = response.body
+        if (!authorized || !response.uri.startsWith("https://") || !image || body == null) { emit(WorkspaceEvent.DownloadUnavailable); return }
+        thread(name = "provider-download") {
+            try {
+                val bytes = body.use { input ->
+                    if (Build.VERSION.SDK_INT >= 29) {
+                        val values = ContentValues().apply {
+                            put(MediaStore.Downloads.DISPLAY_NAME, name)
+                            if (mime != null) put(MediaStore.Downloads.MIME_TYPE, mime)
+                            put(MediaStore.Downloads.RELATIVE_PATH, Environment.DIRECTORY_DOWNLOADS)
+                        }
+                        val target = context.contentResolver.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, values) ?: throw java.io.IOException("no target")
+                        context.contentResolver.openOutputStream(target)!!.use { out -> input.copyTo(out) }
+                    } else {
+                        val dir = context.getExternalFilesDir(Environment.DIRECTORY_DOWNLOADS) ?: throw java.io.IOException("no directory")
+                        java.io.File(dir, name).outputStream().use { out -> input.copyTo(out) }
+                    }
+                }
+                emit(WorkspaceEvent.Download(DownloadRecord("gk-${System.nanoTime()}", name, bytes)))
+            } catch (_: java.io.IOException) {
+                emit(WorkspaceEvent.DownloadUnavailable)
+            }
+        }
+    }
+
+    // ---- blank-page detection ----
+
+    private fun blank() { val p = current ?: return; rebuildOnNextOpen = true; emit(WorkspaceEvent.Blank(p.id)) }
+
+    /**
+     * A page that never finishes, or finishes with nothing drawn, is reported blank. Checked after load starts and
+     * again after it should have rendered. Read-only: one measurement from the content script, no changes to the page.
+     */
+    private fun scheduleBlankCheck() {
+        val sessionEpoch = epoch
+        for (delayMs in listOf(12_000L, 30_000L)) main.postDelayed({
+            val p = current ?: return@postDelayed
+            if (epoch != sessionEpoch || !Providers.onProviderHost(p, url)) return@postDelayed
+            val target = port
+            if (target == null) { blank(); return@postDelayed }
+            val id = "health-${++requestSeq}"
+            healthWaiters[id] = { json -> if (epoch == sessionEpoch && PageHealth.isBlank(json)) blank() }
+            target.postMessage(JSONObject().put("id", id).put("kind", "health"))
+            main.postDelayed({ healthWaiters.remove(id) }, 10_000)
+        }, delayMs)
+    }
+
+    // ---- PageHost ----
+
+    private fun rebuild() {
+        closePopup()
+        val old = session
+        val oldView = _views.value as? GeckoView
+        port = null; url = null; canBack = false
+        session = newSession()
+        _views.value = GeckoView(context).also { it.setSession(session) }
+        oldView?.releaseSession()
+        old.close()
+    }
+
+    override fun closePopup() {
+        val s = popupSession
+        popupSession = null
+        (_popup.value as? GeckoView)?.releaseSession()
+        _popup.value = null
+        s?.let { if (it.isOpen) it.close() }
+    }
+
+    override fun canGoBack(): Boolean = current != null && canBack
+    override fun goBack(): Boolean = if (canGoBack()) { session.goBack(); true } else false
+    override fun reload() { session.reload() }
+    override fun start() {}
+
+    override fun destroy() {
+        closePopup()
+        (_views.value as? GeckoView)?.releaseSession()
+        session.close()
+    }
+
+    // ---- WorkspaceTransport ----
+
+    override fun open(provider: String) {
+        val p = Providers.get(provider) ?: return
+        current = p; readySent = false; authorized = false; pendingId = null; epoch++
+        if (rebuildOnNextOpen) { rebuildOnNextOpen = false; rebuild() }
+        if (extensionFailed) { emit(WorkspaceEvent.Ready(provider, false)); return }
+        // The content script is injected at page load, so the page waits for the extension to be installed.
+        if (extension == null) pendingUrl = p.url else session.loadUri(p.url)
+    }
+
+    /** A fresh session on every close: reusing one after about:blank is a suspect for the blank page on reopen. */
+    override fun close() { current = null; authorized = false; pendingId = null; readySent = false; pendingUrl = null; epoch++; rebuild() }
+
+    override fun lock() { authorized = false; pendingId = null; epoch++ }
+
+    override fun setExpanded(expanded: Boolean) {}
+
+    override fun check(requestId: String, provider: String) = probe(requestId, provider, attempt = 0)
+
+    private fun result(id: String, ok: Boolean, state: String, message: String) { emit(WorkspaceEvent.Result(id, ok, state, message)) }
+
+    /** The composer may still be rendering, or the page's script not yet connected; poll the read-only probe for a few seconds, never longer. */
+    private fun probe(requestId: String, id: String, attempt: Int) {
+        val p = current
+        if (p == null || p.id != id || !Providers.onProviderHost(p, url)) {
+            return result(requestId, false, "stop", "The page is not on the selected provider's site.")
+        }
+        if (pendingId != null && pendingId != requestId) return result(requestId, false, "stop", "A request is already running.")
+        val target = port
+        if (target == null) {
+            if (attempt >= 20) return result(requestId, false, "stop", "The page did not answer the composer check.")
+            val sessionEpoch = epoch
+            main.postDelayed({ if (epoch == sessionEpoch && current === p) probe(requestId, id, attempt + 1) }, 500)
+            return
+        }
+        pendingId = requestId
+        probeAttempt = attempt
+        val sessionEpoch = epoch
+        main.postDelayed({ if (epoch == sessionEpoch && pendingId == requestId) { pendingId = null; result(requestId, false, "stop", "The page did not answer the composer check.") } }, 15_000)
+        target.postMessage(JSONObject().put("id", requestId).put("provider", id).put("prompt", "").put("submit", false).put("probe", true))
+    }
+
+    override fun send(requestId: String, provider: String, prompt: String) {
+        val p = current
+        if (p == null || p.id != provider || !authorized) return result(requestId, false, "stop", "Open the provider, sign in and confirm before sending.")
+        if (!Providers.onProviderHost(p, url)) return result(requestId, false, "stop", "The page is not on the selected provider's site.")
+        if (pendingId != null) return result(requestId, false, "stop", "A request is already running.")
+        if (prompt.length > ComposerScript.MAX_PROMPT) return result(requestId, false, "stop", "Prompt is too long for the provider (limit ${ComposerScript.MAX_PROMPT} characters).")
+        val target = port ?: return result(requestId, false, "stop", "The page is not ready; submission was not attempted.")
+        pendingId = requestId
+        probeAttempt = -1
+        val sessionEpoch = epoch
+        main.postDelayed({ if (epoch == sessionEpoch && pendingId == requestId) { pendingId = null; result(requestId, false, "stop", "The page did not answer; submission outcome unknown. Do not retry automatically.") } }, 30_000)
+        target.postMessage(JSONObject().put("id", requestId).put("provider", provider).put("prompt", prompt).put("submit", true).put("probe", false))
+    }
+
+    /** One message per request from the content script of the main frame of a recognized provider origin. */
+    private fun fromPage(message: Any, from: WebExtension.Port) {
+        if (from !== port) return
+        val data = message as? JSONObject ?: return
+        val id = data.optString("id")
+        if (data.optString("state") == "health") {
+            val h = data.optJSONObject("health") ?: return
+            healthWaiters.remove(id)?.invoke("{\"t\":${h.optInt("t")},\"e\":${h.optInt("e")}}")
+            return
+        }
+        val p = current ?: return
+        val pending = pendingId ?: return
+        if (id != pending) return
+        val state = data.optString("state")
+        if (state == "waiting" && probeAttempt in 0 until 20) {
+            val next = probeAttempt + 1
+            val sessionEpoch = epoch
+            pendingId = null
+            main.postDelayed({ if (epoch == sessionEpoch && current === p) probe(pending, p.id, next) }, 500)
+            return
+        }
+        pendingId = null
+        val reason = data.optString("reason").take(300)
+        when (state) {
+            "ready" -> { authorized = true; result(pending, true, state, "Composer verified.") }
+            "clicked" -> result(pending, true, state, "Submission click attempted; verify generation in the provider. Not retried.")
+            "filled" -> result(pending, false, state, reason.ifEmpty { "Prompt entered but not submitted; submit manually." })
+            "waiting" -> result(pending, false, state, "No unique, empty, visible composer found on the page.")
+            else -> result(pending, false, state, reason.ifEmpty { "Provider composer is unavailable." })
+        }
+    }
+}

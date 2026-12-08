@@ -14,6 +14,10 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Rule
+import org.junit.rules.RuleChain
+import org.junit.rules.TestRule
+import org.junit.runner.Description
+import org.junit.runners.model.Statement
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -28,7 +32,19 @@ import org.robolectric.annotation.Config
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [34])
 class LaunchTest {
-    @get:Rule val rule = createAndroidComposeRule<MainActivity>()
+    /** The engine's native libraries do not load under Robolectric: the WebView host stands in, and the default is restored after. */
+    private val webViewHost = TestRule { base, _ ->
+        object : Statement() {
+            override fun evaluate() {
+                val saved = MainActivity.hostFactory
+                MainActivity.hostFactory = { a, c, e -> ProviderHost(a, c, e) }
+                try { base.evaluate() } finally { MainActivity.hostFactory = saved }
+            }
+        }
+    }
+    private val compose = createAndroidComposeRule<MainActivity>()
+    @get:Rule val chain: RuleChain = RuleChain.outerRule(webViewHost).around(compose)
+    private val rule get() = compose
 
     private fun webViews(v: View, out: MutableList<WebView> = mutableListOf()): List<WebView> {
         if (v is WebView) out += v
