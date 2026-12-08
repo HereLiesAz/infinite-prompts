@@ -103,9 +103,9 @@ class GeckoProviderHost(
 
     private fun newSession(): GeckoSession = GeckoSession(settings()).also { s ->
         s.setNavigationDelegate(navigation(true))
-        s.setProgressDelegate(progress)
+        s.setProgressDelegate(progress())
         s.setContentDelegate(content(true))
-        s.setPromptDelegate(prompts)
+        s.setPromptDelegate(prompts())
         s.open(runtime)
         attachMessaging(s)
     }
@@ -175,7 +175,7 @@ class GeckoProviderHost(
             val child = GeckoSession(settings())
             child.setNavigationDelegate(navigation(false))
             child.setContentDelegate(content(false))
-            child.setPromptDelegate(prompts)
+            child.setPromptDelegate(prompts())
             popupSession = child
             main.post { showPopup(child, 0) }
             return GeckoResult.fromValue(child)
@@ -195,7 +195,7 @@ class GeckoProviderHost(
         if (tries < 40) main.postDelayed({ showPopup(child, tries + 1) }, 50) else closePopup()
     }
 
-    private val progress: GeckoSession.ProgressDelegate = object : GeckoSession.ProgressDelegate {
+    private fun progress(): GeckoSession.ProgressDelegate = object : GeckoSession.ProgressDelegate {
         override fun onPageStart(s: GeckoSession, pageUrl: String) { if (s === session) scheduleBlankCheck() }
 
         override fun onPageStop(s: GeckoSession, success: Boolean) {
@@ -221,7 +221,7 @@ class GeckoProviderHost(
         override fun onExternalResponse(s: GeckoSession, response: WebResponse) { saveDownload(response) }
     }
 
-    private val prompts: GeckoSession.PromptDelegate = object : GeckoSession.PromptDelegate {
+    private fun prompts(): GeckoSession.PromptDelegate = object : GeckoSession.PromptDelegate {
         override fun onFilePrompt(s: GeckoSession, prompt: GeckoSession.PromptDelegate.FilePrompt): GeckoResult<GeckoSession.PromptDelegate.PromptResponse>? {
             val registry = (context as? ComponentActivity)?.activityResultRegistry ?: return GeckoResult.fromValue(prompt.dismiss())
             val result = GeckoResult<GeckoSession.PromptDelegate.PromptResponse>()
@@ -265,7 +265,7 @@ class GeckoProviderHost(
                         context.contentResolver.openOutputStream(target)!!.use { out -> input.copyTo(out) }
                     } else {
                         val dir = context.getExternalFilesDir(Environment.DIRECTORY_DOWNLOADS) ?: throw java.io.IOException("no directory")
-                        java.io.File(dir, name).outputStream().use { out -> input.copyTo(out) }
+                        uniqueFile(dir, name).outputStream().use { out -> input.copyTo(out) }
                     }
                 }
                 emit(WorkspaceEvent.Download(DownloadRecord("gk-${System.nanoTime()}", name, bytes)))
@@ -273,6 +273,15 @@ class GeckoProviderHost(
                 emit(WorkspaceEvent.DownloadUnavailable)
             }
         }
+    }
+
+    /** A name not already taken in [dir]; the provider's suggested name is never allowed to overwrite an earlier download. */
+    @Synchronized private fun uniqueFile(dir: java.io.File, name: String): java.io.File {
+        val dot = name.lastIndexOf('.').takeIf { it > 0 } ?: name.length
+        var file = java.io.File(dir, name)
+        var n = 1
+        while (!file.createNewFile()) file = java.io.File(dir, "${name.substring(0, dot)}-${n++}${name.substring(dot)}")
+        return file
     }
 
     // ---- blank-page detection ----
