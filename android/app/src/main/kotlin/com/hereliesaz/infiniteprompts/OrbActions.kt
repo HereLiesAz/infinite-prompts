@@ -8,7 +8,7 @@ import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Chat
 import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.Contacts
+
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Download
 import androidx.compose.material.icons.filled.FileDownload
@@ -19,6 +19,7 @@ import androidx.compose.material.icons.filled.Link
 import androidx.compose.material.icons.filled.Menu
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.filled.SwapHoriz
 import androidx.compose.material.icons.filled.Tune
 import androidx.compose.material.icons.filled.ThumbDown
@@ -49,7 +50,7 @@ enum class OrbAction(val label: String, val weight: ConveyWeight, val icon: Imag
     Reload("Refresh the page", ConveyWeight.Secondary, Icons.Filled.Refresh),
     Places("More", ConveyWeight.Secondary, Icons.Filled.Menu),
     CloseBrowser("Close browser", ConveyWeight.Secondary, Icons.Filled.Close, destructive = true),
-    Keep("Keep this prompt", ConveyWeight.Secondary, Icons.Filled.Contacts),
+    Keep("Keep this prompt", ConveyWeight.Secondary, Icons.Filled.Star),
     Like("Like this prompt", ConveyWeight.Secondary, Icons.Filled.ThumbUp),
     Dislike("Dislike this prompt", ConveyWeight.Secondary, Icons.Filled.ThumbDown),
     /** One entry per image generator we link into (the favorites); the argument is the provider id. */
