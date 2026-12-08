@@ -1,6 +1,7 @@
 package com.hereliesaz.infiniteprompts
 
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.Send
 import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.Check
@@ -36,6 +37,8 @@ enum class OrbAction(val label: String, val weight: ConveyWeight, val icon: Imag
     Sending("Sending", ConveyWeight.Heroic, Icons.Filled.HourglassTop),
     Prompt("Write a prompt", ConveyWeight.Primary, Icons.Filled.Chat),
     SendCurrent("Send current prompt", ConveyWeight.Primary, Icons.AutoMirrored.Filled.Send),
+    Back("Back", ConveyWeight.Secondary, Icons.AutoMirrored.Filled.ArrowBack),
+    Reload("Refresh the page", ConveyWeight.Secondary, Icons.Filled.Refresh),
     Places("Places", ConveyWeight.Secondary, Icons.Filled.Menu),
     CloseBrowser("Close browser", ConveyWeight.Secondary, Icons.Filled.Close, destructive = true),
     PlacePrompt("Premise and votes", ConveyWeight.Secondary, Icons.Filled.Edit, Place.Prompt),
@@ -73,8 +76,8 @@ fun orbActions(c: OrbContext): List<OrbAction> = when {
         add(OrbAction.PlaceProvider)
     }
     c.sending -> listOf(OrbAction.Sending)
-    c.blank -> listOf(OrbAction.Retry, OrbAction.Places)
+    c.blank -> listOf(OrbAction.Retry, OrbAction.Back, OrbAction.Places)
     !c.providerOpen -> listOf(OrbAction.OpenProvider, OrbAction.Places)
-    !c.authorized -> if (c.confirmEnabled) listOf(OrbAction.SignedIn, OrbAction.Places, OrbAction.CloseBrowser) else listOf(OrbAction.Places, OrbAction.CloseBrowser)
-    else -> listOf(OrbAction.Generate, OrbAction.Prompt, OrbAction.SendCurrent, OrbAction.Places)
+    !c.authorized -> if (c.confirmEnabled) listOf(OrbAction.SignedIn, OrbAction.Back, OrbAction.Reload, OrbAction.Places, OrbAction.CloseBrowser) else listOf(OrbAction.Back, OrbAction.Reload, OrbAction.Places, OrbAction.CloseBrowser)
+    else -> listOf(OrbAction.Generate, OrbAction.Prompt, OrbAction.SendCurrent, OrbAction.Back, OrbAction.Reload, OrbAction.Places)
 }

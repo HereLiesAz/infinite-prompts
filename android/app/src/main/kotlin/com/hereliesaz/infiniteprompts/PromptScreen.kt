@@ -75,6 +75,9 @@ fun PromptScreen(controller: PromptController, model: LocalModelHost, study: Stu
                     OrbAction.SendCurrent -> { orb.collapse(); scope.launch { controller.send(generateNew = false) } }
                     OrbAction.Prompt -> orb.openPrompt()
                     OrbAction.Places -> orb.openPlaces()
+                    // The page's own history, never a send. A sign-in pop-up closes first.
+                    OrbAction.Back -> { orb.collapse(); if (popup != null) onClosePopup() else if (providerView.canGoBack()) providerView.goBack() }
+                    OrbAction.Reload -> { orb.collapse(); providerView.reload() }
                     OrbAction.CloseBrowser -> { orb.collapse(); controller.workspace.closeBrowser() }
                     OrbAction.Sending -> Unit
                     OrbAction.PlacePrompt, OrbAction.PlaceSource, OrbAction.PlaceFavorites, OrbAction.PlaceDownloads, OrbAction.PlaceStudy, OrbAction.PlaceProvider ->
