@@ -17,8 +17,8 @@ val webOut = layout.buildDirectory.dir("generated/web")
 
 android {
     namespace = "com.hereliesaz.infiniteprompts"
-    // Compose 1.13 (BOM 2026.11.01) requires compileSdk 37.1 or later; convey 0.7.0 needs 37 or later. AGP downloads the platform if the runner lacks it.
-    compileSdk { version = release(37) { minorApiLevel = 1 } }
+    // Compose 1.13 (BOM 2026.11.01) requires compileSdk 37.1 or later and GeckoView 161 needs 37.2; convey 0.7.0 needs 37 or later. AGP downloads the platform if the runner lacks it.
+    compileSdk { version = release(37) { minorApiLevel = 2 } }
     defaultConfig {
         applicationId = "com.hereliesaz.infiniteprompts"
         minSdk = 26
