@@ -33,6 +33,13 @@ object Providers {
     /** Sign-in redirects may visit any HTTPS site; nothing else (file, intent, http, javascript) is ever loaded. */
     fun navigable(url: String?): Boolean = url != null && url.startsWith("https://") && !url.substringAfter("https://").substringBefore('/').contains('@')
 
+    /** The https twin of a plain http link (many sites redirect through http), or null when there is none or it carries userinfo. */
+    fun httpsUpgrade(url: String?): String? {
+        if (url == null || !url.startsWith("http://")) return null
+        val upgraded = "https://" + url.removePrefix("http://")
+        return upgraded.takeIf { navigable(it) }
+    }
+
     fun onProviderHost(provider: Provider, url: String?): Boolean {
         if (url == null || !url.startsWith("https://")) return false
         val authority = url.substringAfter("https://").substringBefore('/').substringBefore('?').substringBefore('#').lowercase()

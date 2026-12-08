@@ -2,6 +2,7 @@ package com.hereliesaz.infiniteprompts
 
 import android.annotation.SuppressLint
 import android.app.DownloadManager
+import android.content.ActivityNotFoundException
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
@@ -19,10 +20,14 @@ import android.webkit.WebResourceError
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import android.webkit.URLUtil
+import android.webkit.ValueCallback
 import android.webkit.WebResourceRequest
 import android.webkit.WebSettings
 import android.webkit.WebView
 import android.webkit.WebViewClient
+import androidx.activity.ComponentActivity
+import androidx.activity.result.ActivityResultLauncher
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.core.content.ContextCompat
 import androidx.webkit.WebMessageCompat
 import androidx.webkit.WebViewCompat
@@ -51,6 +56,8 @@ class ProviderHost(
     /** Bumped on every open, close and lock; delayed work from an older session is dropped. */
     private var epoch = 0
     private val downloads = HashSet<Long>()
+    /** The page's pending file-chooser request; it must always be answered, or the page's picker never returns. */
+    private var chooser: ValueCallback<Array<Uri>>? = null
 
     /** False (never a crash) when the installed WebView lacks, or cannot report, the message-listener feature. */
     private val listenerSupported: Boolean = try { WebViewFeature.isFeatureSupported(WebViewFeature.WEB_MESSAGE_LISTENER) } catch (_: RuntimeException) { false }
@@ -105,6 +112,7 @@ class ProviderHost(
                 return true
             }
             override fun onCloseWindow(window: WebView) { if (window === _popup.value) closePopup() }
+            override fun onShowFileChooser(v: WebView, callback: ValueCallback<Array<Uri>>, params: FileChooserParams): Boolean = chooseFiles(callback, params)
         }
         view.webViewClient = object : WebViewClient() {
             override fun onPageStarted(v: WebView, url: String?, favicon: Bitmap?) { if (v === _views.value) scheduleBlankCheck() }
@@ -117,8 +125,9 @@ class ProviderHost(
                 else if (v === _popup.value) closePopup()
                 return true
             }
-            override fun shouldOverrideUrlLoading(v: WebView, request: WebResourceRequest) = !Providers.navigable(request.url.toString())
+            override fun shouldOverrideUrlLoading(v: WebView, request: WebResourceRequest) = overrideLoading(v, request)
             override fun onPageFinished(v: WebView, url: String?) {
+                CookieManager.getInstance().flush()
                 if (v !== _views.value) return
                 val p = current ?: return
                 if (!Providers.navigable(url)) return
@@ -157,6 +166,33 @@ class ProviderHost(
         }
     }
 
+    /** https only. A plain-http link (common in redirect chains) is reloaded as https instead of silently dropped; anything else is refused. */
+    private fun overrideLoading(v: WebView, request: WebResourceRequest): Boolean {
+        val url = request.url.toString()
+        if (Providers.navigable(url)) return false
+        Providers.httpsUpgrade(url)?.let { if (request.isForMainFrame) v.loadUrl(it) }
+        return true
+    }
+
+    /** The page's file picker (reference images, uploads) through the system chooser. Answers the callback exactly once. */
+    private fun chooseFiles(callback: ValueCallback<Array<Uri>>, params: WebChromeClient.FileChooserParams): Boolean {
+        val registry = (context as? ComponentActivity)?.activityResultRegistry ?: return false
+        chooser?.onReceiveValue(null)
+        chooser = callback
+        lateinit var launcher: ActivityResultLauncher<Intent>
+        launcher = registry.register("provider-file-${System.nanoTime()}", ActivityResultContracts.StartActivityForResult()) { result ->
+            chooser?.onReceiveValue(WebChromeClient.FileChooserParams.parseResult(result.resultCode, result.data))
+            chooser = null
+            launcher.unregister()
+        }
+        try {
+            launcher.launch(params.createIntent())
+        } catch (_: ActivityNotFoundException) {
+            chooser?.onReceiveValue(null); chooser = null; launcher.unregister()
+        }
+        return true
+    }
+
     /** A sign-in pop-up: same JavaScript and cookies as the page, https only, and no native listener (it can message nothing). */
     @SuppressLint("SetJavaScriptEnabled")
     private fun configurePopup(popup: WebView) {
@@ -173,7 +209,7 @@ class ProviderHost(
         CookieManager.getInstance().setAcceptThirdPartyCookies(popup, true)
         popup.webChromeClient = object : WebChromeClient() { override fun onCloseWindow(window: WebView) { closePopup() } }
         popup.webViewClient = object : WebViewClient() {
-            override fun shouldOverrideUrlLoading(v: WebView, request: WebResourceRequest) = !Providers.navigable(request.url.toString())
+            override fun shouldOverrideUrlLoading(v: WebView, request: WebResourceRequest) = overrideLoading(v, request)
             override fun onRenderProcessGone(v: WebView, detail: RenderProcessGoneDetail): Boolean { closePopup(); return true }
         }
     }

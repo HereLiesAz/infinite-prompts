@@ -13,6 +13,12 @@ class ProvidersCommonTest {
             assertFalse(Providers.navigable(bad), bad.toString())
     }
 
+    @Test fun plainHttpIsUpgradedNotDropped() {
+        kotlin.test.assertEquals("https://chatgpt.com/auth?x=1", Providers.httpsUpgrade("http://chatgpt.com/auth?x=1"))
+        for (none in listOf("https://chatgpt.com/", "http://user@evil.example/", "intent://x#Intent;end", "file:///etc/passwd", null))
+            kotlin.test.assertNull(Providers.httpsUpgrade(none), none.toString())
+    }
+
     @Test fun theProviderTableMatchesIndependentlyWrittenLiterals() {
         // Hard-coded on purpose: the drift tests compare copies to Providers.all, so a coordinated wrong edit would pass them.
         val expected = mapOf(

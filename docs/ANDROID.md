@@ -67,6 +67,8 @@ The only web asset packaged is `extension/composer.mjs` as `composer.js`. Versio
 ## Pop-ups and blank pages
 
 - The page may open windows (`setSupportMultipleWindows`, `javaScriptCanOpenWindowsAutomatically`, third-party cookies on). `onCreateWindow` hosts the pop-up in a second WebView above the page ("Sign in", with Close); `window.close()` (`onCloseWindow`) or Back closes it. The pop-up is HTTPS-only, has the page's cookies, and has no native listener, so it can message nothing. One pop-up at a time.
+- A plain-http redirect (common in sign-in chains) is reloaded as https, not dropped; other non-https schemes are refused. The page's file picker (`onShowFileChooser`) opens the system chooser, and cookies are flushed after every page so sign-in survives the process.
+- Not possible here: passkeys. WebView leaves WebAuthn off by default, and turning it on for arbitrary sites needs the app to be a Google-allowlisted privileged browser. A site's "Try another method" is the way through. PWA install, standalone display and web push are also unavailable in a WebView; service workers and storage work.
 - The user agent drops the `; wv` and `Version/x.x` markers, which Google sign-in and bot checks use to refuse or blank embedded WebViews.
 - A page is reported blank when the main frame errors, the renderer dies, or (12 s and 30 s after load starts) it has no visible text and almost no elements. The workspace locks and says: "The page is blank. Close the app completely, then open it again. Or try Retry." Retry opens the provider again in a fresh WebView. Close also builds a fresh WebView (reusing one after `about:blank` is the suspected cause of the blank page on reopen; unconfirmed on a device).
 
