@@ -132,7 +132,7 @@ fun PromptScreen(controller: PromptController, model: LocalModelHost, study: Stu
 @Composable
 private fun AppIcon() {
     val context = LocalContext.current
-    // A missing icon falls back to the orb's own dots rather than crashing the face.
+    // A missing icon (Robolectric has none registered) draws nothing instead of crashing the face.
     val bitmap = remember(context) { runCatching { context.packageManager.getApplicationIcon(context.packageName).toBitmap().asImageBitmap() }.getOrNull() }
     if (bitmap == null) return
     Image(bitmap, contentDescription = null, modifier = Modifier.size(40.dp).clip(CircleShape))
