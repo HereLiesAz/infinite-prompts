@@ -102,9 +102,9 @@ class GeckoProviderHost(
         .build()
 
     private fun newSession(): GeckoSession = GeckoSession(settings()).also { s ->
-        s.setNavigationDelegate(navigation(main = true))
+        s.setNavigationDelegate(navigation(true))
         s.setProgressDelegate(progress)
-        s.setContentDelegate(content(main = true))
+        s.setContentDelegate(content(true))
         s.setPromptDelegate(prompts)
         s.open(runtime)
         attachMessaging(s)
@@ -161,7 +161,7 @@ class GeckoProviderHost(
 
     private fun allowLoad(uri: String): Boolean = Providers.navigable(uri) || uri == "about:blank" || uri.startsWith("blob:https://")
 
-    private fun navigation(main isMain: Boolean) = object : GeckoSession.NavigationDelegate {
+    private fun navigation(isMain: Boolean) = object : GeckoSession.NavigationDelegate {
         override fun onLoadRequest(s: GeckoSession, request: GeckoSession.NavigationDelegate.LoadRequest): GeckoResult<AllowOrDeny>? {
             if (allowLoad(request.uri)) return GeckoResult.fromValue(AllowOrDeny.ALLOW)
             // A plain-http hop in a redirect chain is retried as https; anything else is refused.
@@ -173,8 +173,8 @@ class GeckoProviderHost(
             // window.open (OAuth and SSO sign-in): one pop-up at a time, hosted above the page.
             closePopup()
             val child = GeckoSession(settings())
-            child.setNavigationDelegate(navigation(main = false))
-            child.setContentDelegate(content(main = false))
+            child.setNavigationDelegate(navigation(false))
+            child.setContentDelegate(content(false))
             child.setPromptDelegate(prompts)
             popupSession = child
             main.post { showPopup(child, 0) }
@@ -214,7 +214,7 @@ class GeckoProviderHost(
         }
     }
 
-    private fun content(main isMain: Boolean) = object : GeckoSession.ContentDelegate {
+    private fun content(isMain: Boolean) = object : GeckoSession.ContentDelegate {
         override fun onCloseRequest(s: GeckoSession) { if (!isMain) closePopup() }
         override fun onCrash(s: GeckoSession) { if (isMain && s === session) blank() else if (s === popupSession) closePopup() }
         override fun onKill(s: GeckoSession) { onCrash(s) }
