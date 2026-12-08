@@ -28,9 +28,11 @@ Compose and the WebView are siblings in one window, so touches outside the panel
 | [shared/](../shared/) `Workspace`, `WorkspaceTransport`, `WorkspaceEvent` | The one state machine: lock, confirm, send, 75 s timeout, session invalidation. Ported from `app/android-workspace.mjs` (still guarding the web client until it moves) |
 | [shared/](../shared/) `PromptController` | Everything the panel does: generation, favorites, reversible votes, download attribution, the single dispatch path; persists under the PWA's `otherwise.*` keys |
 | [shared/](../shared/) `DownloadEvidence`, `EvaluationStudy`, `Grammar`, `Feedback` | Ported pure logic with golden parity against the JavaScript |
-| `PromptScreen.kt` | The Compose UI over `PromptController.state`; no logic of its own |
+| `PromptScreen.kt` | The Compose UI over `PromptController.state`; no logic of its own. The page, convey's orb (`compose.conveyance.orb`, lifted from IDEaz), and the place sheets |
+| `OrbActions.kt` | The pertinent-actions table: `orbActions(OrbContext)` returns only what applies now, Hero first. Locked states offer no Generate, Prompt or Send. Unit-tested without a screen |
+| `Places.kt` | The sheets reached from the orb's Places: premise and votes, source and mechanism, favorites, downloads, study, provider |
+| `Theme.kt` | The IDEaz palette and the one `ConveySystem` |
 | `ProviderHost.kt` | The provider WebView and the `WorkspaceTransport`: navigation policy (HTTPS only), sign-in pop-up windows, blank-page detection, composer probe loop, send, download observation |
-| `FloatingOverlay.kt` | The compact draggable card over the page, and the orb it hides to (after the IDEaz frame). Replaces the bottom sheet and top bar |
 | `MainActivity.kt` | Wires host, controller and screen; back navigation; the share sheet for exports |
 | `ComposerScript.kt` | Builds the page script from `extension/composer.mjs` (bundled as `composer.js`); the prompt is a quoted literal |
 | [shared/](../shared/) `Providers` | Fixed provider ids, URLs, hosts and prompt rule. Native code owns destinations; the UI names only an id |
@@ -39,9 +41,9 @@ Compose and the WebView are siblings in one window, so touches outside the panel
 
 ## Flow
 
-1. The app opens the selected provider at launch (**Open provider** reopens it after Close or a provider change). The real site loads full-screen under the provider bar, with the prompt panel already floating over it in its locked state. Sign in there.
-2. **I have signed in** runs the read-only probe: current HTTPS host must be the provider's, and exactly one visible, writable, empty composer must exist (polled for up to 10 seconds). Only then do the panel's send controls unlock.
-3. **Generate & send** or **Send current prompt** is one user action: native code re-checks the host, inserts the prompt, requires the composer to retain it (compared trimmed), and attempts one recognized submit click. There is no retry. A click is not evidence of an accepted generation.
+1. The app opens the selected provider at launch (**Open provider** reopens it after Close or a provider change). The real site loads full-screen under the provider bar, with the orb already on it; locked, it offers only Open provider, I have signed in and Places. Sign in there.
+2. **I have signed in** runs the read-only probe: current HTTPS host must be the provider's, and exactly one visible, writable, empty composer must exist (polled for up to 10 seconds). Only then does the orb offer Generate, Prompt and Send.
+3. The orb's **Generate and send**, **Send current prompt** or prompt pill is one user action: native code re-checks the host, inserts the prompt, requires the composer to retain it (compared trimmed), and attempts one recognized submit click. There is no retry. A click is not evidence of an accepted generation.
 4. Closing the browser, changing provider, a probe or send failure, or the page leaving the provider's site locks the overlay and discards the session.
 
 Page-to-native results arrive through `WebViewCompat.addWebMessageListener`, restricted to the four provider origins, main frame only, and matched to the request in flight. The listener is the one object injected into provider pages. It has no capabilities, but the page can see it and the request id, so a hostile page could forge a probe or send result; the composer logic also runs in the page, so its answers are self-reported (as in the retired WASM guest). Forgery can mislead the overlay about that site only; it grants nothing else. A security review of this boundary is still owed (see AGENTS.md).

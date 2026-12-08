@@ -17,7 +17,7 @@ val webOut = layout.buildDirectory.dir("generated/web")
 
 android {
     namespace = "com.hereliesaz.infiniteprompts"
-    compileSdk = 37  // convey 0.6.0 compiles against platform 37
+    compileSdk = 37  // convey 0.7.0 compiles against platform 37
     defaultConfig {
         applicationId = "com.hereliesaz.infiniteprompts"
         minSdk = 26
@@ -62,7 +62,7 @@ dependencies {
     implementation("androidx.compose.material3:material3")
     implementation("androidx.compose.material:material-icons-extended:1.7.8")
     // The design system and the action model. Pins are the ones HereLiesAz/ideaz uses (its gradle/libs.versions.toml).
-    implementation("com.github.HereLiesAz.convey:convey:0.6.0")
+    implementation("com.github.HereLiesAz.convey:convey:0.7.0")
     implementation("com.github.HereLiesAz.Conveyance:conveyance-core:4a02b42")
     implementation("androidx.activity:activity-compose:1.11.0")
     implementation("androidx.lifecycle:lifecycle-runtime-ktx:2.9.4")

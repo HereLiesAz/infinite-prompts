@@ -22,13 +22,13 @@ Az's instruction (previous session, not followed): build the UI with **convey** 
 
 Az (2026-12-08): nothing currently in the Android UI may survive into the next release. `FloatingOverlay.kt`, the `PromptScreen.kt` composables and `InfinitePromptsTheme` are deleted and rewritten from the ideaz, convey and conveyance sources, not adapted. Logic (`PromptController`, `Workspace`, `ProviderHost`, models) is not UI and stays.
 
-- [ ] 1. Wire dependencies: JitPack repository (content-filtered to `com.github.HereLiesAz`) in `android/settings.gradle.kts`; `convey:0.6.0` and `conveyance-core:4a02b42` in `android/app/build.gradle.kts`.
-- [ ] 2. Theme: replace Ink/Paper with the ideaz palette; `ConveySystem` at the root in `MainActivity`/`PromptScreen`.
+- [x] 1. Wire dependencies: JitPack repository (content-filtered to `com.github.HereLiesAz`) in `android/settings.gradle.kts`; `convey:0.6.0` and `conveyance-core:4a02b42` in `android/app/build.gradle.kts`.
+- [x] 2. Theme: replace Ink/Paper with the ideaz palette; `ConveySystem` at the root in `MainActivity`/`PromptScreen`.
 - [ ] 3. Acts: declare Open provider, Confirm sign-in, Generate & send, Send current prompt as conveyance Acts; port `toOfferPhase()`. Lock = Gate + escort, not `enabled = false`. Acts call the existing `PromptController.send` / `Workspace` paths; nothing new may reach the provider (AGENTS.md invariants).
-- [ ] 4. Orb: delete `FloatingOverlay.kt`; port the ideaz orb (`Orb.kt`, `OrbActions.kt`, `OrbPlacement.kt`) and the pertinent-actions table below.
-- [ ] 5. Move favorites, downloads, mechanism, model and study out of the one scroll into places reached from the orb.
-- [ ] 6. Tests: extend `LaunchTest` (WebView present, orb present at launch, panel/actions present, locked state escorts, no send until probe); add adapter mapping test.
-- [ ] 7. Docs: `docs/ANDROID.md` layout and file table, `docs/STATUS.md`, `tasks/lessons.md`.
+- [x] 4. Orb: delete `FloatingOverlay.kt`; port the ideaz orb (`Orb.kt`, `OrbActions.kt`, `OrbPlacement.kt`) and the pertinent-actions table below.
+- [x] 5. Move favorites, downloads, mechanism, model and study out of the one scroll into places reached from the orb.
+- [x] 6. Tests: extend `LaunchTest` (WebView present, orb present at launch, panel/actions present, locked state escorts, no send until probe); add adapter mapping test.
+- [x] 7. Docs: `docs/ANDROID.md` layout and file table, `docs/STATUS.md`, `tasks/lessons.md`.
 - [ ] 8. Verify: this container has no Android SDK, so compile and tests run only in CI. Draft PR, read CI, report what ran. Not seen on a device until Az sees it.
 
 Pertinent actions (proposal):
@@ -45,3 +45,7 @@ Pertinent actions (proposal):
 ## Open
 
 - Scope: Android only assumed (Az named no other client); desktop and PWA untouched unless Az says otherwise.
+
+## Review (2026-12-08)
+
+Steps 1, 2, 4-7 written; 3 (conveyance Acts, Gate/escort) is NOT done: the lock is the action table, not an escort. Step 8: nothing compiled or run here (no Android SDK; Maven Central 429 earlier). CI is the first build. Not seen on a device.

@@ -3,13 +3,15 @@ package com.hereliesaz.infiniteprompts
 import android.view.View
 import android.view.ViewGroup
 import android.webkit.WebView
-import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithTag
-import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
-import androidx.compose.ui.test.performScrollTo
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -18,9 +20,9 @@ import org.robolectric.annotation.Config
 
 /**
  * A blank launch must fail CI. This starts the real [MainActivity] and asserts what Az specified: the provider site's
- * WebView fills the window, the prompt panel floats over it from the first frame (locked, nothing sendable), the
- * provider is being opened without a tap, and the panel hides and shows. It cannot prove the WebView renders a site
- * or that sign-in works; that needs a device. API 34 because Robolectric needs JDK 21 for API 35+ and CI runs 17.
+ * WebView fills the window and the orb is on screen from the first frame, with the provider being opened without a
+ * tap and nothing sendable until sign-in is confirmed. It cannot prove the WebView renders a site or that sign-in
+ * works; that needs a device. API 34 because Robolectric needs JDK 21 for API 35+ and CI runs 17.
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [34])
@@ -33,38 +35,42 @@ class LaunchTest {
         return out
     }
 
-    @Test fun launchShowsTheProviderPageAndTheFloatingCard() {
+    private val orbFace = SemanticsMatcher("the orb") { node ->
+        node.config.getOrNull(SemanticsActions.OnClick)?.label.let { it == "Open actions" || it == "Close actions" }
+    }
+
+    private fun action(a: OrbAction) = hasContentDescription(a.label)
+
+    @Test fun launchShowsTheProviderPageAndTheOrb() {
         rule.onNodeWithTag("provider-web").assertExists()
-        rule.onNodeWithTag("prompt-sheet").assertExists()
-        rule.onNodeWithTag("prompt-panel").assertExists()
-        rule.onNodeWithTag("premise").assertExists()
+        rule.waitForIdle()
+        rule.onNode(orbFace).assertExists()
         assertEquals("exactly one WebView is in the window", 1, webViews(rule.activity.window.decorView).size)
     }
 
-    @Test fun launchOpensTheProviderWithoutATapButStaysLocked() {
-        rule.onNodeWithTag("confirm").assertExists()
-        rule.onNodeWithText("Generate & send").assertIsNotEnabled()
+    @Test fun launchIsLockedUntilSignInIsConfirmed() {
+        rule.onNode(orbFace).performClick()
+        rule.onNode(action(OrbAction.Generate)).assertDoesNotExist()
+        rule.onNode(action(OrbAction.Prompt)).assertDoesNotExist()
+        rule.onNode(action(OrbAction.SendCurrent)).assertDoesNotExist()
         rule.onNodeWithTag("popup-window").assertDoesNotExist()
     }
 
-    @Test fun cardIsCompactUntilExpanded() {
-        rule.onNodeWithText("Send current prompt").assertDoesNotExist()
-        rule.onNodeWithTag("expand").performClick()
-        rule.onNodeWithText("Send current prompt").assertIsNotEnabled()
+    @Test fun placesOpenAsSheetsFromTheOrb() {
+        rule.onNode(orbFace).performClick()
+        rule.onNode(action(OrbAction.Places)).performClick()
+        rule.onNode(action(OrbAction.PlaceFavorites)).performClick()
+        rule.onNodeWithTag("place").assertExists()
     }
 
-    @Test fun cardHidesToAnOrbAndTheOrbBringsItBack() {
-        rule.onNodeWithTag("toggle-panel").performClick()
-        rule.onNodeWithTag("prompt-sheet").assertDoesNotExist()
-        rule.onNodeWithTag("provider-web").assertExists()
-        rule.onNodeWithTag("orb").performClick()
-        rule.onNodeWithTag("prompt-panel").assertExists()
-    }
-
-    @Test fun theStudyScreenOpensFromThePanel() {
-        rule.onNodeWithTag("expand").performClick()
-        rule.onNodeWithTag("study-toggle").performScrollTo().performClick()
-        rule.onNodeWithTag("study").assertExists()
-        rule.onNodeWithTag("study-start").assertExists()
+    @Test fun lockedTableOffersNothingThatSends() {
+        val locked = listOf(
+            OrbContext(providerOpen = false, blank = false, confirmEnabled = false, authorized = false, sending = false, placesOpen = false),
+            OrbContext(providerOpen = true, blank = false, confirmEnabled = true, authorized = false, sending = false, placesOpen = false),
+            OrbContext(providerOpen = true, blank = true, confirmEnabled = false, authorized = false, sending = false, placesOpen = false),
+            OrbContext(providerOpen = true, blank = false, confirmEnabled = true, authorized = false, sending = false, placesOpen = true),
+        ).flatMap { orbActions(it) }
+        assertTrue(locked.none { it == OrbAction.Generate || it == OrbAction.SendCurrent || it == OrbAction.Prompt })
+        assertFalse(locked.contains(OrbAction.PlaceStudy))
     }
 }
