@@ -1,11 +1,12 @@
 package com.hereliesaz.infiniteprompts
 
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.Send
 import androidx.compose.material.icons.filled.AutoAwesome
-import androidx.compose.material.icons.filled.Bookmark
+import androidx.compose.material.icons.filled.BookmarkBorder
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Chat
 import androidx.compose.material.icons.filled.Close
@@ -19,15 +20,19 @@ import androidx.compose.material.icons.filled.Link
 import androidx.compose.material.icons.filled.Menu
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.filled.SwapHoriz
 import androidx.compose.material.icons.filled.Tune
 import androidx.compose.material.icons.filled.ThumbDown
 import androidx.compose.material.icons.filled.ThumbUp
+import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import compose.conveyance.ConveyWeight
 import compose.conveyance.orb.OrbButton
 import compose.conveyance.orb.OrbIcon
@@ -49,7 +54,7 @@ enum class OrbAction(val label: String, val weight: ConveyWeight, val icon: Imag
     Reload("Refresh the page", ConveyWeight.Secondary, Icons.Filled.Refresh),
     Places("More", ConveyWeight.Secondary, Icons.Filled.Menu),
     CloseBrowser("Close browser", ConveyWeight.Secondary, Icons.Filled.Close, destructive = true),
-    Keep("Keep this prompt", ConveyWeight.Secondary, Icons.Filled.Bookmark),
+    Keep("Keep this prompt", ConveyWeight.Secondary, Icons.Filled.Star),
     Like("Like this prompt", ConveyWeight.Secondary, Icons.Filled.ThumbUp),
     Dislike("Dislike this prompt", ConveyWeight.Secondary, Icons.Filled.ThumbDown),
     /** One entry per image generator we link into (the favorites); the argument is the provider id. */
@@ -71,9 +76,14 @@ data class OrbEntry(val action: OrbAction, val arg: String? = null, val label: S
 
     fun toButton(): OrbButton {
         val icon = if (action == OrbAction.SwitchProvider) {
-            // Icon-only buttons need to be told apart: a provider is its initial.
+            // A saved image generator is a bookmark, told apart from its neighbours by its initial.
             val initial = (Providers.get(arg.orEmpty())?.name ?: "?").take(1)
-            OrbIcon.Draw { ink -> Text(initial, color = ink, fontWeight = FontWeight.Bold, modifier = Modifier.size(22.dp)) }
+            OrbIcon.Draw { ink ->
+                Box(Modifier.size(26.dp), contentAlignment = Alignment.Center) {
+                    Icon(Icons.Filled.BookmarkBorder, contentDescription = null, tint = ink, modifier = Modifier.size(26.dp))
+                    Text(initial, color = ink, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                }
+            }
         } else OrbIcon.Vector(action.icon)
         return OrbButton(id, label, action.weight, icon, destructive = action.destructive)
     }
