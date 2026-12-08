@@ -10,6 +10,11 @@ dependencyResolutionManagement {
     repositories {
         google()
         mavenCentral()
+        // convey and conveyance-core, the UI's design system and action model (as in HereLiesAz/ideaz).
+        maven {
+            url = uri("https://jitpack.io")
+            content { includeGroup("com.github.HereLiesAz.convey"); includeGroup("com.github.HereLiesAz.Conveyance") }
+        }
     }
 }
 rootProject.name = "infinite-prompts-android"
