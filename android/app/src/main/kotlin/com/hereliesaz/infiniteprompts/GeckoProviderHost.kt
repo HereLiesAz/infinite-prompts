@@ -161,7 +161,7 @@ class GeckoProviderHost(
 
     private fun allowLoad(uri: String): Boolean = Providers.navigable(uri) || uri == "about:blank" || uri.startsWith("blob:https://")
 
-    private fun navigation(isMain: Boolean) = object : GeckoSession.NavigationDelegate {
+    private fun navigation(isMain: Boolean): GeckoSession.NavigationDelegate = object : GeckoSession.NavigationDelegate {
         override fun onLoadRequest(s: GeckoSession, request: GeckoSession.NavigationDelegate.LoadRequest): GeckoResult<AllowOrDeny>? {
             if (allowLoad(request.uri)) return GeckoResult.fromValue(AllowOrDeny.ALLOW)
             // A plain-http hop in a redirect chain is retried as https; anything else is refused.
@@ -195,7 +195,7 @@ class GeckoProviderHost(
         if (tries < 40) main.postDelayed({ showPopup(child, tries + 1) }, 50) else closePopup()
     }
 
-    private val progress = object : GeckoSession.ProgressDelegate {
+    private val progress: GeckoSession.ProgressDelegate = object : GeckoSession.ProgressDelegate {
         override fun onPageStart(s: GeckoSession, pageUrl: String) { if (s === session) scheduleBlankCheck() }
 
         override fun onPageStop(s: GeckoSession, success: Boolean) {
@@ -214,14 +214,14 @@ class GeckoProviderHost(
         }
     }
 
-    private fun content(isMain: Boolean) = object : GeckoSession.ContentDelegate {
+    private fun content(isMain: Boolean): GeckoSession.ContentDelegate = object : GeckoSession.ContentDelegate {
         override fun onCloseRequest(s: GeckoSession) { if (!isMain) closePopup() }
         override fun onCrash(s: GeckoSession) { if (isMain && s === session) blank() else if (s === popupSession) closePopup() }
         override fun onKill(s: GeckoSession) { onCrash(s) }
         override fun onExternalResponse(s: GeckoSession, response: WebResponse) { saveDownload(response) }
     }
 
-    private val prompts = object : GeckoSession.PromptDelegate {
+    private val prompts: GeckoSession.PromptDelegate = object : GeckoSession.PromptDelegate {
         override fun onFilePrompt(s: GeckoSession, prompt: GeckoSession.PromptDelegate.FilePrompt): GeckoResult<GeckoSession.PromptDelegate.PromptResponse>? {
             val registry = (context as? ComponentActivity)?.activityResultRegistry ?: return GeckoResult.fromValue(prompt.dismiss())
             val result = GeckoResult<GeckoSession.PromptDelegate.PromptResponse>()
