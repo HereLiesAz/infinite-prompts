@@ -69,7 +69,7 @@ fun ProviderBar(controller: PromptController, onConfirm: () -> Unit) {
                 if (ws.provider == null) Button(onClick = { runCatching { controller.workspace.open(prompt.provider) }.onFailure { controller.workspace.closeBrowser() } }) { Text("Open provider") }
                 else TextButton(onClick = { controller.workspace.closeBrowser() }, enabled = ws.closeEnabled) { Text("Close") }
                 if (ws.provider != null && !ws.authorized) Button(onClick = onConfirm, enabled = ws.confirmEnabled) { Text("I have signed in") }
-                if (ws.authorized) TextButton(onClick = { controller.workspace.togglePanel() }, enabled = ws.panelEnabled) { Text(if (ws.expanded) "Hide prompts" else "Show prompts") }
+                TextButton(onClick = { controller.workspace.togglePanel() }) { Text(if (ws.expanded) "Hide prompts" else "Show prompts") }
             }
             Text(controller.statusLine(), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.semantics { contentDescription = "Status" })
         }
@@ -77,8 +77,8 @@ fun ProviderBar(controller: PromptController, onConfirm: () -> Unit) {
 }
 
 /**
- * The prompt panel. Every send is a button the user presses, through [PromptController.send]; the panel exists only
- * after sign-in is acknowledged and the read-only composer probe passed ([WorkspaceState.overlayVisible]).
+ * The prompt panel. Every send is a button the user presses, through [PromptController.send]; send controls stay
+ * disabled until sign-in is acknowledged and the read-only composer probe passed ([WorkspaceState.authorized]).
  * The on-device model is not on desktop yet: the source is always Patterns.
  * [scope] belongs to the application, not to this composition: a send already dispatched to the page must still reach
  * its attribution record if the panel is hidden before the composer answers.
@@ -86,6 +86,7 @@ fun ProviderBar(controller: PromptController, onConfirm: () -> Unit) {
 @Composable
 fun PromptPanel(controller: PromptController, onExport: (String, String) -> String?, scope: CoroutineScope, modifier: Modifier = Modifier) {
     val prompt by controller.state.collectAsState()
+    val ws by controller.workspace.state.collectAsState()
     var familyMenu by remember { mutableStateOf(false) }
     Surface(modifier = modifier, color = MaterialTheme.colorScheme.surface) {
         Column(Modifier.verticalScroll(rememberScrollState()).padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -102,8 +103,8 @@ fun PromptPanel(controller: PromptController, onExport: (String, String) -> Stri
             OutlinedTextField(value = prompt.premise, onValueChange = controller::setPremise, label = { Text("Premise") }, minLines = 3, modifier = Modifier.fillMaxWidth())
             Text(Grammar.SUFFIX, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Button(onClick = { scope.launch { controller.send(generateNew = true) } }, enabled = !prompt.sending) { Text("Generate & send") }
-                OutlinedButton(onClick = { scope.launch { controller.send(generateNew = false) } }, enabled = !prompt.sending) { Text("Send current prompt") }
+                Button(onClick = { scope.launch { controller.send(generateNew = true) } }, enabled = ws.authorized && !prompt.sending) { Text("Generate & send") }
+                OutlinedButton(onClick = { scope.launch { controller.send(generateNew = false) } }, enabled = ws.authorized && !prompt.sending) { Text("Send current prompt") }
             }
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
                 OutlinedButton(onClick = controller::toggleFavorite) { Text(if (prompt.favorited) "★ Favorited" else "☆ Favorite") }
