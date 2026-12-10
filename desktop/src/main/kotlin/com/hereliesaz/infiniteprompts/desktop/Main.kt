@@ -65,7 +65,9 @@ fun main() = application {
         withContext(Dispatchers.IO) {
             KCEF.init(
                 builder = {
-                    installDir(File(data, "chromium"))
+                    val chromiumDir = File(data, "chromium")
+                    installDir(chromiumDir)
+                    download { github { release() } }
                     progress {
                         onDownloading { state = BrowserState.Preparing(it.coerceAtLeast(0f)) }
                         onInitialized {
@@ -76,11 +78,21 @@ fun main() = application {
                                 lateinit var controller: PromptController
                                 val host = BrowserHost(client, composer, scope, File(System.getProperty("user.home"), "Downloads")) { controller.workspace.onEvent(it) }
                                 controller = PromptController(scope, host.session, { UUID.randomUUID().toString() }, FilePreferencesStore(File(data, "preferences.json"))) { Random.nextDouble() }
+                                runCatching { controller.workspace.open(controller.state.value.provider) }
+                                    .onFailure { controller.report("Could not open the provider: ${it.message ?: it.javaClass.simpleName}. Choose one and select Open provider.") }
                                 state = BrowserState.Ready(host, controller)
                             }
                         }
                     }
-                    settings { cachePath = File(data, "profile").absolutePath } // cookies and sign-in persist here
+                    settings {
+                        cachePath = File(data, "profile").absolutePath // cookies and sign-in persist here
+                        val helper = File(chromiumDir, "jcef_helper")
+                        if (helper.exists()) {
+                            browserSubProcessPath = helper.absolutePath
+                            resourcesDirPath = chromiumDir.absolutePath
+                            localesDirPath = File(chromiumDir, "locales").absolutePath
+                        }
+                    }
                 },
                 onError = { state = BrowserState.Failed(it?.message ?: "The embedded browser could not start.") },
                 onRestartRequired = { state = BrowserState.RestartRequired },
@@ -113,7 +125,8 @@ fun main() = application {
                         // The panel floats over the browser in its own window, owned by this one; the browser (a native
                         // Chromium surface) cannot be drawn over from inside Compose. Hiding it returns the whole page to the site.
                         // Modeless, so the provider page and ProviderBar stay usable while the panel is up.
-                        if (ws.overlayVisible && ws.expanded) {
+                        // Shown from launch (locked until sign-in is confirmed) per the first-screen invariant.
+                        if (ws.expanded) {
                             val panelHeight = (windowState.size.height.value * PANEL_FRACTION).dp
                             val panel = rememberDialogState(
                                 position = WindowPosition(windowState.position.x, windowState.position.y + windowState.size.height - panelHeight),
