@@ -8,7 +8,8 @@ import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.doubleOrNull
 
 /** A confirmed composer fill and click for an exact prompt. */
-data class Dispatch(val id: String, val provider: String, val prompt: String)
+/** [suffix] is the style suffix the prompt ended with when it was sent: the fixed one unless the user edited it. */
+data class Dispatch(val id: String, val provider: String, val prompt: String, val suffix: String = Grammar.SUFFIX)
 
 /** A completed image-download candidate; [attribution] is set only by explicit user association. */
 data class Download(val id: String, val filename: String, val bytes: Long, val attribution: Dispatch?)
@@ -34,19 +35,19 @@ object DownloadEvidence {
         ID.matches(row.id) && row.filename.length <= 255 && !FILENAME_BAD.containsMatchIn(row.filename) &&
             IMAGE.containsMatchIn(row.filename) && row.bytes > 0 && row.bytes <= 9_007_199_254_740_991L
 
-    /** The prompt must be a non-empty premise followed by exactly the fixed style suffix. */
+    /** The prompt must be a non-empty premise followed by exactly the suffix it was sent with. */
     fun validDispatch(row: Dispatch) =
-        row.id.length <= 100 && Providers.get(row.provider) != null && row.prompt.endsWith(" " + Grammar.SUFFIX) &&
-            row.prompt.length <= 8000 && core(row.prompt).isNotEmpty()
+        row.id.length <= 100 && Providers.get(row.provider) != null && row.suffix.isNotBlank() && row.prompt.endsWith(" " + row.suffix) &&
+            row.prompt.length <= 8000 && core(row.prompt, row.suffix).isNotEmpty()
 
     /** The premise a dispatched prompt was built from. */
-    fun core(prompt: String) = JsText.trim(prompt.dropLast(Grammar.SUFFIX.length))
+    fun core(prompt: String, suffix: String = Grammar.SUFFIX) = JsText.trim(prompt.dropLast(suffix.length))
 
     private fun str(o: JsonObject, key: String): String? = (o[key] as? JsonPrimitive)?.takeIf { it.isString }?.content
 
     private fun dispatchOf(element: JsonElement?): Dispatch? {
         val o = element as? JsonObject ?: return null
-        val d = Dispatch(str(o, "id") ?: return null, str(o, "provider") ?: return null, str(o, "prompt") ?: return null)
+        val d = Dispatch(str(o, "id") ?: return null, str(o, "provider") ?: return null, str(o, "prompt") ?: return null, str(o, "suffix") ?: Grammar.SUFFIX)
         return d.takeIf(::validDispatch)
     }
 
@@ -94,7 +95,11 @@ object DownloadEvidence {
         ),
     )
 
-    private fun dispatchJson(d: Dispatch) = JsonObject(mapOf("id" to JsonPrimitive(d.id), "provider" to JsonPrimitive(d.provider), "prompt" to JsonPrimitive(d.prompt)))
+    /** The suffix is written only when it is not the fixed one, so records of default sends keep their original shape. */
+    private fun dispatchJson(d: Dispatch) = JsonObject(
+        mapOf("id" to JsonPrimitive(d.id), "provider" to JsonPrimitive(d.provider), "prompt" to JsonPrimitive(d.prompt)) +
+            if (d.suffix != Grammar.SUFFIX) mapOf("suffix" to JsonPrimitive(d.suffix)) else emptyMap(),
+    )
 
     /** Retain only a confirmed composer fill/click, not a queued or failed request. */
     fun recordDispatch(state: DownloadEvidenceState, row: Dispatch): DownloadEvidenceState =
@@ -125,7 +130,7 @@ object DownloadEvidence {
         val votes = explicit.associate { it.core to it.vote }
         for (row in state.downloads) {
             val attribution = row.attribution ?: continue
-            val c = core(attribution.prompt)
+            val c = core(attribution.prompt, attribution.suffix)
             if (c !in known && votes[c] != -1) { known.add(c); result.add(Rating(c, 1)) }
         }
         for (row in explicit) if (known.add(row.core)) result.add(row)

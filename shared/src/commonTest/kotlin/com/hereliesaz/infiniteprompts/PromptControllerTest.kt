@@ -2,6 +2,7 @@ package com.hereliesaz.infiniteprompts
 
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
@@ -50,6 +51,39 @@ class PromptControllerTest {
         r.c.send(generateNew = false)
         assertTrue(r.c.state.value.status.contains("Sign in"))
         assertEquals(0, r.fake.sent.size)
+    }
+
+    @Test fun anEditedSuffixIsSentPersistedAndKeptWithItsDispatch() = runTest {
+        val r = Rig(this)
+        r.authorize("flux")
+        r.c.setPremise("A quiet harbor.")
+        r.c.setSuffix("Soft grey light, shallow depth.")
+        val sending = async { r.c.send(generateNew = false) }
+        runCurrent()
+        val (id, _, prompt) = r.fake.sent.single()
+        assertEquals("A quiet harbor. Soft grey light, shallow depth.", prompt)
+        r.c.workspace.onEvent(WorkspaceEvent.Result(id, true, "clicked", "ok"))
+        sending.await()
+        val d = r.c.state.value.evidence.dispatches.single()
+        assertEquals("Soft grey light, shallow depth.", d.suffix)
+        assertEquals("A quiet harbor.", DownloadEvidence.core(d.prompt, d.suffix))
+        // Persisted, and a fresh controller on the same store reads it back.
+        assertEquals("Soft grey light, shallow depth.", Rig(this, r.store).c.state.value.suffix)
+        // A blank box means the fixed suffix again.
+        r.c.setSuffix("  ")
+        assertEquals(Grammar.SUFFIX, r.c.state.value.activeSuffix)
+    }
+
+    @Test fun suffixChipsToggleChunksAndSavedChunksPersist() = runTest {
+        val r = Rig(this)
+        assertEquals(SuffixChunks.DEFAULTS, r.c.state.value.chunks)
+        r.c.toggleChunk("nearly silhouetted")
+        assertFalse("nearly silhouetted" in r.c.state.value.activeSuffix)
+        r.c.saveChunk("soft grey light")
+        r.c.deleteChunk("Monochromatic,")
+        val again = Rig(this, r.store).c.state.value
+        assertEquals(SuffixChunks.DEFAULTS.drop(1) + "soft grey light", again.chunks)
+        assertFalse("nearly silhouetted" in again.suffix)
     }
 
     @Test fun generateAndSendAppendsTheFixedSuffixOnceAndRecordsTheDispatch() = runTest {

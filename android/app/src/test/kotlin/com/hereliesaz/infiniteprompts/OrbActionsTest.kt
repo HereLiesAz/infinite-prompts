@@ -15,6 +15,7 @@ class OrbActionsTest {
     ) = OrbContext(open, blank, confirm, auth, sending, places, back, provider, premise, false, null, mode, "any", installed, loaded, busy, unlinked, dispatch, download, running, blind, key)
 
     private fun acts(c: OrbContext) = orbActions(c).map { it.action }
+    private fun gen(c: OrbContext) = generationActions(c).map { it.action }
 
     @Test fun noProviderOffersOpenFirst() = assertEquals(listOf(OrbAction.OpenProvider, OrbAction.Places), acts(ctx(open = false)))
     @Test fun blankPageOffersRetryFirst() = assertEquals(OrbAction.Retry, acts(ctx(blank = true)).first())
@@ -22,9 +23,8 @@ class OrbActionsTest {
         assertEquals(OrbAction.SignedIn, acts(ctx(confirm = true)).first())
         assertTrue(OrbAction.SignedIn !in acts(ctx(confirm = false)))
     }
-    @Test fun unlockedOffersGenerateThenThePromptAndHidesSendCurrentWithoutAPremise() {
-        assertEquals(listOf(OrbAction.Generate, OrbAction.Prompt, OrbAction.Reload, OrbAction.Places, OrbAction.CloseBrowser), acts(ctx(auth = true)))
-        assertEquals(OrbAction.SendCurrent, acts(ctx(auth = true, premise = true))[2])
+    @Test fun unlockedOffersGenerateThenThePrompt() {
+        assertEquals(listOf(OrbAction.Generate, OrbAction.Prompt, OrbAction.Reload, OrbAction.Places), acts(ctx(auth = true)))
     }
     @Test fun backIsHiddenUntilThereIsSomewhereToGo() {
         assertFalse(OrbAction.Back in acts(ctx(auth = true)))
@@ -36,19 +36,43 @@ class OrbActionsTest {
         assertEquals(Providers.all.keys - "midjourney", entries.map { it.arg }.toSet())
     }
     @Test fun unusableThingsAreHidden() {
-        val none = acts(ctx(places = true))
+        val none = acts(ctx(places = true)) + generationActions(ctx(auth = false)).map { it.action }
         for (a in listOf(OrbAction.Keep, OrbAction.Like, OrbAction.Dislike, OrbAction.ChangeSource, OrbAction.InstallModel, OrbAction.LoadModel, OrbAction.LinkDownload, OrbAction.RemoveDownload, OrbAction.RunStudy, OrbAction.ExportBlind, OrbAction.ExportKey))
             assertFalse("$a must be hidden", a in none)
         // A link needs both a download without a prompt and a prompt that was sent.
-        assertFalse(OrbAction.LinkDownload in acts(ctx(places = true, unlinked = true)))
-        assertTrue(OrbAction.LinkDownload in acts(ctx(places = true, unlinked = true, dispatch = true)))
-        assertTrue(OrbAction.InstallModel in acts(ctx(places = true, mode = "lfm")))
-        assertTrue(OrbAction.LoadModel in acts(ctx(places = true, mode = "lfm", installed = true)))
-        assertFalse(OrbAction.InstallModel in acts(ctx(places = true, mode = "lfm", busy = true)))
-        assertFalse(OrbAction.RunStudy in acts(ctx(places = true, auth = false, loaded = true)))
-        assertTrue(OrbAction.RunStudy in acts(ctx(places = true, auth = true, loaded = true)))
-        assertFalse(OrbAction.RunStudy in acts(ctx(places = true, auth = true, loaded = true, running = true)))
-        assertTrue(OrbAction.ExportKey in acts(ctx(places = true, key = true)))
+        assertFalse(OrbAction.LinkDownload in gen(ctx(unlinked = true)))
+        assertTrue(OrbAction.LinkDownload in gen(ctx(unlinked = true, dispatch = true)))
+        assertTrue(OrbAction.InstallModel in gen(ctx(mode = "lfm")))
+        assertTrue(OrbAction.LoadModel in gen(ctx(mode = "lfm", installed = true)))
+        assertFalse(OrbAction.InstallModel in gen(ctx(mode = "lfm", busy = true)))
+        assertFalse(OrbAction.RunStudy in gen(ctx(auth = false, loaded = true)))
+        assertTrue(OrbAction.RunStudy in gen(ctx(auth = true, loaded = true)))
+        assertFalse(OrbAction.RunStudy in gen(ctx(auth = true, loaded = true, running = true)))
+        assertTrue(OrbAction.ExportKey in gen(ctx(key = true)))
+    }
+    @Test fun savedPagesAndTheSaveButtonFollowTheFavorites() {
+        val c = ctx(places = true).copy(bookmarks = listOf("https://example.com/art"))
+        val e = orbActions(c)
+        assertEquals(OrbAction.SaveBookmark, e.last().action)
+        assertEquals("https://example.com/art", e.single { it.action == OrbAction.OpenBookmark }.arg)
+        assertTrue(e.indexOfFirst { it.action == OrbAction.OpenBookmark } > e.indexOfLast { it.action == OrbAction.SwitchProvider })
+        // Nothing to bookmark without a page open.
+        assertFalse(OrbAction.SaveBookmark in acts(ctx(open = false, places = true)))
+    }
+    @Test fun theTextAreaSwapsNavigationForPromptGeneration() {
+        val c = ctx(auth = true, premise = true).copy(dialogOpen = true, editing = true)
+        assertEquals(OrbAction.NewPrompt, acts(c).first())
+        for (nav in listOf(OrbAction.Back, OrbAction.Reload, OrbAction.Places, OrbAction.OpenProvider)) assertFalse(nav in acts(c))
+        // Not editing: the usual buttons, but no second way to open the dialog already open.
+        assertFalse(OrbAction.Prompt in acts(c.copy(editing = false)))
+        assertTrue(OrbAction.Reload in acts(c.copy(editing = false)))
+    }
+    @Test fun theHeroIsCaptionedInWordsAndNothingElseIs() {
+        assertEquals("I'm signed in", OrbEntry(OrbAction.SignedIn).toButton().caption)
+        assertEquals(null, OrbEntry(OrbAction.Reload).toButton().caption)
+    }
+    @Test fun thereIsNoCloseButtonOnTheOrb() {
+        for (a in OrbAction.values()) assertFalse(a.name == "CloseBrowser")
     }
     @Test fun sourceCyclesOnlyThroughWhatIsUsable() {
         assertEquals("pattern", nextSource("pattern", modelLoaded = false))

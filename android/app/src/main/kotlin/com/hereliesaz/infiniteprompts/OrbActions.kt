@@ -1,15 +1,18 @@
 package com.hereliesaz.infiniteprompts
 
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.Send
 import androidx.compose.material.icons.filled.AutoAwesome
+import androidx.compose.material.icons.filled.BookmarkAdd
 import androidx.compose.material.icons.filled.BookmarkBorder
+import androidx.compose.material.icons.filled.Casino
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Chat
-import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Download
 import androidx.compose.material.icons.filled.FileDownload
@@ -17,7 +20,6 @@ import androidx.compose.material.icons.filled.HourglassTop
 import androidx.compose.material.icons.filled.Key
 import androidx.compose.material.icons.filled.Language
 import androidx.compose.material.icons.filled.Link
-import androidx.compose.material.icons.filled.Menu
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Star
@@ -45,20 +47,24 @@ import compose.conveyance.orb.OrbIcon
 enum class OrbAction(val label: String, val weight: ConveyWeight, val icon: ImageVector, val destructive: Boolean = false) {
     OpenProvider("Open provider", ConveyWeight.Heroic, Icons.Filled.Language),
     Retry("Retry", ConveyWeight.Heroic, Icons.Filled.Refresh),
-    SignedIn("I have signed in", ConveyWeight.Heroic, Icons.Filled.Check),
+    SignedIn("I'm signed in", ConveyWeight.Heroic, Icons.Filled.Check),
     Generate("Generate and send", ConveyWeight.Heroic, Icons.Filled.AutoAwesome),
     Sending("Sending", ConveyWeight.Heroic, Icons.Filled.HourglassTop),
+    /** A fresh premise in the text box. Never sends. */
+    NewPrompt("Another premise", ConveyWeight.Heroic, Icons.Filled.Casino),
     Prompt("Write a prompt", ConveyWeight.Primary, Icons.Filled.Chat),
     SendCurrent("Send current prompt", ConveyWeight.Primary, Icons.AutoMirrored.Filled.Send),
     Back("Back", ConveyWeight.Secondary, Icons.AutoMirrored.Filled.ArrowBack),
     Reload("Refresh the page", ConveyWeight.Secondary, Icons.Filled.Refresh),
-    Places("More", ConveyWeight.Secondary, Icons.Filled.Menu),
-    CloseBrowser("Close browser", ConveyWeight.Secondary, Icons.Filled.Close, destructive = true),
+    Places("Saved places", ConveyWeight.Secondary, Icons.Filled.Star),
     Keep("Keep this prompt", ConveyWeight.Secondary, Icons.Filled.Star),
     Like("Like this prompt", ConveyWeight.Secondary, Icons.Filled.ThumbUp),
     Dislike("Dislike this prompt", ConveyWeight.Secondary, Icons.Filled.ThumbDown),
     /** One entry per image generator we link into (the favorites); the argument is the provider id. */
     SwitchProvider("Switch provider", ConveyWeight.Secondary, Icons.Filled.Language),
+    /** A page the user saved: the argument is its https URL. */
+    OpenBookmark("Open saved page", ConveyWeight.Secondary, Icons.Filled.BookmarkBorder),
+    SaveBookmark("Save this page", ConveyWeight.Secondary, Icons.Filled.BookmarkAdd),
     ChangeSource("Change source", ConveyWeight.Secondary, Icons.Filled.SwapHoriz),
     ChangeMechanism("Change mechanism", ConveyWeight.Secondary, Icons.Filled.Tune),
     InstallModel("Install the on-device model", ConveyWeight.Secondary, Icons.Filled.Download),
@@ -75,17 +81,23 @@ data class OrbEntry(val action: OrbAction, val arg: String? = null, val label: S
     val id: String get() = if (arg == null) action.name else "${action.name}:$arg"
 
     fun toButton(): OrbButton {
-        val icon = if (action == OrbAction.SwitchProvider) {
-            // A saved image generator is a bookmark, told apart from its neighbours by its initial.
-            val initial = (Providers.get(arg.orEmpty())?.name ?: "?").take(1)
-            OrbIcon.Draw { ink ->
-                Box(Modifier.size(26.dp), contentAlignment = Alignment.Center) {
-                    Icon(Icons.Filled.BookmarkBorder, contentDescription = null, tint = ink, modifier = Modifier.size(26.dp))
-                    Text(initial, color = ink, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+        val icon = when (action) {
+            // An image generator, or a saved page: its monogram in a ring (no logos are bundled).
+            OrbAction.SwitchProvider, OrbAction.OpenBookmark -> {
+                val initial = when (action) {
+                    OrbAction.SwitchProvider -> (Providers.get(arg.orEmpty())?.name ?: "?").take(1)
+                    else -> bookmarkLabel(arg.orEmpty()).take(1).uppercase()
+                }
+                OrbIcon.Draw { ink ->
+                    Box(Modifier.size(26.dp).border(1.5.dp, ink, CircleShape), contentAlignment = Alignment.Center) {
+                        Text(initial, color = ink, fontSize = 13.sp, fontWeight = FontWeight.Bold)
+                    }
                 }
             }
-        } else OrbIcon.Vector(action.icon)
-        return OrbButton(id, label, action.weight, icon, destructive = action.destructive)
+            else -> OrbIcon.Vector(action.icon)
+        }
+        // The hero says in words what it does: a bare icon (a check, say) does not.
+        return OrbButton(id, label, action.weight, icon, destructive = action.destructive, caption = if (action.weight == ConveyWeight.Heroic) label else null)
     }
 
     companion object {
@@ -120,6 +132,11 @@ data class OrbContext(
     val studyRunning: Boolean = false,
     val hasBlind: Boolean = false,
     val hasKey: Boolean = false,
+    val bookmarks: List<String> = emptyList(),
+    /** The orb's dialog is open. */
+    val dialogOpen: Boolean = false,
+    /** The user tapped the dialog's text area: the orb offers prompt generation instead of navigation. */
+    val editing: Boolean = false,
 )
 
 /** The grammar always; the model's modes only once a model is loaded. */
@@ -137,36 +154,54 @@ fun sourceName(mode: String) = when (mode) { "lfm" -> "graph and model"; "hybrid
 fun orbActions(c: OrbContext): List<OrbEntry> {
     fun e(a: OrbAction, label: String = a.label) = OrbEntry(a, label = label)
     return when {
+        c.dialogOpen && c.editing -> generationActions(c)
         c.placesOpen -> buildList {
-            // The favorites: every image generator the app links into, but the one already open.
+            // Each image generator the app links into (but the one already open), then the user's saved pages, then the save button.
             for (p in Providers.all.values) if (p.id != c.provider) add(OrbEntry(OrbAction.SwitchProvider, p.id, "Switch to ${p.name}"))
-            if (c.authorized && c.hasPremise) {
-                add(e(OrbAction.Keep, if (c.favorited) "Unkeep this prompt" else "Keep this prompt"))
-                add(e(OrbAction.Like, if (c.vote == 1) "Withdraw the like" else "Like this prompt"))
-                add(e(OrbAction.Dislike, if (c.vote == -1) "Withdraw the dislike" else "Dislike this prompt"))
+            if (c.providerOpen) {
+                for (u in c.bookmarks) add(OrbEntry(OrbAction.OpenBookmark, u, "Open ${bookmarkLabel(u)}"))
+                add(e(OrbAction.SaveBookmark))
             }
-            if (c.modelLoaded) add(e(OrbAction.ChangeSource, "Source: ${sourceName(c.mode)}. Change it"))
-            if (c.mode != "lfm") add(e(OrbAction.ChangeMechanism, "Mechanism: ${c.family}. Change it"))
-            if (c.mode != "pattern" && !c.modelBusy) {
-                if (!c.modelInstalled) add(e(OrbAction.InstallModel) ) else if (!c.modelLoaded) add(e(OrbAction.LoadModel))
-            }
-            if (c.hasUnlinkedDownload && c.hasDispatch) add(e(OrbAction.LinkDownload))
-            if (c.hasDownload) add(e(OrbAction.RemoveDownload))
-            if (c.authorized && c.modelLoaded && !c.studyRunning) add(e(OrbAction.RunStudy))
-            if (c.hasBlind && !c.studyRunning) add(e(OrbAction.ExportBlind))
-            if (c.hasKey && !c.studyRunning) add(e(OrbAction.ExportKey))
         }
         c.sending -> listOf(e(OrbAction.Sending))
         c.blank -> buildList { add(e(OrbAction.Retry)); if (c.canGoBack) add(e(OrbAction.Back)); add(e(OrbAction.Places)) }
         !c.providerOpen -> listOf(e(OrbAction.OpenProvider), e(OrbAction.Places))
         else -> buildList {
             if (c.authorized) {
-                add(e(OrbAction.Generate)); add(e(OrbAction.Prompt))
-                if (c.hasPremise) add(e(OrbAction.SendCurrent))
+                add(e(OrbAction.Generate)); if (!c.dialogOpen) add(e(OrbAction.Prompt))
             } else if (c.confirmEnabled) add(e(OrbAction.SignedIn))
             if (c.canGoBack) add(e(OrbAction.Back))
             add(e(OrbAction.Reload)); add(e(OrbAction.Places))
-            add(e(OrbAction.CloseBrowser))
         }
     }
 }
+
+/**
+ * What the orb offers while the user is in the dialog's text area: prompt generation and what goes with it, in place of
+ * the navigation buttons. Hidden when unusable, like everything else here.
+ */
+fun generationActions(c: OrbContext): List<OrbEntry> {
+    fun e(a: OrbAction, label: String = a.label) = OrbEntry(a, label = label)
+    return buildList {
+        add(e(OrbAction.NewPrompt))
+        if (c.authorized && c.hasPremise) {
+            add(e(OrbAction.SendCurrent))
+            add(e(OrbAction.Keep, if (c.favorited) "Unkeep this prompt" else "Keep this prompt"))
+            add(e(OrbAction.Like, if (c.vote == 1) "Withdraw the like" else "Like this prompt"))
+            add(e(OrbAction.Dislike, if (c.vote == -1) "Withdraw the dislike" else "Dislike this prompt"))
+        }
+        if (c.modelLoaded) add(e(OrbAction.ChangeSource, "Source: ${sourceName(c.mode)}. Change it"))
+        if (c.mode != "lfm") add(e(OrbAction.ChangeMechanism, "Mechanism: ${c.family}. Change it"))
+        if (c.mode != "pattern" && !c.modelBusy) {
+            if (!c.modelInstalled) add(e(OrbAction.InstallModel)) else if (!c.modelLoaded) add(e(OrbAction.LoadModel))
+        }
+        if (c.hasUnlinkedDownload && c.hasDispatch) add(e(OrbAction.LinkDownload))
+        if (c.hasDownload) add(e(OrbAction.RemoveDownload))
+        if (c.authorized && c.modelLoaded && !c.studyRunning) add(e(OrbAction.RunStudy))
+        if (c.hasBlind && !c.studyRunning) add(e(OrbAction.ExportBlind))
+        if (c.hasKey && !c.studyRunning) add(e(OrbAction.ExportKey))
+    }
+}
+
+/** A saved page's short name: its host without "www.". */
+fun bookmarkLabel(url: String): String = url.substringAfter("://").substringBefore('/').removePrefix("www.")

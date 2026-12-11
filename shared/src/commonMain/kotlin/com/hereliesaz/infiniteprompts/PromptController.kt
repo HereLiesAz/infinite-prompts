@@ -26,7 +26,13 @@ data class PromptState(
     val sending: Boolean = false,
     /** "pattern" (grammar), or an on-device model mode: "lfm" (graph + model), "hybrid" (graph + grammar seed), "adaptive" (hybrid with more feedback). */
     val mode: String = "pattern",
+    /** The saved chunks the suffix chips show. */
+    val chunks: List<String> = SuffixChunks.DEFAULTS,
+    /** What the suffix box holds, as typed (may be blank while editing). */
+    val suffix: String = Grammar.SUFFIX,
 ) {
+    /** The style suffix added to every premise sent: what the user typed, or the fixed one while the box is blank. */
+    val activeSuffix get() = JsText.trim(suffix).ifEmpty { Grammar.SUFFIX }
     val core get() = JsText.trim(premise)
     val favorited get() = core in kept
     val vote: Int? get() = ratings.firstOrNull { it.core == core }?.vote
@@ -61,6 +67,8 @@ class PromptController(
         const val REJECTED_KEY = "otherwise.rejected"
         const val TARGET_KEY = "otherwise.target"
         const val MODE_KEY = "otherwise.mode"
+        const val SUFFIX_KEY = "otherwise.suffix"
+        const val CHUNKS_KEY = "otherwise.suffixChunks"
         const val EXPORT_NAME = "infinite-prompts.txt"
         private const val RECENT_LIMIT = 500
         val MODES = listOf("pattern", "lfm", "hybrid", "adaptive")
@@ -79,13 +87,15 @@ class PromptController(
             evidence = DownloadEvidence.load(load(DownloadEvidence.KEY)),
             provider = (load(TARGET_KEY) as? JsonPrimitive)?.takeIf { it.isString && Providers.get(it.content) != null }?.content ?: "midjourney",
             mode = (load(MODE_KEY) as? JsonPrimitive)?.takeIf { it.isString && it.content in MODES && it.content != "pattern" }?.content ?: "pattern",
+            chunks = (load(CHUNKS_KEY) as? JsonArray)?.let { strings(CHUNKS_KEY) } ?: SuffixChunks.DEFAULTS,
+            suffix = (load(SUFFIX_KEY) as? JsonPrimitive)?.takeIf { it.isString }?.content ?: Grammar.SUFFIX,
         ),
     )
     val state: StateFlow<PromptState> = _state
 
     val workspace = Workspace(
         scope, transport, newId,
-        onDispatch = { row -> writeEvidence(DownloadEvidence.recordDispatch(_state.value.evidence, row)) },
+        onDispatch = { row -> writeEvidence(DownloadEvidence.recordDispatch(_state.value.evidence, row.copy(suffix = _state.value.activeSuffix))) },
         onDownload = { row -> writeEvidence(DownloadEvidence.recordDownload(_state.value.evidence, row)) },
     )
 
@@ -101,6 +111,16 @@ class PromptController(
     fun learningRatings() = DownloadEvidence.effectiveRatings(_state.value.ratings, _state.value.evidence)
 
     fun setPremise(text: String) { _state.value = _state.value.copy(premise = text) }
+    /** Edit the style suffix, as typed. Blank means the fixed one. Applies to the next send; a sent prompt keeps the suffix it went with. */
+    fun setSuffix(text: String) {
+        _state.value = _state.value.copy(suffix = text)
+        store.put(SUFFIX_KEY, JsonPrimitive(text).toString())
+    }
+    /** Tap on a suffix chip: put that chunk into the suffix or take it out. */
+    fun toggleChunk(chunk: String) = setSuffix(SuffixChunks.toggle(_state.value.suffix, chunk))
+
+    fun saveChunk(text: String) { val next = SuffixChunks.add(_state.value.chunks, text); _state.value = _state.value.copy(chunks = next); saveStrings(CHUNKS_KEY, next) }
+    fun deleteChunk(chunk: String) { val next = SuffixChunks.remove(_state.value.chunks, chunk); _state.value = _state.value.copy(chunks = next); saveStrings(CHUNKS_KEY, next) }
     fun setFamily(family: String) { if (family == "any" || family in Grammar.families) _state.value = _state.value.copy(family = family) }
     fun setProvider(id: String) {
         if (Providers.get(id) == null) return
@@ -193,12 +213,12 @@ class PromptController(
     fun attribute(downloadId: String, dispatchId: String?) = writeEvidence(DownloadEvidence.attributeDownload(_state.value.evidence, downloadId, dispatchId))
     fun removeDownload(downloadId: String) = writeEvidence(DownloadEvidence.removeDownload(_state.value.evidence, downloadId))
 
-    fun exportText(): String = _state.value.kept.joinToString("\n\n") { "$it ${Grammar.SUFFIX}" }
+    fun exportText(): String = _state.value.kept.joinToString("\n\n") { "$it ${_state.value.activeSuffix}" }
 
     private fun currentPrompt(): String {
         val core = _state.value.core
         if (core.isEmpty()) throw WorkspaceError("Generate or enter a premise first.")
-        return "$core ${Grammar.SUFFIX}"
+        return "$core ${_state.value.activeSuffix}"
     }
 
     /**
