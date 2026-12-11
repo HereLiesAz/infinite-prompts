@@ -52,6 +52,27 @@ class PromptControllerTest {
         assertEquals(0, r.fake.sent.size)
     }
 
+    @Test fun anEditedSuffixIsSentPersistedAndKeptWithItsDispatch() = runTest {
+        val r = Rig(this)
+        r.authorize("flux")
+        r.c.setPremise("A quiet harbor.")
+        r.c.setSuffix("Soft grey light, shallow depth.")
+        val sending = async { r.c.send(generateNew = false) }
+        runCurrent()
+        val (id, _, prompt) = r.fake.sent.single()
+        assertEquals("A quiet harbor. Soft grey light, shallow depth.", prompt)
+        r.c.workspace.onEvent(WorkspaceEvent.Result(id, true, "clicked", "ok"))
+        sending.await()
+        val d = r.c.state.value.evidence.dispatches.single()
+        assertEquals("Soft grey light, shallow depth.", d.suffix)
+        assertEquals("A quiet harbor.", DownloadEvidence.core(d.prompt, d.suffix))
+        // Persisted, and a fresh controller on the same store reads it back.
+        assertEquals("Soft grey light, shallow depth.", Rig(this, r.store).c.state.value.suffix)
+        // A blank box means the fixed suffix again.
+        r.c.setSuffix("  ")
+        assertEquals(Grammar.SUFFIX, r.c.state.value.activeSuffix)
+    }
+
     @Test fun generateAndSendAppendsTheFixedSuffixOnceAndRecordsTheDispatch() = runTest {
         val r = Rig(this)
         r.authorize("flux")
