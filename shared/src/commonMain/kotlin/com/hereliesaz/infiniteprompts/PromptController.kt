@@ -26,6 +26,8 @@ data class PromptState(
     val sending: Boolean = false,
     /** "pattern" (grammar), or an on-device model mode: "lfm" (graph + model), "hybrid" (graph + grammar seed), "adaptive" (hybrid with more feedback). */
     val mode: String = "pattern",
+    /** The saved chunks the suffix chips show. */
+    val chunks: List<String> = SuffixChunks.DEFAULTS,
     /** What the suffix box holds, as typed (may be blank while editing). */
     val suffix: String = Grammar.SUFFIX,
 ) {
@@ -66,6 +68,7 @@ class PromptController(
         const val TARGET_KEY = "otherwise.target"
         const val MODE_KEY = "otherwise.mode"
         const val SUFFIX_KEY = "otherwise.suffix"
+        const val CHUNKS_KEY = "otherwise.suffixChunks"
         const val EXPORT_NAME = "infinite-prompts.txt"
         private const val RECENT_LIMIT = 500
         val MODES = listOf("pattern", "lfm", "hybrid", "adaptive")
@@ -84,6 +87,7 @@ class PromptController(
             evidence = DownloadEvidence.load(load(DownloadEvidence.KEY)),
             provider = (load(TARGET_KEY) as? JsonPrimitive)?.takeIf { it.isString && Providers.get(it.content) != null }?.content ?: "midjourney",
             mode = (load(MODE_KEY) as? JsonPrimitive)?.takeIf { it.isString && it.content in MODES && it.content != "pattern" }?.content ?: "pattern",
+            chunks = (load(CHUNKS_KEY) as? JsonArray)?.let { strings(CHUNKS_KEY) } ?: SuffixChunks.DEFAULTS,
             suffix = (load(SUFFIX_KEY) as? JsonPrimitive)?.takeIf { it.isString }?.content ?: Grammar.SUFFIX,
         ),
     )
@@ -112,6 +116,11 @@ class PromptController(
         _state.value = _state.value.copy(suffix = text)
         store.put(SUFFIX_KEY, JsonPrimitive(text).toString())
     }
+    /** Tap on a suffix chip: put that chunk into the suffix or take it out. */
+    fun toggleChunk(chunk: String) = setSuffix(SuffixChunks.toggle(_state.value.suffix, chunk))
+
+    fun saveChunk(text: String) { val next = SuffixChunks.add(_state.value.chunks, text); _state.value = _state.value.copy(chunks = next); saveStrings(CHUNKS_KEY, next) }
+    fun deleteChunk(chunk: String) { val next = SuffixChunks.remove(_state.value.chunks, chunk); _state.value = _state.value.copy(chunks = next); saveStrings(CHUNKS_KEY, next) }
     fun setFamily(family: String) { if (family == "any" || family in Grammar.families) _state.value = _state.value.copy(family = family) }
     fun setProvider(id: String) {
         if (Providers.get(id) == null) return

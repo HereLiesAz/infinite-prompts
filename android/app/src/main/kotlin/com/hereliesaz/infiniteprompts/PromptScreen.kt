@@ -135,7 +135,7 @@ fun PromptScreen(controller: PromptController, model: LocalModelHost, study: Stu
 
     val screenWidth = LocalConfiguration.current.screenWidthDp.dp
     val dialog = remember(screenWidth) {
-        OrbDialog(width = screenWidth - 32.dp, height = 340.dp) { _ ->
+        OrbDialog(width = screenWidth - 32.dp, height = 440.dp) { _ ->
             PromptDialogContent(controller = controller, onFocus = { editing = it })
         }
     }

@@ -2,6 +2,7 @@ package com.hereliesaz.infiniteprompts
 
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
@@ -71,6 +72,18 @@ class PromptControllerTest {
         // A blank box means the fixed suffix again.
         r.c.setSuffix("  ")
         assertEquals(Grammar.SUFFIX, r.c.state.value.activeSuffix)
+    }
+
+    @Test fun suffixChipsToggleChunksAndSavedChunksPersist() = runTest {
+        val r = Rig(this)
+        assertEquals(SuffixChunks.DEFAULTS, r.c.state.value.chunks)
+        r.c.toggleChunk("nearly silhouetted")
+        assertFalse("nearly silhouetted" in r.c.state.value.activeSuffix)
+        r.c.saveChunk("soft grey light")
+        r.c.deleteChunk("Monochromatic,")
+        val again = Rig(this, r.store).c.state.value
+        assertEquals(SuffixChunks.DEFAULTS.drop(1) + "soft grey light", again.chunks)
+        assertFalse("nearly silhouetted" in again.suffix)
     }
 
     @Test fun generateAndSendAppendsTheFixedSuffixOnceAndRecordsTheDispatch() = runTest {
