@@ -2,11 +2,11 @@ package com.hereliesaz.infiniteprompts
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
@@ -29,7 +29,6 @@ import compose.conveyance.foundation.ConveyChip
  *
  * @param onFocus whether the text area has focus.
  */
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun PromptDialogContent(
     controller: PromptController,
@@ -43,17 +42,17 @@ fun PromptDialogContent(
     val status = prompt.status
     val authorized = ws.authorized
     val onPremise = controller::setPremise
-    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         OutlinedTextField(
             value = premise,
             onValueChange = onPremise,
-            modifier = Modifier.fillMaxWidth().heightIn(min = 96.dp).onFocusChanged { onFocus(it.isFocused) },
+            modifier = Modifier.fillMaxWidth().heightIn(min = 72.dp, max = 200.dp).onFocusChanged { onFocus(it.isFocused) },
             placeholder = { Text("Premise") },
         )
-        // Saved chunks of the suffix: tap one to put it in the suffix or take it out. In remove mode a tap deletes it.
         var removing by remember { mutableStateOf(false) }
         var newChunk by remember { mutableStateOf("") }
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        // Saved chunks of the suffix: tap one to put it in the suffix or take it out. In remove mode a tap deletes it.
+        Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             prompt.chunks.forEach { chunk ->
                 ConveyChip(
                     label = { Text(if (removing) "Remove: $chunk" else chunk) },
@@ -63,27 +62,29 @@ fun PromptDialogContent(
             }
             ConveyChip(label = { Text(if (removing) "Done removing" else "Remove chunks") }, selected = removing, onClick = { removing = !removing })
         }
-        // The suffix added to every premise. Blank means the standard one.
-        OutlinedTextField(
-            value = prompt.suffix,
-            onValueChange = controller::setSuffix,
-            modifier = Modifier.fillMaxWidth().onFocusChanged { onFocus(it.isFocused) },
-            label = { Text("Suffix, added to every premise") },
-            maxLines = 3,
-        )
-        OutlinedTextField(
-            value = newChunk,
-            onValueChange = { newChunk = it },
-            modifier = Modifier.fillMaxWidth(),
-            label = { Text("Save a chunk for the chips") },
-            maxLines = 2,
-        )
-        if (newChunk.isNotBlank()) ConveyChip(label = { Text("Save chunk") }, onClick = { controller.saveChunk(newChunk); newChunk = "" })
-        val note = when {
-            status.isNotBlank() -> status
-            !authorized -> "Sign in on the page and confirm in the orb before anything can be sent."
-            else -> ""
+        Column(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            // The suffix added to every premise. Blank means the standard one.
+            OutlinedTextField(
+                value = prompt.suffix,
+                onValueChange = controller::setSuffix,
+                modifier = Modifier.fillMaxWidth().onFocusChanged { onFocus(it.isFocused) },
+                label = { Text("Suffix, added to every premise") },
+                maxLines = 3,
+            )
+            OutlinedTextField(
+                value = newChunk,
+                onValueChange = { newChunk = it },
+                modifier = Modifier.fillMaxWidth(),
+                label = { Text("Save a chunk for the chips") },
+                maxLines = 2,
+            )
+            if (newChunk.isNotBlank()) ConveyChip(label = { Text("Save chunk") }, onClick = { controller.saveChunk(newChunk); newChunk = "" })
+            val note = when {
+                status.isNotBlank() -> status
+                !authorized -> "Sign in on the page and confirm in the orb before anything can be sent."
+                else -> ""
+            }
+            if (note.isNotEmpty()) Text(note, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
-        if (note.isNotEmpty()) Text(note, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }
