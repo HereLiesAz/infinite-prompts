@@ -24,6 +24,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -31,12 +33,14 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.graphics.drawable.toBitmap
 import compose.conveyance.foundation.ConveyChip
+import compose.conveyance.orb.OrbDialog
 import compose.conveyance.orb.OrbShell
 import compose.conveyance.orb.OrbState
 import kotlinx.coroutines.launch
@@ -64,76 +68,121 @@ fun PromptScreen(controller: PromptController, model: LocalModelHost, study: Stu
     // History is not observable; read it when the panel opens or the page reports something.
     val canGoBack = remember(orb.expanded, ws.message, ws.provider, popup) { popup != null || host.canGoBack() }
     val evidence = prompt.evidence
-    val entries = orbActions(
-        OrbContext(
-            providerOpen = ws.provider != null, blank = ws.blank, confirmEnabled = ws.confirmEnabled, authorized = ws.authorized,
-            sending = prompt.sending, placesOpen = orb.placesOpen, canGoBack = canGoBack, provider = prompt.provider,
-            hasPremise = prompt.core.isNotEmpty(), favorited = prompt.favorited, vote = prompt.vote, mode = prompt.mode, family = prompt.family,
-            modelInstalled = installed, modelLoaded = loaded, modelBusy = busy,
-            hasUnlinkedDownload = evidence.downloads.any { it.attribution == null }, hasDispatch = evidence.dispatches.isNotEmpty(), hasDownload = evidence.downloads.isNotEmpty(),
-            studyRunning = studyUi.running, hasBlind = studyUi.blind != null, hasKey = studyUi.key != null,
-        ),
-    )
-    // The orb has no text area, so the workspace's status and failures ("composer unavailable", "page is blank", a
-    // download that could not start) surface as a system toast. Without this a failed confirm or send is silent.
     val context = LocalContext.current
+    val bookmarks = remember { Bookmarks(PreferencesStore(context)) }
+    var saved by remember { mutableStateOf(bookmarks.all()) }
+    var editing by remember { mutableStateOf(false) }
+    LaunchedEffect(orb.dialogOpen) { if (!orb.dialogOpen) editing = false }
+    val ctx = OrbContext(
+        providerOpen = ws.provider != null, blank = ws.blank, confirmEnabled = ws.confirmEnabled, authorized = ws.authorized,
+        sending = prompt.sending, placesOpen = orb.placesOpen, canGoBack = canGoBack, provider = prompt.provider,
+        hasPremise = prompt.core.isNotEmpty(), favorited = prompt.favorited, vote = prompt.vote, mode = prompt.mode, family = prompt.family,
+        modelInstalled = installed, modelLoaded = loaded, modelBusy = busy,
+        hasUnlinkedDownload = evidence.downloads.any { it.attribution == null }, hasDispatch = evidence.dispatches.isNotEmpty(), hasDownload = evidence.downloads.isNotEmpty(),
+        studyRunning = studyUi.running, hasBlind = studyUi.blind != null, hasKey = studyUi.key != null,
+        bookmarks = saved, dialogOpen = orb.dialogOpen, editing = editing,
+    )
+    val entries = orbActions(ctx)
+    // Without a text area on the screen, the workspace's status and failures ("composer unavailable", "page is blank", a
+    // download that could not start) surface as a system toast. Without this a failed confirm or send is silent.
     LaunchedEffect(ws.message) {
         if (ws.message.isNotBlank() && ws.message != WorkspaceState().message) Toast.makeText(context, ws.message, Toast.LENGTH_LONG).show()
     }
     // A change of context makes an open panel stale.
     LaunchedEffect(ws.provider, ws.blank, ws.authorized, prompt.sending) { orb.collapse() }
+
+    /** Every action, wherever it was pressed (the orb or its dialog). */
+    fun perform(entry: OrbEntry) {
+        when (entry.action) {
+            OrbAction.OpenProvider, OrbAction.Retry -> runCatching { controller.workspace.open(prompt.provider) }.onFailure { controller.workspace.closeBrowser() }
+            OrbAction.SignedIn -> scope.launch { controller.workspace.confirm() }
+            OrbAction.Generate -> scope.launch { controller.send(generateNew = true) }
+            OrbAction.SendCurrent -> scope.launch { controller.send(generateNew = false) }
+            // Every time the text area opens it shows a new premise (generated, never sent).
+            OrbAction.Prompt -> { orb.openDialog(); scope.launch { controller.generateSelected(controller.workspace.session()) } }
+            OrbAction.NewPrompt -> scope.launch { controller.generateSelected(controller.workspace.session()) }
+            OrbAction.Places -> orb.openPlaces()
+            // The page's own history, never a send. A sign-in pop-up closes first.
+            OrbAction.Back -> if (popup != null) host.closePopup() else host.goBack()
+            OrbAction.Reload -> host.reload()
+            OrbAction.Sending -> Unit
+            OrbAction.Keep -> controller.toggleFavorite()
+            OrbAction.Like -> controller.vote(1)
+            OrbAction.Dislike -> controller.vote(-1)
+            OrbAction.SwitchProvider -> entry.arg?.let(controller::setProvider)
+            OrbAction.OpenBookmark -> entry.arg?.let(host::loadUrl)
+            OrbAction.SaveBookmark -> {
+                val ok = bookmarks.add(host.currentUrl())
+                saved = bookmarks.all()
+                Toast.makeText(context, if (ok) "Page saved" else "Only an https page that is not already saved can be saved", Toast.LENGTH_SHORT).show()
+            }
+            OrbAction.ChangeSource -> controller.setMode(nextSource(prompt.mode, loaded))
+            OrbAction.ChangeMechanism -> controller.setFamily(nextMechanism(prompt.family))
+            OrbAction.InstallModel -> model.install()
+            OrbAction.LoadModel -> model.retryLoad()
+            // Explicit and the user's: the newest download to the newest dispatched prompt (both lists are newest first).
+            OrbAction.LinkDownload -> {
+                val d = evidence.downloads.firstOrNull { it.attribution == null }
+                val p = evidence.dispatches.firstOrNull()
+                if (d != null && p != null) controller.attribute(d.id, p.id)
+            }
+            OrbAction.RemoveDownload -> evidence.downloads.firstOrNull()?.let { controller.removeDownload(it.id) }
+            OrbAction.RunStudy -> scope.launch { study.start("5", "481", "17,47,89,131", Providers.get(prompt.provider)?.name ?: prompt.provider, "unspecified", "{}") }
+            OrbAction.ExportBlind -> study.blindText()?.let { onShare("blind.json", it)?.let(controller::report) }
+            OrbAction.ExportKey -> study.keyText()?.let { onShare("key.json", it)?.let(controller::report) }
+        }
+    }
+
+    val screenWidth = LocalConfiguration.current.screenWidthDp.dp
+    val dialog = remember(screenWidth) {
+        OrbDialog(width = screenWidth - 32.dp, height = 220.dp) { _ ->
+            PromptDialogContent(controller = controller, onFocus = { editing = it })
+        }
+    }
     Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).safeDrawingPadding()) {
         key(providerView) { ProviderPage(providerView, orb) }
+        guidance(ws, prompt.provider)?.let { Guidance(it, Modifier.align(Alignment.TopCenter)) }
         OrbShell(
             state = orb,
             sheetClearance = 0.dp,
             atFullHeight = false,
             actions = entries.map { it.toButton() },
-            prompt = OrbEntry(OrbAction.Prompt).toButton(),
-            promptHint = "Premise",
             face = { _ -> AppIcon() },
+            dialog = dialog,
             onAction = { button ->
                 val entry = OrbEntry.of(button)
-                orb.collapse()
-                when (entry.action) {
-                    OrbAction.OpenProvider, OrbAction.Retry -> runCatching { controller.workspace.open(prompt.provider) }.onFailure { controller.workspace.closeBrowser() }
-                    OrbAction.SignedIn -> scope.launch { controller.workspace.confirm() }
-                    OrbAction.Generate -> scope.launch { controller.send(generateNew = true) }
-                    OrbAction.SendCurrent -> scope.launch { controller.send(generateNew = false) }
-                    OrbAction.Prompt -> orb.openPrompt()
-                    OrbAction.Places -> orb.openPlaces()
-                    // The page's own history, never a send. A sign-in pop-up closes first.
-                    OrbAction.Back -> if (popup != null) host.closePopup() else host.goBack()
-                    OrbAction.Reload -> host.reload()
-                    OrbAction.CloseBrowser -> controller.workspace.closeBrowser()
-                    OrbAction.Sending -> Unit
-                    OrbAction.Keep -> controller.toggleFavorite()
-                    OrbAction.Like -> controller.vote(1)
-                    OrbAction.Dislike -> controller.vote(-1)
-                    OrbAction.SwitchProvider -> entry.arg?.let(controller::setProvider)
-                    OrbAction.ChangeSource -> controller.setMode(nextSource(prompt.mode, loaded))
-                    OrbAction.ChangeMechanism -> controller.setFamily(nextMechanism(prompt.family))
-                    OrbAction.InstallModel -> model.install()
-                    OrbAction.LoadModel -> model.retryLoad()
-                    // Explicit and the user's: the newest download to the newest dispatched prompt (both lists are newest first).
-                    OrbAction.LinkDownload -> {
-                        val d = evidence.downloads.firstOrNull { it.attribution == null }
-                        val p = evidence.dispatches.firstOrNull()
-                        if (d != null && p != null) controller.attribute(d.id, p.id)
-                    }
-                    OrbAction.RemoveDownload -> evidence.downloads.firstOrNull()?.let { controller.removeDownload(it.id) }
-                    OrbAction.RunStudy -> scope.launch { study.start("5", "481", "17,47,89,131", Providers.get(prompt.provider)?.name ?: prompt.provider, "unspecified", "{}") }
-                    OrbAction.ExportBlind -> study.blindText()?.let { onShare("blind.json", it)?.let(controller::report) }
-                    OrbAction.ExportKey -> study.keyText()?.let { onShare("key.json", it)?.let(controller::report) }
-                }
+                // Opening the dialog or the saved places keeps the orb open, and so does anything done from inside the dialog.
+                val staysOpen = entry.action == OrbAction.Prompt || entry.action == OrbAction.Places || orb.dialogOpen
+                if (!staysOpen) orb.collapse()
+                perform(entry)
+                // A send from the dialog closes it; the premise went with it.
+                if (orb.dialogOpen && (entry.action == OrbAction.SendCurrent)) orb.collapse()
             },
-            onSubmitPrompt = { text ->
-                orb.collapse()
-                controller.setPremise(text)
-                scope.launch { controller.send(generateNew = false) }
-            },
+            onSubmitPrompt = {},
         )
         popup?.let { SignInWindow(it, host::closePopup) }
+    }
+}
+
+/**
+ * What to do now, in words, for the moments the screen would otherwise show nothing useful (a blank or still-loading
+ * page, no provider open, waiting on sign-in). `null` once there is nothing to say.
+ */
+fun guidance(ws: WorkspaceState, provider: String): String? {
+    val name = Providers.get(provider)?.name ?: provider
+    return when {
+        ws.provider == null -> "Tap the orb, then the globe, to open $name."
+        ws.blank -> "The page came up blank. Tap the orb, then the circular arrow, to try again."
+        ws.authorized -> null
+        ws.confirmEnabled -> "Sign in on the page. When you are in, tap the orb, then the check."
+        else -> "Loading $name. If this stays white, tap the orb and refresh."
+    }
+}
+
+@Composable
+private fun Guidance(text: String, modifier: Modifier = Modifier) {
+    Surface(modifier.padding(12.dp), shape = RoundedCornerShape(12.dp), color = MaterialTheme.colorScheme.surface.copy(alpha = 0.92f), border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline)) {
+        Text(text, modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurface)
     }
 }
 

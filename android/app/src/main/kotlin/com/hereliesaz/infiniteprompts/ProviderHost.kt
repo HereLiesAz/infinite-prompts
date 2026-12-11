@@ -265,6 +265,8 @@ class ProviderHost(
     override fun goBack(): Boolean = if (current != null && view.canGoBack()) { view.goBack(); true } else false
 
     override fun reload() { view.reload() }
+    override fun currentUrl(): String? = view.url
+    override fun loadUrl(url: String) { if (url.startsWith("https://")) view.loadUrl(url) }
 
     // ---- WorkspaceTransport ----
 

@@ -330,6 +330,8 @@ class GeckoProviderHost(
     override fun canGoBack(): Boolean = current != null && canBack
     override fun goBack(): Boolean = if (canGoBack()) { session.goBack(); true } else false
     override fun reload() { session.reload() }
+    override fun currentUrl(): String? = url
+    override fun loadUrl(url: String) { if (url.startsWith("https://")) session.loadUri(url) }
     override fun start() {}
 
     override fun destroy() {
