@@ -1,5 +1,7 @@
 package com.hereliesaz.infiniteprompts
 
+import com.hereliesaz.aznavrail.updates.AzUpdateChecker
+
 import android.content.Intent
 import android.os.Bundle
 import android.view.View
@@ -48,6 +50,7 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        AzUpdateChecker.check(this, "HereLiesAz/infinite-prompts")
         // Something is on screen before any other work: a hang or failure below must show itself, never a black window.
         setContentView(notice("Infinite Prompts\nStarting…"))
         // After the first frame, so a slow WebView or model start cannot hold the window blank.
