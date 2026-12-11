@@ -67,6 +67,10 @@ class OrbActionsTest {
         assertFalse(OrbAction.Prompt in acts(c.copy(editing = false)))
         assertTrue(OrbAction.Reload in acts(c.copy(editing = false)))
     }
+    @Test fun theHeroIsCaptionedInWordsAndNothingElseIs() {
+        assertEquals("I'm signed in", OrbEntry(OrbAction.SignedIn).toButton().caption)
+        assertEquals(null, OrbEntry(OrbAction.Reload).toButton().caption)
+    }
     @Test fun thereIsNoCloseButtonOnTheOrb() {
         for (a in OrbAction.values()) assertFalse(a.name == "CloseBrowser")
     }

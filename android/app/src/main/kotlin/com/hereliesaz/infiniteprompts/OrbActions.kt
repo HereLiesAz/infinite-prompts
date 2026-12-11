@@ -47,7 +47,7 @@ import compose.conveyance.orb.OrbIcon
 enum class OrbAction(val label: String, val weight: ConveyWeight, val icon: ImageVector, val destructive: Boolean = false) {
     OpenProvider("Open provider", ConveyWeight.Heroic, Icons.Filled.Language),
     Retry("Retry", ConveyWeight.Heroic, Icons.Filled.Refresh),
-    SignedIn("I have signed in", ConveyWeight.Heroic, Icons.Filled.Check),
+    SignedIn("I'm signed in", ConveyWeight.Heroic, Icons.Filled.Check),
     Generate("Generate and send", ConveyWeight.Heroic, Icons.Filled.AutoAwesome),
     Sending("Sending", ConveyWeight.Heroic, Icons.Filled.HourglassTop),
     /** A fresh premise in the text box. Never sends. */
@@ -96,7 +96,8 @@ data class OrbEntry(val action: OrbAction, val arg: String? = null, val label: S
             }
             else -> OrbIcon.Vector(action.icon)
         }
-        return OrbButton(id, label, action.weight, icon, destructive = action.destructive)
+        // The hero says in words what it does: a bare icon (a check, say) does not.
+        return OrbButton(id, label, action.weight, icon, destructive = action.destructive, caption = if (action.weight == ConveyWeight.Heroic) label else null)
     }
 
     companion object {
