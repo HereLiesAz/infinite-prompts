@@ -21,6 +21,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.unit.dp
+import compose.conveyance.conveyLongPress
 import compose.conveyance.foundation.ConveyChip
 
 /**
@@ -49,18 +50,17 @@ fun PromptDialogContent(
             modifier = Modifier.fillMaxWidth().heightIn(min = 72.dp, max = 200.dp).onFocusChanged { onFocus(it.isFocused) },
             placeholder = { Text("Premise") },
         )
-        var removing by remember { mutableStateOf(false) }
         var newChunk by remember { mutableStateOf("") }
-        // Saved chunks of the suffix: tap one to put it in the suffix or take it out. In remove mode a tap deletes it.
+        // Saved chunks of the suffix: tap one to put it in the suffix or take it out; hold one to delete it.
         Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             prompt.chunks.forEach { chunk ->
                 ConveyChip(
-                    label = { Text(if (removing) "Remove: $chunk" else chunk) },
-                    selected = !removing && SuffixChunks.included(prompt.suffix, chunk),
-                    onClick = { if (removing) controller.deleteChunk(chunk) else controller.toggleChunk(chunk) },
+                    label = { Text(chunk) },
+                    selected = SuffixChunks.included(prompt.suffix, chunk),
+                    onClick = { controller.toggleChunk(chunk) },
+                    modifier = Modifier.conveyLongPress(onLongPress = { controller.deleteChunk(chunk) }),
                 )
             }
-            ConveyChip(label = { Text(if (removing) "Done removing" else "Remove chunks") }, selected = removing, onClick = { removing = !removing })
         }
         Column(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             // The suffix added to every premise. Blank means the standard one.
