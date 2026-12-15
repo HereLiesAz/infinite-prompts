@@ -16,7 +16,7 @@ import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 
 /**
- * Private, origin-keyed bookmark artwork cache. No browser cookies, query strings, fragments,
+ * Private, origin-keyed bookmark artwork cache. No browser cookies, bookmarked page query strings or fragments,
  * arbitrary page paths, third-party favicon service or new native messaging capability.
  *
  * WebView can supply its decoded favicon. Gecko has no corresponding page-icon delegate,
@@ -26,7 +26,8 @@ import kotlinx.coroutines.withContext
  */
 internal class BookmarkIcons(context: Context) {
     private val directory = File(context.cacheDir, "bookmark-icons")
-    private val mutex = Mutex()
+    // Accessed on the UI thread; independent origins can fetch concurrently.
+    private val locks = mutableMapOf<String, Mutex>()
     private val attempted = mutableSetOf<String>()
     private val refreshed = mutableMapOf<String, Long>()
     private val _icons = MutableStateFlow<Map<String, Bitmap>>(emptyMap())
@@ -68,25 +69,26 @@ internal class BookmarkIcons(context: Context) {
 
     /**
      * Use the cached result unless this is a new successful page load. A failed refresh never
-     * erases a good icon. Serializing loads prevents older results overwriting newer ones.
+     * erases a good icon. Serializing loads per origin prevents older results overwriting newer ones.
+     * Call from the UI thread; decoding and network I/O run on Dispatchers.IO.
      */
     suspend fun load(url: String, refresh: Boolean = false, browserIcon: Bitmap? = null, loadSequence: Long? = null) {
         val site = origin(url) ?: return
-        mutex.withLock {
+        locks.getOrPut(site) { Mutex() }.withLock {
             if (!refresh && site in attempted) return
-            if (refresh && loadSequence != null && refreshed[site] == loadSequence) return
+            if (refresh && loadSequence != null && (refreshed[site] ?: Long.MIN_VALUE) >= loadSequence) return
             val result = withContext(Dispatchers.IO) {
                 val key = MessageDigest.getInstance("SHA-256").digest(site.toByteArray()).joinToString("") { "%02x".format(it.toInt() and 255) }
                 val file = File(directory, "$key.png")
-                val old = runCatching { if (file.isFile) decode(file.readBytes()) else null }.getOrNull()
+                val old = runCatching { if (file.isFile && file.length() in 1L..MAX_BYTES.toLong()) decode(file.readBytes()) else null }.getOrNull()
                 val image = if (!refresh && old != null) old else {
                     val fresh = browserIcon?.let { runCatching { thumbnail(it) }.getOrNull() }
-                        ?: fetchIcon(site)
+                        ?: runCatching { fetchIcon(site) }.getOrNull()
                     if (fresh != null) runCatching {
                         directory.mkdirs()
                         val temporary = File(directory, "$key.tmp")
-                        temporary.outputStream().use { fresh.compress(Bitmap.CompressFormat.PNG, 100, it) }
-                        temporary.renameTo(file)
+                        val written = temporary.outputStream().use { fresh.compress(Bitmap.CompressFormat.PNG, 100, it) }
+                        if (written) temporary.renameTo(file) else temporary.delete()
                     }
                     fresh ?: old
                 }
@@ -146,8 +148,10 @@ internal class BookmarkIcons(context: Context) {
         null
     }.getOrNull()
 
-    private fun thumbnail(bitmap: Bitmap): Bitmap =
-        Bitmap.createScaledBitmap(bitmap, ICON_SIZE, ICON_SIZE, true)
+    private fun thumbnail(bitmap: Bitmap): Bitmap {
+        val scale = ICON_SIZE.toFloat() / maxOf(bitmap.width, bitmap.height)
+        return Bitmap.createScaledBitmap(bitmap, (bitmap.width * scale).toInt().coerceAtLeast(1), (bitmap.height * scale).toInt().coerceAtLeast(1), true)
+    }
 
     /** Decode bounded raster content; ICO files can contain ordinary PNG images. */
     private fun decode(bytes: ByteArray): Bitmap? {

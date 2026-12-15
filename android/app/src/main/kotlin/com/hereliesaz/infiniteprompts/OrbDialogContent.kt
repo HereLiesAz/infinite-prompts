@@ -2,9 +2,8 @@ package com.hereliesaz.infiniteprompts
 
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.gestures.scrollBy
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -13,7 +12,6 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Check
-import androidx.compose.material.icons.filled.Close
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.runtime.LaunchedEffect
@@ -27,6 +25,7 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.zIndex
 import androidx.compose.foundation.layout.Arrangement
@@ -199,50 +198,54 @@ private fun ChunkStrip(
             }
         }
     }
-    LazyRow(
-        modifier = modifier,
-        state = list,
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        userScrollEnabled = dragged == null,
-    ) {
-        items(chunks, key = { it }) { chunk ->
-            val dragModifier = if (managing) Modifier.pointerInput(chunk, rtl) {
-                detectHorizontalDragGestures(
-                    onDragStart = {
-                        val item = list.layoutInfo.visibleItemsInfo.firstOrNull { it.key == chunk }
-                        if (item != null) { center = item.offset + item.size / 2f; dragged = chunk }
-                    },
-                    onHorizontalDrag = { change, amount ->
-                        if (dragged == chunk) {
-                            change.consume()
-                            center += if (rtl) -amount else amount
-                            moveAcrossNeighbors()
-                        }
-                    },
-                    onDragEnd = { dragged = null },
-                    onDragCancel = { dragged = null },
-                )
-            } else Modifier
-            Row(
-                modifier = Modifier.zIndex(if (dragged == chunk) 1f else 0f)
-                    .graphicsLayer {
-                        val item = list.layoutInfo.visibleItemsInfo.firstOrNull { it.key == chunk }
-                        if (dragged == chunk && item != null) {
-                            val delta = center - item.offset - item.size / 2f
-                            translationX = if (rtl) -delta else delta
-                        } else translationX = 0f
-                    }.then(dragModifier),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                ConveyChip(
-                    label = { Text(chunk, maxLines = 1) },
-                    selected = SuffixChunks.included(suffix, chunk),
-                    onClick = { if (!managing && !adding) onToggle(chunk) },
-                    modifier = if (!managing && !adding) Modifier.conveyLongPress(onLongPress = onManage) else Modifier,
-                )
-                if (managing) IconButton(onClick = { onRemove(chunk) }, modifier = Modifier.size(40.dp)) {
-                    Icon(Icons.Filled.Close, contentDescription = "Delete chunk: $chunk", modifier = Modifier.size(16.dp))
+    BoxWithConstraints(modifier) {
+        val chipWidth = maxWidth
+        LazyRow(
+            modifier = Modifier.fillMaxWidth(),
+            state = list,
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            userScrollEnabled = dragged == null,
+        ) {
+            items(chunks, key = { it }) { chunk ->
+                val dragModifier = if (managing) Modifier.pointerInput(chunk, rtl) {
+                    detectHorizontalDragGestures(
+                        onDragStart = {
+                            val item = list.layoutInfo.visibleItemsInfo.firstOrNull { it.key == chunk }
+                            if (item != null) { center = item.offset + item.size / 2f; dragged = chunk }
+                        },
+                        onHorizontalDrag = { change, amount ->
+                            if (dragged == chunk) {
+                                change.consume()
+                                center += if (rtl) -amount else amount
+                                moveAcrossNeighbors()
+                            }
+                        },
+                        onDragEnd = { dragged = null },
+                        onDragCancel = { dragged = null },
+                    )
+                } else Modifier
+                Row(
+                    modifier = Modifier.zIndex(if (dragged == chunk) 1f else 0f)
+                        .graphicsLayer {
+                            val item = list.layoutInfo.visibleItemsInfo.firstOrNull { it.key == chunk }
+                            if (dragged == chunk && item != null) {
+                                val delta = center - item.offset - item.size / 2f
+                                translationX = if (rtl) -delta else delta
+                            } else translationX = 0f
+                        }.then(dragModifier),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    ConveyChip(
+                        label = { Text(chunk, maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                        selected = SuffixChunks.included(suffix, chunk),
+                        onClick = if (!managing && !adding) ({ onToggle(chunk) }) else null,
+                        onRemove = if (managing) ({ onRemove(chunk) }) else null,
+                        removeLabel = "Delete chunk: $chunk",
+                        modifier = Modifier.widthIn(max = chipWidth).then(
+                            if (!managing && !adding) Modifier.conveyLongPress(onLongPress = onManage) else Modifier
+                        ),
+                    )
                 }
             }
         }

@@ -49,6 +49,7 @@ import compose.conveyance.orb.OrbDefaults
 import compose.conveyance.orb.OrbDialog
 import compose.conveyance.orb.OrbShell
 import compose.conveyance.orb.OrbState
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.launch
 
 /**
@@ -84,8 +85,15 @@ fun PromptScreen(controller: PromptController, model: LocalModelHost, study: Stu
     val iconLoad by host.iconLoads.collectAsState()
     val knownPages = Providers.all.values.map { it.url } + saved
     // Cache misses are fetched once when Places first opens. A successful main-page load refreshes only its own origin.
-    LaunchedEffect(orb.placesOpen, saved) {
-        if (orb.placesOpen) for (url in knownPages) iconCache.load(url)
+    var openedPlaces by remember { mutableStateOf(false) }
+    LaunchedEffect(orb.placesOpen) { if (orb.placesOpen) openedPlaces = true }
+    // Closing Places does not interrupt a cache miss already in progress.
+    LaunchedEffect(openedPlaces, saved) {
+        if (openedPlaces) coroutineScope {
+            knownPages.distinctBy { BookmarkIcons.origin(it) }.forEach { url ->
+                launch { iconCache.load(url) }
+            }
+        }
     }
     LaunchedEffect(iconLoad, saved) {
         val loaded = iconLoad ?: return@LaunchedEffect
