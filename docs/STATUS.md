@@ -9,7 +9,7 @@ Baseline [db8e5b5](https://github.com/HereLiesAz/infinite-prompts/commit/db8e5b5
 | Exact style suffix | Implemented and tested at baseline |
 | Interactive graph | Read-only graph explorer and exact local evidence inspection implemented; browser acceptance pending |
 | Semantic embeddings | Real MiniLM encoder and compiled cosine integration passed [CI](https://github.com/HereLiesAz/infinite-prompts/actions/runs/47325453138); live LFM inference remains unverified |
-| Structural creativity | KMP graph and PWA synthesis integration; JVM tests, Wasm compilation and compiled JS tests passed in PR #4; actual LFM creativity evaluation outstanding |
+| Structural creativity | **2026-12-15:** `shared` (so Android and desktop) depends on `otherwise` v0.6.0 from JitPack instead of compiling `creativity/` in; `rankAssociationRows` was added to otherwise for this (otherwise #90). `creativity/` remains for the PWA's JS/Wasm build, so the two copies can drift until otherwise is on npm. Written, not compiled until CI runs. Earlier: KMP graph and PWA synthesis integration; JVM tests, Wasm compilation and compiled JS tests passed in PR #4; actual LFM creativity evaluation outstanding |
 | Preference learning | Grammar candidate scoring and explicit rated examples in all LFM modes; artistic improvement requires empirical evaluation |
 | Local model worker and adaptive context | Implemented; context/filter tests passed; live inference unverified |
 | Model integrity routines | Implemented; small-fixture tampering tests passed |

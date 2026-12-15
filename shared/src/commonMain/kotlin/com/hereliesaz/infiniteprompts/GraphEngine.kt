@@ -1,9 +1,9 @@
 package com.hereliesaz.infiniteprompts
 
-import com.hereliesaz.creativity.PromptContext
-import com.hereliesaz.creativity.SynthesisMode
-import com.hereliesaz.creativity.rankAssociationRows
-import com.hereliesaz.creativity.synthesisInstruction
+import com.hereliesaz.otherwise.PromptContext
+import com.hereliesaz.otherwise.SynthesisMode
+import com.hereliesaz.otherwise.rankAssociationRows
+import com.hereliesaz.otherwise.synthesisInstruction
 import kotlin.math.abs
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
