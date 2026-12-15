@@ -190,7 +190,7 @@ class PromptController(
             val gap = concepts.next(associations, learned, rng)
             if (workspace.session() != session) return false
             status("Generating on this device…")
-            val premise = model.generate(LocalInput(gap, examples.liked, examples.rejected, recent, learned.filter { it.reason.isNotEmpty() }), mode, seed)
+            val premise = model.generate(LocalInput(gap, examples.liked, examples.rejected, recent, learned.filter { it.reason.isNotEmpty() }, _state.value.evidence.photos.filter { it.reason.isNotEmpty() }), mode, seed)
             if (workspace.session() != session) return false
             display(premise)
             associations = GraphEngine.remember(associations, premise, gap)
@@ -255,8 +255,8 @@ class PromptController(
     }
 
     /** Persist explicit photo feedback only against a user-selected originating dispatch. */
-    fun ratePhoto(digest: String, dispatchId: String, vote: Int) =
-        writePhotoFeedback(DownloadEvidence.ratePhoto(_state.value.evidence, digest, dispatchId, vote), digest)
+    fun ratePhoto(digest: String, dispatchId: String, vote: Int, reason: String = "") =
+        writePhotoFeedback(DownloadEvidence.ratePhoto(_state.value.evidence, digest, dispatchId, vote, reason), digest)
 
     /** Retract photo feedback; original images and unrelated download evidence are untouched. */
     fun clearPhoto(digest: String) = writePhotoFeedback(DownloadEvidence.clearPhoto(_state.value.evidence, digest), digest)
@@ -291,20 +291,6 @@ class PromptController(
             }
         }
         rememberUndo(null)
-    }
-
-    /** Thumbnail digests still needed by current ratings or by the persisted inverse photo edit. */
-    fun retainedPhotoDigests(): Set<String> {
-        val keep = _state.value.evidence.photos.map { it.digest }.toMutableSet()
-        val undo = feedbackUndo
-        if (FeedbackUndo.kind(undo) == FeedbackUndo.PHOTO && undo != null) {
-            fun keepRow(row: JsonElement?) {
-                ((row as? JsonObject)?.get("digest") as? JsonPrimitive)?.content?.let(keep::add)
-            }
-            keepRow(undo["prior"])
-            (undo["evicted"] as? JsonArray)?.forEach(::keepRow)
-        }
-        return keep
     }
 
     /** Explicitly associate a completed download with the prompt that actually produced it; null unlinks. */

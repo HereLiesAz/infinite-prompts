@@ -280,13 +280,11 @@ class PromptControllerTest {
         val digest = "c".repeat(64)
         r.c.ratePhoto(digest, dispatchId, -1)
         r.c.clearPhoto(digest)
-        assertEquals(setOf(digest), r.c.retainedPhotoDigests())
         val again = Rig(this, r.store).c
         again.workspace.onEvent(WorkspaceEvent.Download(DownloadRecord("image-2", "second.png", 128)))
         again.undoFeedback()
         assertEquals(listOf(Rating("A premise.", -1)), again.learningRatings())
         assertEquals(listOf("image-2"), again.state.value.evidence.downloads.map { it.id })
-        assertEquals(setOf(digest), again.retainedPhotoDigests())
         assertEquals(-1, Rig(this, r.store).c.state.value.evidence.photos.single().vote)
     }
 }

@@ -18,11 +18,11 @@ data class Download(val id: String, val filename: String, val bytes: Long, val a
 data class DownloadRecord(val id: String, val filename: String, val bytes: Long)
 
 /**
- * An explicitly selected image, keyed by its SHA-256 bytes (not filename or URL). A user must
+ * An explicitly selected image, keyed by its provider-resource fingerprint. A user must
  * identify its actual originating dispatch. The immutable dispatch survives history pruning.
- * Android keeps a private thumbnail under the digest; image contents are never model inputs.
+ * Image contents and resource URLs are never model inputs or persisted.
  */
-data class PhotoRating(val digest: String, val attribution: Dispatch, val vote: Int)
+data class PhotoRating(val digest: String, val attribution: Dispatch, val vote: Int, val reason: String = "")
 
 data class DownloadEvidenceState(
     val dispatches: List<Dispatch> = emptyList(),
@@ -96,7 +96,7 @@ object DownloadEvidence {
             val vote = (o["vote"] as? JsonPrimitive)?.takeIf { !it.isString }?.doubleOrNull
             val attribution = dispatchOf(o["attribution"]) ?: continue
             if (!DIGEST.matches(digest) || (vote != 1.0 && vote != -1.0) || !photoIds.add(digest)) continue
-            photos.add(PhotoRating(digest, attribution, if (vote == 1.0) 1 else -1))
+            photos.add(PhotoRating(digest, attribution, if (vote == 1.0) 1 else -1, JsText.trim(str(o, "reason").orEmpty()).take(Feedback.MAX_REASON)))
             if (photos.size == LIMIT) break
         }
         return DownloadEvidenceState(dispatches, downloads, photos)
@@ -122,7 +122,7 @@ object DownloadEvidence {
 
     /** Photo rows share the same serialization for storage and undo. */
     internal fun photoJson(photos: List<PhotoRating>): JsonArray = JsonArray(photos.map {
-        JsonObject(mapOf("digest" to JsonPrimitive(it.digest), "attribution" to dispatchJson(it.attribution), "vote" to JsonPrimitive(it.vote)))
+        JsonObject(mapOf("digest" to JsonPrimitive(it.digest), "attribution" to dispatchJson(it.attribution), "vote" to JsonPrimitive(it.vote)) + if (it.reason.isNotEmpty()) mapOf("reason" to JsonPrimitive(it.reason)) else emptyMap())
     })
 
     /** The suffix is written only when it is not the fixed one, so records of default sends keep their original shape. */
@@ -151,16 +151,16 @@ object DownloadEvidence {
     fun removeDownload(state: DownloadEvidenceState, id: String) = state.copy(downloads = state.downloads.filter { it.id != id })
 
     /**
-     * Rate a selected photo against an explicitly identified dispatch. Re-rating the same digest
+     * Rate a selected photo against an explicitly identified dispatch. Re-rating the same resource fingerprint
      * replaces its vote/attribution; no duplicate label is created. A previously rated photo can
      * still be reversed if its dispatch has aged out of history.
      */
-    fun ratePhoto(state: DownloadEvidenceState, digest: String, dispatchId: String, vote: Int): DownloadEvidenceState {
+    fun ratePhoto(state: DownloadEvidenceState, digest: String, dispatchId: String, vote: Int, reason: String = ""): DownloadEvidenceState {
         if (!DIGEST.matches(digest) || vote !in listOf(-1, 1)) return state
         val old = state.photos.firstOrNull { it.digest == digest }
         val attribution = state.dispatches.firstOrNull { it.id == dispatchId }
             ?: old?.attribution?.takeIf { it.id == dispatchId } ?: return state
-        val row = PhotoRating(digest, attribution, vote)
+        val row = PhotoRating(digest, attribution, vote, JsText.trim(reason).take(Feedback.MAX_REASON))
         if (row == old) return state
         return state.copy(photos = (listOf(row) + state.photos.filter { it.digest != digest }).take(LIMIT))
     }
