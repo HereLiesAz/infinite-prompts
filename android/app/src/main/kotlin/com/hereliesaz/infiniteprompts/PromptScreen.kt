@@ -103,7 +103,8 @@ fun PromptScreen(controller: PromptController, model: LocalModelHost, study: Stu
     }
     var editing by remember { mutableStateOf(false) }
     var addingChunk by remember { mutableStateOf(false) }
-    LaunchedEffect(orb.dialogOpen) { if (!orb.dialogOpen) { editing = false; addingChunk = false } }
+    var reviewingFeedback by remember { mutableStateOf(false) }
+    LaunchedEffect(orb.dialogOpen) { if (!orb.dialogOpen) { editing = false; addingChunk = false; reviewingFeedback = false } }
     val ctx = OrbContext(
         providerOpen = ws.provider != null, blank = ws.blank, confirmEnabled = ws.confirmEnabled, authorized = ws.authorized,
         sending = prompt.sending, placesOpen = orb.placesOpen, canGoBack = canGoBack, provider = prompt.provider,
@@ -112,6 +113,7 @@ fun PromptScreen(controller: PromptController, model: LocalModelHost, study: Stu
         hasUnlinkedDownload = evidence.downloads.any { it.attribution == null }, hasDispatch = evidence.dispatches.isNotEmpty(), hasDownload = evidence.downloads.isNotEmpty(),
         studyRunning = studyUi.running, hasBlind = studyUi.blind != null, hasKey = studyUi.key != null,
         bookmarks = saved, dialogOpen = orb.dialogOpen, editing = editing, addingChunk = addingChunk,
+        reviewingFeedback = reviewingFeedback, hasFeedback = prompt.ratings.isNotEmpty() || evidence.photos.isNotEmpty() || prompt.canUndoFeedback,
     )
     val entries = orbActions(ctx)
     // Without a text area on the screen, the workspace's status and failures ("composer unavailable", "page is blank", a
@@ -159,6 +161,10 @@ fun PromptScreen(controller: PromptController, model: LocalModelHost, study: Stu
             OrbAction.Keep -> controller.toggleFavorite()
             OrbAction.Like -> controller.vote(1)
             OrbAction.Dislike -> controller.vote(-1)
+            OrbAction.ReviewFeedback -> {
+                if (reviewingFeedback) { reviewingFeedback = false; orb.collapse() }
+                else { addingChunk = false; editing = false; reviewingFeedback = true; orb.openDialog() }
+            }
             OrbAction.SwitchProvider -> entry.arg?.let(controller::setProvider)
             OrbAction.OpenBookmark -> entry.arg?.let(host::loadUrl)
             OrbAction.SaveBookmark -> {
@@ -186,44 +192,50 @@ fun PromptScreen(controller: PromptController, model: LocalModelHost, study: Stu
     val screenWidth = LocalConfiguration.current.screenWidthDp.dp
     val dialog = remember(screenWidth) {
         OrbDialog(width = screenWidth - 32.dp, height = null) { _ ->
-            PromptDialogContent(controller = controller, onFocus = { editing = it }, addingChunk = addingChunk, onAddingChunk = { addingChunk = it })
+            if (reviewingFeedback) FeedbackDialogContent(controller)
+            else PromptDialogContent(controller = controller, onFocus = { editing = it }, addingChunk = addingChunk, onAddingChunk = { addingChunk = it })
         }
     }
-    Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).safeDrawingPadding()) {
-        key(providerView) { ProviderPage(providerView, orb) }
-        guidance(ws, prompt.provider)?.let { Guidance(it, Modifier.align(Alignment.TopCenter)) }
-        OrbShell(
-            state = orb,
-            sheetClearance = 0.dp,
-            atFullHeight = false,
-            actions = entries.map { entry ->
-                val url = when (entry.action) {
-                    OrbAction.SwitchProvider -> Providers.get(entry.arg)?.url
-                    OrbAction.OpenBookmark -> entry.arg
-                    else -> null
-                }
-                entry.toButton(BookmarkIcons.origin(url)?.let(siteIcons::get))
-            },
-            face = { _ -> AppIcon() },
-            dialog = dialog,
-            onAction = { button ->
-                val entry = OrbEntry.of(button)
-                // Opening the dialog or the saved places keeps the orb open, and so does anything done from inside the dialog.
-                val staysOpen = entry.action == OrbAction.Prompt || entry.action == OrbAction.Places || orb.dialogOpen
-                if (!staysOpen) orb.collapse()
-                perform(entry)
-                // A send from the dialog closes it; the premise went with it.
-                if (orb.dialogOpen && (entry.action == OrbAction.SendCurrent)) orb.collapse()
-            },
-            onSubmitPrompt = {},
-        )
-        popup?.let { SignInWindow(it, host::closePopup) }
+    // Guidance owns its measured strip; the live site's entire remaining rectangle is unobscured.
+    // The page and orb still share exactly the same viewport, including during composer targeting.
+    Column(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).safeDrawingPadding()) {
+        guidance(ws, prompt.provider)?.let { Guidance(it, Modifier.align(Alignment.CenterHorizontally)) }
+        Box(Modifier.weight(1f).fillMaxWidth()) {
+            key(providerView) { ProviderPage(providerView, orb) }
+            OrbShell(
+                state = orb,
+                sheetClearance = 0.dp,
+                atFullHeight = false,
+                actions = entries.map { entry ->
+                    val url = when (entry.action) {
+                        OrbAction.SwitchProvider -> Providers.get(entry.arg)?.url
+                        OrbAction.OpenBookmark -> entry.arg
+                        else -> null
+                    }
+                    entry.toButton(BookmarkIcons.origin(url)?.let(siteIcons::get))
+                },
+                face = { _ -> AppIcon() },
+                dialog = dialog,
+                onAction = { button ->
+                    val entry = OrbEntry.of(button)
+                    // Opening the dialog or the saved places keeps the orb open, and so does anything done from inside the dialog.
+                    val staysOpen = entry.action == OrbAction.Prompt || entry.action == OrbAction.Places || entry.action == OrbAction.ReviewFeedback || orb.dialogOpen
+                    if (!staysOpen) orb.collapse()
+                    perform(entry)
+                    // A send from the dialog closes it; the premise went with it.
+                    if (orb.dialogOpen && (entry.action == OrbAction.SendCurrent)) orb.collapse()
+                },
+                onSubmitPrompt = {},
+            )
+            popup?.let { SignInWindow(it, host::closePopup) }
+        }
     }
 }
 
 /**
  * What to do now, in words, for the moments the screen would otherwise show nothing useful (a blank or still-loading
- * page, no provider open, waiting on sign-in). `null` once there is nothing to say.
+ * page, no provider open, waiting on sign-in). `null` once there is nothing to say. Guidance is
+ * measured outside the provider viewport, so even dynamically changing site controls cannot overlap it.
  */
 fun guidance(ws: WorkspaceState, provider: String): String? {
     val name = Providers.get(provider)?.name ?: provider
@@ -238,7 +250,7 @@ fun guidance(ws: WorkspaceState, provider: String): String? {
 
 @Composable
 private fun Guidance(text: String, modifier: Modifier = Modifier) {
-    Surface(modifier.padding(12.dp), shape = RoundedCornerShape(12.dp), color = MaterialTheme.colorScheme.surface.copy(alpha = 0.92f), border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline)) {
+    Surface(modifier.padding(horizontal = 12.dp, vertical = 4.dp).testTag("provider-guidance"), shape = RoundedCornerShape(12.dp), color = MaterialTheme.colorScheme.surface.copy(alpha = 0.92f), border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline)) {
         Text(text, modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurface)
     }
 }

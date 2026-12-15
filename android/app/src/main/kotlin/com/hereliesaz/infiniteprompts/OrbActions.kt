@@ -18,6 +18,7 @@ import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Chat
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Download
+import androidx.compose.material.icons.filled.Feedback
 import androidx.compose.material.icons.filled.FileDownload
 import androidx.compose.material.icons.filled.HourglassTop
 import androidx.compose.material.icons.filled.Key
@@ -63,6 +64,7 @@ enum class OrbAction(val label: String, val weight: ConveyWeight, val icon: Imag
     Keep("Keep this prompt", ConveyWeight.Secondary, Icons.Filled.Star),
     Like("Like this prompt", ConveyWeight.Secondary, Icons.Filled.ThumbUp),
     Dislike("Dislike this prompt", ConveyWeight.Secondary, Icons.Filled.ThumbDown),
+    ReviewFeedback("Review prompt and photo feedback", ConveyWeight.Secondary, Icons.Filled.Feedback),
     /** One entry per image generator we link into (the favorites); the argument is the provider id. */
     SwitchProvider("Switch provider", ConveyWeight.Secondary, Icons.Filled.Language),
     /** A page the user saved: the argument is its https URL. */
@@ -145,6 +147,9 @@ data class OrbContext(
     val editing: Boolean = false,
     /** The premise field is temporarily being used to add a saved suffix chunk. */
     val addingChunk: Boolean = false,
+    /** Local review never grants generation or submission authorization. */
+    val reviewingFeedback: Boolean = false,
+    val hasFeedback: Boolean = false,
 )
 
 /** The grammar always; the model's modes only once a model is loaded. */
@@ -162,6 +167,7 @@ fun sourceName(mode: String) = when (mode) { "lfm" -> "graph and model"; "hybrid
 fun orbActions(c: OrbContext): List<OrbEntry> {
     fun e(a: OrbAction, label: String = a.label) = OrbEntry(a, label = label)
     return when {
+        c.dialogOpen && c.reviewingFeedback -> listOf(e(OrbAction.ReviewFeedback, "Close feedback"))
         c.dialogOpen && c.addingChunk -> listOf(e(OrbAction.Prompt, "Return to premise"))
         c.dialogOpen && c.editing -> generationActions(c)
         c.placesOpen -> buildList {
@@ -173,14 +179,15 @@ fun orbActions(c: OrbContext): List<OrbEntry> {
             }
         }
         c.sending -> listOf(e(OrbAction.Sending))
-        c.blank -> buildList { add(e(OrbAction.Retry)); if (c.canGoBack) add(e(OrbAction.Back)); add(e(OrbAction.Places)) }
-        !c.providerOpen -> listOf(e(OrbAction.OpenProvider), e(OrbAction.Places))
+        c.blank -> buildList { add(e(OrbAction.Retry)); if (c.canGoBack) add(e(OrbAction.Back)); add(e(OrbAction.Places)); if (c.hasFeedback || c.hasDispatch) add(e(OrbAction.ReviewFeedback)) }
+        !c.providerOpen -> buildList { add(e(OrbAction.OpenProvider)); add(e(OrbAction.Places)); if (c.hasFeedback || c.hasDispatch) add(e(OrbAction.ReviewFeedback)) }
         else -> buildList {
             if (c.authorized) {
                 add(e(OrbAction.Generate)); if (!c.dialogOpen) add(e(OrbAction.Prompt))
             } else if (c.confirmEnabled) add(e(OrbAction.SignedIn))
             if (c.canGoBack) add(e(OrbAction.Back))
             add(e(OrbAction.Reload)); add(e(OrbAction.Places))
+            if (c.hasFeedback || c.hasDispatch || c.hasPremise) add(e(OrbAction.ReviewFeedback))
         }
     }
 }
@@ -199,6 +206,7 @@ fun generationActions(c: OrbContext): List<OrbEntry> {
             add(e(OrbAction.Like, if (c.vote == 1) "Withdraw the like" else "Like this prompt"))
             add(e(OrbAction.Dislike, if (c.vote == -1) "Withdraw the dislike" else "Dislike this prompt"))
         }
+        if (c.hasPremise || c.hasFeedback || c.hasDispatch) add(e(OrbAction.ReviewFeedback))
         if (c.modelLoaded) add(e(OrbAction.ChangeSource, "Source: ${sourceName(c.mode)}. Change it"))
         if (c.mode != "lfm") add(e(OrbAction.ChangeMechanism, "Mechanism: ${c.family}. Change it"))
         if (c.mode != "pattern" && !c.modelBusy) {
