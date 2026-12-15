@@ -71,6 +71,7 @@ class GeckoProviderHost(
     private var authorized = false
     private var pendingId: String? = null
     private var probeAttempt = 0
+    private var composerTarget: ComposerTarget? = null
     /** Bumped on every open, close and lock; delayed work from an older session is dropped. */
     private var epoch = 0
     private var requestSeq = 0
@@ -344,7 +345,7 @@ class GeckoProviderHost(
 
     override fun open(provider: String) {
         val p = Providers.get(provider) ?: return
-        current = p; readySent = false; authorized = false; pendingId = null; epoch++
+        current = p; readySent = false; authorized = false; pendingId = null; composerTarget = null; epoch++
         if (rebuildOnNextOpen) { rebuildOnNextOpen = false; rebuild() }
         if (extensionFailed) { emit(WorkspaceEvent.Ready(provider, false)); return }
         // The content script is injected at page load, so the page waits for the extension to be installed.
@@ -352,11 +353,16 @@ class GeckoProviderHost(
     }
 
     /** A fresh session on every close: reusing one after about:blank is a suspect for the blank page on reopen. */
-    override fun close() { current = null; authorized = false; pendingId = null; readySent = false; pendingUrl = null; epoch++; rebuild() }
+    override fun close() { current = null; authorized = false; pendingId = null; composerTarget = null; readySent = false; pendingUrl = null; epoch++; rebuild() }
 
-    override fun lock() { authorized = false; pendingId = null; epoch++ }
+    override fun lock() { authorized = false; pendingId = null; composerTarget = null; epoch++ }
 
     override fun setExpanded(expanded: Boolean) {}
+
+    /** A new selection cannot replace an authorized target or a request in flight. */
+    override fun selectComposerTarget(target: ComposerTarget) {
+        if (!authorized && pendingId == null) composerTarget = target.copy(key = null)
+    }
 
     override fun check(requestId: String, provider: String) = probe(requestId, provider, attempt = 0)
 
@@ -364,6 +370,7 @@ class GeckoProviderHost(
 
     /** The composer may still be rendering, or the page's script not yet connected; poll the read-only probe for a few seconds, never longer. */
     private fun probe(requestId: String, id: String, attempt: Int) {
+        val selection = composerTarget ?: return result(requestId, false, "stop", "Place the orb inside the empty prompt box and confirm.")
         val p = current
         if (p == null || p.id != id || !Providers.onProviderHost(p, url)) {
             return result(requestId, false, "stop", "The page is not on the selected provider's site.")
@@ -380,10 +387,11 @@ class GeckoProviderHost(
         probeAttempt = attempt
         val sessionEpoch = epoch
         main.postDelayed({ if (epoch == sessionEpoch && pendingId == requestId) { pendingId = null; result(requestId, false, "stop", "The page did not answer the composer check.") } }, 15_000)
-        target.postMessage(JSONObject().put("id", requestId).put("provider", id).put("prompt", "").put("submit", false).put("probe", true))
+        target.postMessage(JSONObject().put("id", requestId).put("provider", id).put("prompt", "").put("submit", false).put("probe", true).put("target", JSONObject(selection.asJson())))
     }
 
     override fun send(requestId: String, provider: String, prompt: String) {
+        val selection = composerTarget?.takeIf { it.key != null } ?: return result(requestId, false, "stop", "Place the orb inside the empty prompt box and confirm.")
         val p = current
         if (p == null || p.id != provider || !authorized) return result(requestId, false, "stop", "Open the provider, sign in and confirm before sending.")
         if (!Providers.onProviderHost(p, url)) return result(requestId, false, "stop", "The page is not on the selected provider's site.")
@@ -394,7 +402,7 @@ class GeckoProviderHost(
         probeAttempt = -1
         val sessionEpoch = epoch
         main.postDelayed({ if (epoch == sessionEpoch && pendingId == requestId) { pendingId = null; result(requestId, false, "stop", "The page did not answer; submission outcome unknown. Do not retry automatically.") } }, 30_000)
-        target.postMessage(JSONObject().put("id", requestId).put("provider", provider).put("prompt", prompt).put("submit", true).put("probe", false))
+        target.postMessage(JSONObject().put("id", requestId).put("provider", provider).put("prompt", prompt).put("submit", true).put("probe", false).put("target", JSONObject(selection.asJson())))
     }
 
     /** One message per request from the content script of the main frame of a recognized provider origin. */
@@ -421,10 +429,20 @@ class GeckoProviderHost(
         pendingId = null
         val reason = data.optString("reason").take(300)
         when (state) {
-            "ready" -> { authorized = true; result(pending, true, state, "Composer verified.") }
+            "ready" -> {
+                val selection = composerTarget
+                val key = data.optString("targetKey")
+                if (probeAttempt < 0 || selection == null || key.length !in 1..4096) {
+                    result(pending, false, "stop", "The selected prompt box could not be verified.")
+                } else {
+                    composerTarget = selection.copy(key = key)
+                    authorized = true
+                    result(pending, true, state, "Selected composer verified.")
+                }
+            }
             "clicked" -> result(pending, true, state, "Submission click attempted; verify generation in the provider. Not retried.")
             "filled" -> result(pending, false, state, reason.ifEmpty { "Prompt entered but not submitted; submit manually." })
-            "waiting" -> result(pending, false, state, "No unique, empty, visible composer found on the page.")
+            "waiting" -> result(pending, false, state, reason.ifEmpty { "No empty composer under the orb. Move it inside the prompt box and confirm." })
             else -> result(pending, false, state, reason.ifEmpty { "Provider composer is unavailable." })
         }
     }

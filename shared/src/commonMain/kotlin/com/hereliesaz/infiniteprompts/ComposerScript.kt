@@ -1,6 +1,18 @@
 package com.hereliesaz.infiniteprompts
 
 /**
+ * A user-selected point in the visible browser viewport, normalized to 0..<1 on each axis.
+ * [key] is the read-only probe's page/element identity; it is required for targeted sends.
+ * No native capability or executable text travels with it.
+ */
+data class ComposerTarget(val x: Double, val y: Double, val key: String? = null) {
+    init { require(x >= 0.0 && x < 1.0 && y >= 0.0 && y < 1.0); require(key == null || key.length in 1..4096) }
+
+    /** JSON literal for the fixed composer protocol. */
+    fun asJson(): String = "{\"x\":$x,\"y\":$y,\"key\":${key?.let(ComposerScript::quote) ?: "null"}}"
+}
+
+/**
  * Builds the page script from the shared composer source (extension/composer.mjs, bundled as composer.js).
  * The script writes only into a single, empty, visible, recognized composer on a recognized HTTPS host;
  * it reports back once through the message listener that native code registered for provider origins.
@@ -29,7 +41,8 @@ object ComposerScript {
         append('"')
     }
 
-    fun build(source: String, provider: String, prompt: String, submit: Boolean, probe: Boolean, id: String): String {
+    /** Build a fixed adapter call; [target] is present only when the user selected a browser point. */
+    fun build(source: String, provider: String, prompt: String, submit: Boolean, probe: Boolean, id: String, target: ComposerTarget? = null): String {
         require(Providers.get(provider) != null) { "Unknown provider" }
         require(prompt.length <= MAX_PROMPT) { "Prompt too long" }
         require(source.contains("export async function fillAndMaybeSubmit")) { "Composer source changed" }
@@ -38,7 +51,7 @@ object ComposerScript {
         return "(function(){" +
             "const __post=r=>window.$HOST_OBJECT.postMessage(JSON.stringify(Object.assign({id:${q(id)}},r)));" +
             "try{\n$body\n;" +
-            "fillAndMaybeSubmit(adapters[${q(provider)}],${q(prompt)},$submit,$probe)" +
+            "fillAndMaybeSubmit(adapters[${q(provider)}],${q(prompt)},$submit,$probe" + (target?.let { ",${it.asJson()}" } ?: "") + ")" +
             ".then(__post,e=>__post({state:'stop',reason:String((e&&e.message)||e)}));" +
             "}catch(e){__post({state:'stop',reason:'Composer script failed.'});}" +
             "})();"

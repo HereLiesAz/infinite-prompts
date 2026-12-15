@@ -18,7 +18,10 @@
     if (msg.kind === "health") { post(msg.id, { state: "health", health: health() }); return; }
     var adapter = adapters[msg.provider];
     if (!adapter) { post(msg.id, { state: "stop", reason: "Unknown provider." }); return; }
-    fillAndMaybeSubmit(adapter, String(msg.prompt || ""), !!msg.submit, !!msg.probe).then(
+    if (!msg.target || typeof msg.target !== "object") {
+      post(msg.id, { state: "stop", reason: "Place the orb inside the empty prompt box and confirm." }); return;
+    }
+    fillAndMaybeSubmit(adapter, String(msg.prompt || ""), !!msg.submit, !!msg.probe, msg.target).then(
       function (r) { post(msg.id, r); },
       function (e) { post(msg.id, { state: "stop", reason: String((e && e.message) || e) }); }
     );
