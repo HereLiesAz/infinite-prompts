@@ -8,7 +8,7 @@ export const adapters={
 /**
  * Executed in the provider tab. Only writes a single, empty, visible recognized composer.
  * Android supplies the orb's normalized viewport point. An explicit point may identify an
- * editable multiline composer even if the provider changed its selectors; no untargeted fallback.
+ * editable text composer even if the provider changed its selectors; no untargeted fallback.
  * The read-only probe returns an identity key, and sends must revalidate that same point and key.
  */
 export async function fillAndMaybeSubmit(adapter,prompt,submit,probe=false,target=null){
@@ -17,9 +17,10 @@ export async function fillAndMaybeSubmit(adapter,prompt,submit,probe=false,targe
   const writable=e=>visible(e)&&!e.disabled&&!e.readOnly&&(e.isContentEditable||e instanceof HTMLTextAreaElement||e instanceof HTMLInputElement);
   function unique(selectors,predicate){for(const selector of selectors){const matches=[...document.querySelectorAll(selector)].filter(predicate);if(matches.length===1)return matches[0];if(matches.length>1)return null;}return null;}
   const recognized=e=>adapter.inputs.some(selector=>e.matches(selector));
-  const editableSelector='textarea,[contenteditable="true"],[contenteditable="plaintext-only"]';
+  const editableSelector='textarea,input,[contenteditable=""],[contenteditable="true"],[contenteditable="plaintext-only"]';
   const selectable=e=>writable(e)&&(recognized(e)||e.matches(editableSelector))&&
-    (!(e instanceof HTMLInputElement)||['text','search'].includes(e.type));
+    (!(e instanceof HTMLInputElement)||(['text','search'].includes(e.type)&&
+      !/(?:^|\s)(?:username|current-password|new-password|one-time-code)(?:\s|$)/i.test(e.getAttribute('autocomplete')||'')));
   let input,key;
   if(target!==null){
     if(!target||!Number.isFinite(target.x)||!Number.isFinite(target.y)||target.x<0||target.x>=1||target.y<0||target.y>=1)
@@ -34,7 +35,7 @@ export async function fillAndMaybeSubmit(adapter,prompt,submit,probe=false,targe
     // Prefer a unique id, otherwise a precise ancestry path. Never include the input's contents.
     const path=[];
     for(let node=input;node&&node!==document.documentElement;node=node.parentElement){
-      if(node.id&&document.getElementById(node.id)===node){path.unshift(['id',node.id]);break;}
+      if(node.id&&[...document.querySelectorAll('[id]')].filter(e=>e.id===node.id).length===1){path.unshift(['id',node.id]);break;}
       if(!node.parentElement)break;
       path.unshift([node.tagName,Array.prototype.indexOf.call(node.parentElement.children,node)]);
     }

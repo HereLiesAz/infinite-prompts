@@ -28,6 +28,7 @@ import compose.conveyance.foundation.ConveyChip
  * The body of the orb's dialog: a text area holding the premise and one for the style suffix. It opens on a freshly generated one; tapping it swaps the
  * orb's buttons for prompt generation (see [generationActions]). Nothing here sends: that is the orb's Send, an explicit press.
  *
+ * The whole editor scrolls when the orb has only a short vertical side available.
  * @param onFocus whether the text area has focus.
  */
 @Composable
@@ -43,7 +44,7 @@ fun PromptDialogContent(
     val status = prompt.status
     val authorized = ws.authorized
     val onPremise = controller::setPremise
-    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         OutlinedTextField(
             value = premise,
             onValueChange = onPremise,
@@ -62,7 +63,7 @@ fun PromptDialogContent(
                 )
             }
         }
-        Column(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             // The suffix added to every premise. Blank means the standard one.
             OutlinedTextField(
                 value = prompt.suffix,

@@ -41,7 +41,7 @@ Compose and the WebView are siblings in one window, so touches outside the panel
 ## Flow
 
 1. The app opens the selected provider at launch (**Open provider** reopens it after Close or a provider change). The real site loads full-screen under the provider bar, with the orb already on it; locked, it offers only Open provider, I have signed in and Places. Sign in there.
-2. Drag the orb inside the provider's empty prompt input after signing in, tap the orb, then **I'm signed in**. The read-only probe uses the circle's center (not the check button or menu) to hit-test the live browser viewport, including a user-selected multiline editable field when the fixed provider selectors no longer match. The HTTPS host and an empty, visible, writable field are still required; no other field is substituted. Only then does the orb offer Generate, Prompt and Send. The selected point and the probe's page/element identity are rechecked before a send; if the composer moves away or changes, reposition the orb and confirm again.
+2. Drag the orb inside the provider's empty prompt input after signing in, tap the orb, then **I'm signed in**. The read-only probe uses the circle's center (not the check button or menu) to hit-test the live browser viewport, including a user-selected editable text field when the fixed provider selectors no longer match. The HTTPS host and an empty, visible, writable field are still required; no other field is substituted. Only then does the orb offer Generate, Prompt and Send. The selected point and the probe's page/element identity are rechecked before a send; if the composer moves away or changes, reposition the orb and confirm again.
 3. The orb's **Generate and send** or **Send current prompt** is one user action: native code re-checks the host, inserts the prompt, requires the composer to retain it (compared trimmed), and attempts one recognized submit click in the selected field's own container. If that control cannot be identified unambiguously, the text is left for manual submission and the overlay relocks. There is no retry. A click is not evidence of an accepted generation.
 4. Closing the browser, changing provider, a probe or send failure, or the page leaving the provider's site locks the overlay and discards the session.
 
@@ -88,7 +88,7 @@ The only web asset packaged is `extension/composer.mjs` as `composer.js`. Versio
 
 ## Device acceptance checklist
 
-1. Install, open each provider, sign in, confirm, and see the overlay unlock only after the probe.
+1. Install, open each provider, sign in, drag the orb into the empty prompt input, and confirm. Check that a drop outside the input, a nonempty draft, or a changed field does not unlock/send. Check both left and top edges: the hint, actions, and editor must reverse into available room without moving the orb. Scroll the editor when the available side is short.
 2. Send once from each provider; confirm no second submission occurs on failure.
 3. Navigate the provider to another site after confirming; confirm the overlay locks.
 4. Choose "On-device model", install the model, enable airplane mode, generate. Record load time, tokens per second and peak memory; this is the unverified ARM run.
