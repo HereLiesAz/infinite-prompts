@@ -21,7 +21,7 @@ Git chunks -> scripts/model.py -> dist/ -> proposed Pages deployment
 | [app/feedback.mjs](../app/feedback.mjs) | Reversible ratings, explicit examples and learned lexical preference scoring |
 | [app/graph-explorer.mjs](../app/graph-explorer.mjs) | Lazy interactive graph, exact provenance and current rating evidence |
 | [app/creativity.mjs](../app/creativity.mjs) | Curated concepts, association provenance and rating-aware sampling |
-| [creativity/](../creativity/) | Reusable Kotlin Multiplatform graph and synthesis contracts |
+| [creativity/](../creativity/) | Kotlin Multiplatform graph and synthesis contracts, still the source of the PWA's compiled JS/Wasm graph. The JVM clients (shared, Android, desktop) no longer compile it in: `shared` depends on HereLiesAz/otherwise `v0.6.0` (`com.github.HereLiesAz.otherwise:otherwise`, from JitPack) and calls its `rankAssociationRows` and synthesis contracts |
 | [app/model.mjs](../app/model.mjs) | Local-model context, filter, worker client |
 | [app/model-worker.mjs](../app/model-worker.mjs) | Lazy pipeline and sampling |
 | [shared/](../shared/) | Kotlin Multiplatform module (jvm, wasmJs): provider table and prompt rule, model manifest, grammar and feedback today; the single source for logic shared by the PWA and Android as the rewrite in [KMP.md](KMP.md) proceeds |

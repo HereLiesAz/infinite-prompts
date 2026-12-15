@@ -19,10 +19,10 @@ dependencyResolutionManagement {
             url = uri("https://maven.mozilla.org/maven2/")
             content { includeGroup("org.mozilla.geckoview") }
         }
-        // convey and conveyance-core, the UI's design system and action model (as in HereLiesAz/ideaz).
+        // convey and conveyance-core (the UI's design system and action model, as in HereLiesAz/ideaz), and otherwise (the creativity engine, through ../shared).
         maven {
             url = uri("https://jitpack.io")
-            content { includeGroup("com.github.HereLiesAz.convey"); includeGroup("com.github.HereLiesAz.Conveyance") }
+            content { includeGroup("com.github.HereLiesAz.convey"); includeGroup("com.github.HereLiesAz.Conveyance"); includeGroup("com.github.HereLiesAz.otherwise") }
         }
     }
 }
