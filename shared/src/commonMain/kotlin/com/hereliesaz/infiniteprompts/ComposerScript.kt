@@ -56,4 +56,12 @@ object ComposerScript {
             "}catch(e){__post({state:'stop',reason:'Composer script failed.'});}" +
             "})();"
     }
+    /** Fixed read-only image hit test; its only reply is a resource fingerprint or a miss. */
+    fun imageProbe(source: String, provider: String, id: String, target: ComposerTarget): String {
+        require(Providers.get(provider) != null)
+        require(source.contains("export async function inspectImage"))
+        return "(function(){const post=r=>window.$HOST_OBJECT.postMessage(JSON.stringify(Object.assign({id:${quote(id)}},r)));try{\n" +
+            source.replace("export ", "") + "\n;inspectImage(adapters[${quote(provider)}],${target.asJson()}).then(post,()=>post({state:'image-miss'}));" +
+            "}catch(e){post({state:'image-miss'});}})();"
+    }
 }

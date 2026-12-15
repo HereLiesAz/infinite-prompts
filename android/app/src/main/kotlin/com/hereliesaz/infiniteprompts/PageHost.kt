@@ -29,6 +29,8 @@ interface PageHost : WorkspaceTransport {
     fun loadUrl(url: String)
     /** Select the orb's point before the explicit read-only confirmation probe. */
     fun selectComposerTarget(target: ComposerTarget)
+    /** Read-only image identity at an explicit orb drop. Null means miss or stale page. */
+    fun inspectImage(target: ComposerTarget, onResult: (String?) -> Unit)
     fun start()
     fun destroy()
 }
