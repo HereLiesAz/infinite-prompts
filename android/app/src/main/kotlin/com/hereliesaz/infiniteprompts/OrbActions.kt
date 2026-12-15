@@ -10,6 +10,9 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.Send
+import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Remove
+import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.BookmarkAdd
 import androidx.compose.material.icons.filled.BookmarkBorder
@@ -65,6 +68,10 @@ enum class OrbAction(val label: String, val weight: ConveyWeight, val icon: Imag
     Like("Like this prompt", ConveyWeight.Secondary, Icons.Filled.ThumbUp),
     Dislike("Dislike this prompt", ConveyWeight.Secondary, Icons.Filled.ThumbDown),
     ReviewFeedback("Review prompt and photo feedback", ConveyWeight.Secondary, Icons.Filled.Feedback),
+    LikeImage("Like selected image", ConveyWeight.Primary, Icons.Filled.Add),
+    DislikeImage("Dislike selected image", ConveyWeight.Primary, Icons.Filled.Remove),
+    LinkImage("Choose originating prompt", ConveyWeight.Secondary, Icons.Filled.Link),
+    CloseImageReview("Close image review", ConveyWeight.Secondary, Icons.Filled.Close),
     /** One entry per image generator we link into (the favorites); the argument is the provider id. */
     SwitchProvider("Switch provider", ConveyWeight.Secondary, Icons.Filled.Language),
     /** A page the user saved: the argument is its https URL. */
@@ -150,6 +157,8 @@ data class OrbContext(
     /** Local review never grants generation or submission authorization. */
     val reviewingFeedback: Boolean = false,
     val hasFeedback: Boolean = false,
+    val reviewingImage: Boolean = false,
+    val imageVote: Int? = null,
 )
 
 /** The grammar always; the model's modes only once a model is loaded. */
@@ -167,6 +176,11 @@ fun sourceName(mode: String) = when (mode) { "lfm" -> "graph and model"; "hybrid
 fun orbActions(c: OrbContext): List<OrbEntry> {
     fun e(a: OrbAction, label: String = a.label) = OrbEntry(a, label = label)
     return when {
+        c.reviewingImage && c.authorized && !c.sending -> listOf(
+            e(OrbAction.LikeImage, if (c.imageVote == 1) "Liked image; save review" else "Like selected image"),
+            e(OrbAction.DislikeImage, if (c.imageVote == -1) "Disliked image; save review" else "Dislike selected image"),
+            e(OrbAction.LinkImage), e(OrbAction.CloseImageReview),
+        )
         c.dialogOpen && c.reviewingFeedback -> listOf(e(OrbAction.ReviewFeedback, "Close feedback"))
         c.dialogOpen && c.addingChunk -> listOf(e(OrbAction.Prompt, "Return to premise"))
         c.dialogOpen && c.editing -> generationActions(c)

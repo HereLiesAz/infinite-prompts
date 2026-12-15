@@ -1,10 +1,5 @@
 package com.hereliesaz.infiniteprompts
 
-import android.graphics.Bitmap
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.PickVisualMediaRequest
-import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -19,24 +14,16 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.asImageBitmap
-import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import compose.conveyance.foundation.ConveyChip
-import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.launch
 
 /**
  * Local review inside the existing orb dialog, not another generator or provider screen.
@@ -98,96 +85,52 @@ private fun PromptFeedbackContent(controller: PromptController, state: PromptSta
     }
 }
 
+/** History remains editable even when the original page or image is no longer available. */
 @Composable
 private fun PhotoFeedbackContent(controller: PromptController, state: PromptState) {
-    val context = LocalContext.current
-    val thumbnails = remember(context) { PhotoThumbnails(context) }
-    val scope = rememberCoroutineScope()
-    var digest by remember { mutableStateOf(state.evidence.photos.firstOrNull()?.digest) }
-    var dispatchId by remember { mutableStateOf(state.evidence.photos.firstOrNull()?.attribution?.id) }
-    var busy by remember { mutableStateOf(false) }
-    var failure by remember { mutableStateOf<String?>(null) }
-    // Keep the inverse edit's preview as well as active feedback. Prune when entering review,
-    // never in response to an in-flight picker or while editing a newly selected image.
-    LaunchedEffect(thumbnails) { thumbnails.prune(controller.retainedPhotoDigests()) }
-    val picker = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
-        if (uri != null) {
-            busy = true
-            failure = null
-            scope.launch {
-                try {
-                    val imported = thumbnails.importPhoto(uri)
-                    digest = imported
-                    dispatchId = controller.state.value.evidence.photos.firstOrNull { it.digest == imported }?.attribution?.id
-                } catch (e: CancellationException) {
-                    throw e
-                } catch (e: Exception) {
-                    failure = e.message ?: "Unable to read selected photo."
-                } finally { busy = false }
+    val rows = state.evidence.photos
+    if (rows.isEmpty()) {
+        Text("Drag the orb onto a generated image to review it.")
+        return
+    }
+    var selected by remember { mutableStateOf(rows.first().digest) }
+    LazyColumn(Modifier.fillMaxWidth().heightIn(max = 180.dp)) {
+        items(rows, key = { it.digest }) { row ->
+            TextButton(onClick = { selected = row.digest }, modifier = Modifier.fillMaxWidth()) {
+                Text((if (selected == row.digest) "✓ " else "") + (if (row.vote == 1) "+ " else "− ") +
+                    (row.reason.ifEmpty { row.attribution.prompt }) + " · " + row.digest.take(8),
+                    maxLines = 3, overflow = TextOverflow.Ellipsis)
             }
         }
     }
-    TextButton(onClick = { picker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) },
-        enabled = !busy && state.evidence.dispatches.isNotEmpty()) { Text(if (busy) "Reading image…" else "Choose photo") }
-    failure?.let { Text(it, color = MaterialTheme.colorScheme.error) }
-    if (state.evidence.photos.isNotEmpty()) {
-        Text("Previously rated photos", style = MaterialTheme.typography.labelMedium)
-        LazyColumn(Modifier.fillMaxWidth().heightIn(max = 180.dp)) {
-            items(state.evidence.photos, key = { it.digest }) { row ->
-                TextButton(onClick = { digest = row.digest; dispatchId = row.attribution.id },
-                    enabled = !busy, modifier = Modifier.fillMaxWidth()) {
-                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        PhotoPreview(thumbnails, row.digest, Modifier.weight(0.4f), 64)
-                        Text((if (row.vote == 1) "Liked: " else "Disliked: ") +
-                            DownloadEvidence.core(row.attribution.prompt, row.attribution.suffix),
-                            modifier = Modifier.weight(1f), maxLines = 3, overflow = TextOverflow.Ellipsis)
-                    }
+    val row = rows.firstOrNull { it.digest == selected } ?: return
+    Text(row.attribution.prompt, style = MaterialTheme.typography.bodySmall)
+    var reason by remember(row.digest, row.reason) { mutableStateOf(row.reason) }
+    FeedbackVotes(row.vote, { vote ->
+        if (vote == row.vote) controller.clearPhoto(row.digest)
+        else controller.ratePhoto(row.digest, row.attribution.id, vote, reason)
+    }, { controller.clearPhoto(row.digest) })
+    OutlinedTextField(reason, { reason = it.take(Feedback.MAX_REASON) }, label = { Text("Image review") }, modifier = Modifier.fillMaxWidth(), maxLines = 5)
+    TextButton(onClick = { controller.ratePhoto(row.digest, row.attribution.id, row.vote, reason) }, enabled = reason.trim() != row.reason) { Text("Save review") }
+}
+
+/** Resolve the actual originating dispatch; do not automatically attach the newest prompt. */
+@Composable
+internal fun ImagePromptChoice(controller: PromptController, digest: String, provider: String?, selected: String?, onChoose: (String) -> Unit) {
+    val state by controller.state.collectAsState()
+    val known = state.evidence.photos.firstOrNull { it.digest == digest }?.attribution
+    val dispatches = (listOfNotNull(known) + state.evidence.dispatches.filter { it.provider == provider }).distinctBy { it.id }
+    Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Text("Which prompt produced this image?", style = MaterialTheme.typography.titleSmall)
+        if (dispatches.isEmpty()) Text("No recorded prompt for this provider. Send a prompt first; an unrelated prompt will not be substituted.")
+        LazyColumn(Modifier.fillMaxWidth().heightIn(max = 220.dp)) {
+            items(dispatches, key = { it.id }) { row ->
+                TextButton(onClick = { onChoose(row.id) }, modifier = Modifier.fillMaxWidth()) {
+                    Text((if (selected == row.id) "✓ " else "") + row.prompt)
                 }
             }
         }
     }
-    val selected = digest
-    if (selected == null) {
-        Text(if (state.evidence.dispatches.isEmpty()) "Send a prompt first, then select its resulting photo."
-            else "Choose a saved result and identify the prompt that produced it. Nothing is inferred from the latest send.")
-        return
-    }
-    val saved = state.evidence.photos.firstOrNull { it.digest == selected }
-    val dispatches = (listOfNotNull(saved?.attribution) + state.evidence.dispatches).distinctBy { it.id }
-    PhotoPreview(thumbnails, selected, Modifier.fillMaxWidth(), 180)
-    Text("Which prompt produced this image?", style = MaterialTheme.typography.labelMedium)
-    LazyColumn(Modifier.fillMaxWidth().heightIn(max = 160.dp)) {
-        items(dispatches, key = { it.id }) { row ->
-            TextButton(onClick = { dispatchId = row.id }, enabled = !busy, modifier = Modifier.fillMaxWidth()) {
-                Text((if (dispatchId == row.id) "✓ " else "") + (Providers.get(row.provider)?.name ?: row.provider) +
-                    ": " + row.prompt, maxLines = 3, overflow = TextOverflow.Ellipsis)
-            }
-        }
-    }
-    val chosen = dispatches.firstOrNull { it.id == dispatchId }
-    if (chosen != null && !busy) {
-        Text(chosen.prompt, style = MaterialTheme.typography.bodySmall)
-        FeedbackVotes(saved?.takeIf { it.attribution.id == chosen.id }?.vote, { vote ->
-            if (saved?.attribution?.id == chosen.id && saved?.vote == vote) controller.clearPhoto(selected)
-            else controller.ratePhoto(selected, chosen.id, vote)
-        }, { controller.clearPhoto(selected) })
-    } else if (saved != null) {
-        TextButton(onClick = { controller.clearPhoto(selected) }) { Text("Clear photo rating") }
-    }
-    Text("Only the linked prompt's preference signal is learned; the photo itself is not passed to the model.",
-        style = MaterialTheme.typography.bodySmall)
-}
-
-@Composable
-private fun PhotoPreview(thumbnails: PhotoThumbnails, digest: String, modifier: Modifier, maxHeight: Int) {
-    val bitmap by produceState<Bitmap?>(null, thumbnails, digest) {
-        value = null
-        value = thumbnails.preview(digest)
-    }
-    val image = bitmap
-    if (image != null) Image(image.asImageBitmap(), contentDescription = "Selected photo",
-        modifier = modifier.heightIn(max = maxHeight.dp), contentScale = ContentScale.Fit)
-    else Text("Preview unavailable", modifier = modifier, style = MaterialTheme.typography.bodySmall)
 }
 
 /** The selected sentiment stays visible; tapping it again or Clear retracts it. */

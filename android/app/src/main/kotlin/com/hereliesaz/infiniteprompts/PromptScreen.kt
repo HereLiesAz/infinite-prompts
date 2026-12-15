@@ -104,6 +104,18 @@ fun PromptScreen(controller: PromptController, model: LocalModelHost, study: Stu
     var editing by remember { mutableStateOf(false) }
     var addingChunk by remember { mutableStateOf(false) }
     var reviewingFeedback by remember { mutableStateOf(false) }
+    var imageDigest by remember { mutableStateOf<String?>(null) }
+    var imageDispatch by remember { mutableStateOf<String?>(null) }
+    var imageVote by remember { mutableStateOf<Int?>(null) }
+    var imageReview by remember { mutableStateOf("") }
+    var dropSequence by remember { mutableStateOf(0L) }
+    var choosingImagePrompt by remember { mutableStateOf(false) }
+    fun closeImageReview() {
+        dropSequence++
+        imageDigest = null; imageDispatch = null; imageVote = null; imageReview = ""; choosingImagePrompt = false
+        orb.collapse()
+    }
+    LaunchedEffect(orb.expanded) { if (!orb.expanded && imageDigest != null) closeImageReview() }
     LaunchedEffect(orb.dialogOpen) { if (!orb.dialogOpen) { editing = false; addingChunk = false; reviewingFeedback = false } }
     val ctx = OrbContext(
         providerOpen = ws.provider != null, blank = ws.blank, confirmEnabled = ws.confirmEnabled, authorized = ws.authorized,
@@ -114,6 +126,7 @@ fun PromptScreen(controller: PromptController, model: LocalModelHost, study: Stu
         studyRunning = studyUi.running, hasBlind = studyUi.blind != null, hasKey = studyUi.key != null,
         bookmarks = saved, dialogOpen = orb.dialogOpen, editing = editing, addingChunk = addingChunk,
         reviewingFeedback = reviewingFeedback, hasFeedback = prompt.ratings.isNotEmpty() || evidence.photos.isNotEmpty() || prompt.canUndoFeedback,
+        reviewingImage = imageDigest != null, imageVote = imageVote,
     )
     val entries = orbActions(ctx)
     // Without a text area on the screen, the workspace's status and failures ("composer unavailable", "page is blank", a
@@ -122,30 +135,57 @@ fun PromptScreen(controller: PromptController, model: LocalModelHost, study: Stu
         if (ws.message.isNotBlank() && ws.message != WorkspaceState().message) Toast.makeText(context, ws.message, Toast.LENGTH_LONG).show()
     }
     // A change of context makes an open panel stale.
-    LaunchedEffect(ws.provider, ws.blank, ws.authorized, prompt.sending) { orb.collapse() }
+    LaunchedEffect(ws.provider, ws.blank, ws.authorized, prompt.sending) { closeImageReview() }
+    LaunchedEffect(providerView, iconLoad, popup) { if (imageDigest != null) closeImageReview() else dropSequence++ }
+
+    /** Physical center of the same orb face used for composer confirmation and image hit testing. */
+    fun orbTarget(): ComposerTarget? {
+        val width = providerView.width
+        val height = providerView.height
+        if (width <= 0 || height <= 0) return null
+        val bounds = with(density) {
+            OrbBounds(width.toFloat(), height.toFloat(), OrbDefaults.Size.roundToPx().toFloat(), OrbDefaults.Margin.roundToPx().toFloat(), 0f)
+        }
+        val position = orb.position(bounds)
+        val centerX = position.x.roundToInt() + bounds.orbPx / 2
+        val centerY = position.y.roundToInt() + bounds.orbPx / 2
+        val x = (if (rtl) width - centerX else centerX).toDouble() / width
+        val y = centerY.toDouble() / height
+        return if (x >= 0.0 && x < 1.0 && y >= 0.0 && y < 1.0) ComposerTarget(x, y) else null
+    }
+
+    fun openImageText() {
+        choosingImagePrompt = false
+        orb.collapse()
+        orb.openPrompt()
+    }
+
+    /** Persist only explicitly linked, signed feedback. The text never enters the composer. */
+    fun saveImageReview() {
+        val digest = imageDigest ?: return
+        val vote = imageVote
+        if (vote == null) {
+            Toast.makeText(context, "Choose + or − to rate this image.", Toast.LENGTH_SHORT).show()
+            return
+        }
+        val dispatch = imageDispatch
+        if (dispatch == null) {
+            choosingImagePrompt = true
+            orb.openDialog()
+            return
+        }
+        controller.ratePhoto(digest, dispatch, vote, imageReview)
+        Toast.makeText(context, "Image review saved.", Toast.LENGTH_SHORT).show()
+    }
 
     /** Every action, wherever it was pressed (the orb or its dialog). */
     fun perform(entry: OrbEntry) {
         when (entry.action) {
             OrbAction.OpenProvider, OrbAction.Retry -> runCatching { controller.workspace.open(prompt.provider) }.onFailure { controller.workspace.closeBrowser() }
-            OrbAction.SignedIn -> {
-                // The page and orb fill the same safe-drawing layer. Use the circle's actual center,
-                // not the expanded menu bounds or the point where the check button was tapped.
-                val width = providerView.width
-                val height = providerView.height
-                if (ws.confirmEnabled && width > 0 && height > 0) {
-                    val bounds = with(density) {
-                        OrbBounds(width.toFloat(), height.toFloat(), OrbDefaults.Size.roundToPx().toFloat(), OrbDefaults.Margin.roundToPx().toFloat(), 0f)
-                    }
-                    val position = orb.position(bounds)
-                    val centerX = position.x.roundToInt() + bounds.orbPx / 2
-                    val centerY = position.y.roundToInt() + bounds.orbPx / 2
-                    val x = (if (rtl) width - centerX else centerX).toDouble() / width
-                    val y = centerY.toDouble() / height
-                    if (x >= 0.0 && x < 1.0 && y >= 0.0 && y < 1.0) {
-                        host.selectComposerTarget(ComposerTarget(x, y))
-                        scope.launch { controller.workspace.confirm() }
-                    }
+            OrbAction.SignedIn -> if (ws.confirmEnabled) {
+                orbTarget()?.let { target ->
+                    host.selectComposerTarget(target)
+                    scope.launch { controller.workspace.confirm() }
                 }
             }
             OrbAction.Generate -> scope.launch { controller.send(generateNew = true) }
@@ -161,6 +201,10 @@ fun PromptScreen(controller: PromptController, model: LocalModelHost, study: Stu
             OrbAction.Keep -> controller.toggleFavorite()
             OrbAction.Like -> controller.vote(1)
             OrbAction.Dislike -> controller.vote(-1)
+            OrbAction.LikeImage -> { imageVote = 1; saveImageReview() }
+            OrbAction.DislikeImage -> { imageVote = -1; saveImageReview() }
+            OrbAction.LinkImage -> { choosingImagePrompt = true; orb.openDialog() }
+            OrbAction.CloseImageReview -> closeImageReview()
             OrbAction.ReviewFeedback -> {
                 if (reviewingFeedback) { reviewingFeedback = false; orb.collapse() }
                 else { addingChunk = false; editing = false; reviewingFeedback = true; orb.openDialog() }
@@ -192,7 +236,12 @@ fun PromptScreen(controller: PromptController, model: LocalModelHost, study: Stu
     val screenWidth = LocalConfiguration.current.screenWidthDp.dp
     val dialog = remember(screenWidth) {
         OrbDialog(width = screenWidth - 32.dp, height = null) { _ ->
-            if (reviewingFeedback) FeedbackDialogContent(controller)
+            if (choosingImagePrompt && imageDigest != null) ImagePromptChoice(controller, imageDigest.orEmpty(), ws.provider, imageDispatch) { id ->
+                imageDispatch = id
+                openImageText()
+                if (imageVote != null) saveImageReview()
+            }
+            else if (reviewingFeedback) FeedbackDialogContent(controller)
             else PromptDialogContent(controller = controller, onFocus = { editing = it }, addingChunk = addingChunk, onAddingChunk = { addingChunk = it })
         }
     }
@@ -201,7 +250,7 @@ fun PromptScreen(controller: PromptController, model: LocalModelHost, study: Stu
     Column(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).safeDrawingPadding()) {
         guidance(ws, prompt.provider)?.let { Guidance(it, Modifier.align(Alignment.CenterHorizontally)) }
         Box(Modifier.weight(1f).fillMaxWidth()) {
-            key(providerView) { ProviderPage(providerView, orb) }
+            key(providerView) { ProviderPage(providerView, orb) { if (imageDigest != null) closeImageReview() else dropSequence++ } }
             OrbShell(
                 state = orb,
                 sheetClearance = 0.dp,
@@ -219,13 +268,35 @@ fun PromptScreen(controller: PromptController, model: LocalModelHost, study: Stu
                 onAction = { button ->
                     val entry = OrbEntry.of(button)
                     // Opening the dialog or the saved places keeps the orb open, and so does anything done from inside the dialog.
-                    val staysOpen = entry.action == OrbAction.Prompt || entry.action == OrbAction.Places || entry.action == OrbAction.ReviewFeedback || orb.dialogOpen
+                    val staysOpen = imageDigest != null || entry.action == OrbAction.Prompt || entry.action == OrbAction.Places || entry.action == OrbAction.ReviewFeedback || orb.dialogOpen
                     if (!staysOpen) orb.collapse()
                     perform(entry)
                     // A send from the dialog closes it; the premise went with it.
                     if (orb.dialogOpen && (entry.action == OrbAction.SendCurrent)) orb.collapse()
                 },
-                onSubmitPrompt = {},
+                onDrop = {
+                    closeImageReview()
+                    val target = orbTarget()
+                    if (target != null && ws.authorized && !prompt.sending && popup == null) {
+                        val sequence = dropSequence
+                        host.inspectImage(target) { digest ->
+                            if (sequence == dropSequence && digest != null && controller.workspace.state.value.authorized) {
+                                val previous = controller.state.value.evidence.photos.firstOrNull { it.digest == digest }
+                                imageDigest = digest
+                                imageDispatch = previous?.attribution?.id
+                                imageVote = previous?.vote
+                                imageReview = previous?.reason.orEmpty()
+                                openImageText()
+                            }
+                        }
+                    }
+                },
+                promptHint = if (imageDigest != null) "Review this image" else "Prompt",
+                promptText = imageReview.takeIf { imageDigest != null },
+                onPromptTextChange = { imageReview = it.take(Feedback.MAX_REASON) },
+                onSubmitPrompt = { text ->
+                    if (imageDigest != null) { imageReview = text.take(Feedback.MAX_REASON); saveImageReview() }
+                },
             )
             popup?.let { SignInWindow(it, host::closePopup) }
         }
@@ -268,10 +339,10 @@ private fun AppIcon() {
 /** The page under the orb. Any touch on it fades the orb (a double tap on the orb brings it back); the touch is never consumed. */
 @SuppressLint("ClickableViewAccessibility")
 @Composable
-private fun ProviderPage(view: View, orb: OrbState) {
+private fun ProviderPage(view: View, orb: OrbState, onTouch: () -> Unit) {
     AndroidView(
         factory = { view },
-        update = { it.setOnTouchListener { _, e -> if (e.actionMasked == MotionEvent.ACTION_DOWN) orb.appTouched(); false } },
+        update = { it.setOnTouchListener { _, e -> if (e.actionMasked == MotionEvent.ACTION_DOWN) { onTouch(); orb.appTouched() }; false } },
         modifier = Modifier.fillMaxSize().testTag("provider-web"),
     )
 }
