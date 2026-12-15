@@ -27,5 +27,13 @@ object SuffixChunks {
         return (saved + clean).takeLast(MAX)
     }
 
+    /** Remove a saved chip, without changing the separately authored suffix. */
     fun remove(saved: List<String>, chunk: String) = saved.filter { it != chunk }
+
+    /** Move the named chip to its final index; stale names and out-of-range destinations are no-ops. */
+    fun move(saved: List<String>, chunk: String, toIndex: Int): List<String> {
+        val from = saved.indexOf(chunk)
+        if (from < 0 || toIndex !in saved.indices || from == toIndex) return saved
+        return saved.toMutableList().apply { add(toIndex, removeAt(from)) }
+    }
 }

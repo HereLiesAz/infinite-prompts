@@ -73,6 +73,10 @@ class ProviderHost(
     /** The sign-in pop-up window the page opened (window.open), shown by the UI above the page; null when none. */
     override val popup: StateFlow<WebView?> = _popup
 
+    private val _iconLoads = MutableStateFlow<PageIconLoad?>(null)
+    override val iconLoads: StateFlow<PageIconLoad?> = _iconLoads
+    private var iconLoadSequence = 0L
+
     /** Replace the WebView with a fresh one. Cookies are process-wide, so sign-in survives; page state does not. */
     private fun rebuild() {
         closePopup()
@@ -134,6 +138,7 @@ class ProviderHost(
                 if (v !== _views.value) return
                 val p = current ?: return
                 if (!Providers.navigable(url)) return
+                if (url != null && url == v.url) _iconLoads.value = PageIconLoad(url, ++iconLoadSequence, v.favicon)
                 if (!readySent) {
                     readySent = true
                     emit(WorkspaceEvent.Ready(p.id, true))

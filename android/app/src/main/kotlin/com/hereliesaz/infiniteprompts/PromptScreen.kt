@@ -49,6 +49,7 @@ import compose.conveyance.orb.OrbDefaults
 import compose.conveyance.orb.OrbDialog
 import compose.conveyance.orb.OrbShell
 import compose.conveyance.orb.OrbState
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.launch
 
 /**
@@ -79,8 +80,30 @@ fun PromptScreen(controller: PromptController, model: LocalModelHost, study: Stu
     val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
     val bookmarks = remember { Bookmarks(PreferencesStore(context)) }
     var saved by remember { mutableStateOf(bookmarks.all()) }
+    val iconCache = remember(context) { BookmarkIcons(context.applicationContext) }
+    val siteIcons by iconCache.icons.collectAsState()
+    val iconLoad by host.iconLoads.collectAsState()
+    val knownPages = Providers.all.values.map { it.url } + saved
+    // Cache misses are fetched once when Places first opens. A successful main-page load refreshes only its own origin.
+    var openedPlaces by remember { mutableStateOf(false) }
+    LaunchedEffect(orb.placesOpen) { if (orb.placesOpen) openedPlaces = true }
+    // Closing Places does not interrupt a cache miss already in progress.
+    LaunchedEffect(openedPlaces, saved) {
+        if (openedPlaces) coroutineScope {
+            knownPages.distinctBy { BookmarkIcons.origin(it) }.forEach { url ->
+                launch { iconCache.load(url) }
+            }
+        }
+    }
+    LaunchedEffect(iconLoad, saved) {
+        val loaded = iconLoad ?: return@LaunchedEffect
+        if (knownPages.any { BookmarkIcons.origin(it) == BookmarkIcons.origin(loaded.url) }) {
+            iconCache.load(loaded.url, refresh = true, browserIcon = loaded.icon, loadSequence = loaded.sequence)
+        }
+    }
     var editing by remember { mutableStateOf(false) }
-    LaunchedEffect(orb.dialogOpen) { if (!orb.dialogOpen) editing = false }
+    var addingChunk by remember { mutableStateOf(false) }
+    LaunchedEffect(orb.dialogOpen) { if (!orb.dialogOpen) { editing = false; addingChunk = false } }
     val ctx = OrbContext(
         providerOpen = ws.provider != null, blank = ws.blank, confirmEnabled = ws.confirmEnabled, authorized = ws.authorized,
         sending = prompt.sending, placesOpen = orb.placesOpen, canGoBack = canGoBack, provider = prompt.provider,
@@ -88,7 +111,7 @@ fun PromptScreen(controller: PromptController, model: LocalModelHost, study: Stu
         modelInstalled = installed, modelLoaded = loaded, modelBusy = busy,
         hasUnlinkedDownload = evidence.downloads.any { it.attribution == null }, hasDispatch = evidence.dispatches.isNotEmpty(), hasDownload = evidence.downloads.isNotEmpty(),
         studyRunning = studyUi.running, hasBlind = studyUi.blind != null, hasKey = studyUi.key != null,
-        bookmarks = saved, dialogOpen = orb.dialogOpen, editing = editing,
+        bookmarks = saved, dialogOpen = orb.dialogOpen, editing = editing, addingChunk = addingChunk,
     )
     val entries = orbActions(ctx)
     // Without a text area on the screen, the workspace's status and failures ("composer unavailable", "page is blank", a
@@ -126,7 +149,7 @@ fun PromptScreen(controller: PromptController, model: LocalModelHost, study: Stu
             OrbAction.Generate -> scope.launch { controller.send(generateNew = true) }
             OrbAction.SendCurrent -> scope.launch { controller.send(generateNew = false) }
             // Every time the text area opens it shows a new premise (generated, never sent).
-            OrbAction.Prompt -> { orb.openDialog(); scope.launch { controller.generateSelected(controller.workspace.session()) } }
+            OrbAction.Prompt -> if (addingChunk) { addingChunk = false } else { orb.openDialog(); scope.launch { controller.generateSelected(controller.workspace.session()) } }
             OrbAction.NewPrompt -> scope.launch { controller.generateSelected(controller.workspace.session()) }
             OrbAction.Places -> orb.openPlaces()
             // The page's own history, never a send. A sign-in pop-up closes first.
@@ -163,7 +186,7 @@ fun PromptScreen(controller: PromptController, model: LocalModelHost, study: Stu
     val screenWidth = LocalConfiguration.current.screenWidthDp.dp
     val dialog = remember(screenWidth) {
         OrbDialog(width = screenWidth - 32.dp, height = null) { _ ->
-            PromptDialogContent(controller = controller, onFocus = { editing = it })
+            PromptDialogContent(controller = controller, onFocus = { editing = it }, addingChunk = addingChunk, onAddingChunk = { addingChunk = it })
         }
     }
     Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).safeDrawingPadding()) {
@@ -173,7 +196,14 @@ fun PromptScreen(controller: PromptController, model: LocalModelHost, study: Stu
             state = orb,
             sheetClearance = 0.dp,
             atFullHeight = false,
-            actions = entries.map { it.toButton() },
+            actions = entries.map { entry ->
+                val url = when (entry.action) {
+                    OrbAction.SwitchProvider -> Providers.get(entry.arg)?.url
+                    OrbAction.OpenBookmark -> entry.arg
+                    else -> null
+                }
+                entry.toButton(BookmarkIcons.origin(url)?.let(siteIcons::get))
+            },
             face = { _ -> AppIcon() },
             dialog = dialog,
             onAction = { button ->

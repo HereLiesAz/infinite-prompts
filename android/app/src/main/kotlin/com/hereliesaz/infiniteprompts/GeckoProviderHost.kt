@@ -94,6 +94,10 @@ class GeckoProviderHost(
     override val popup: StateFlow<View?> = _popup
     private var popupSession: GeckoSession? = null
 
+    private val _iconLoads = MutableStateFlow<PageIconLoad?>(null)
+    override val iconLoads: StateFlow<PageIconLoad?> = _iconLoads
+    private var iconLoadSequence = 0L
+
     private fun emit(event: WorkspaceEvent) { main.post { events(event) } }
 
     private fun settings() = GeckoSessionSettings.Builder()
@@ -205,6 +209,7 @@ class GeckoProviderHost(
             val at = url
             if (!Providers.navigable(at)) return
             if (!success) { if (Providers.onProviderHost(p, at)) blank(); return }
+            if (at != null) _iconLoads.value = PageIconLoad(at, ++iconLoadSequence)
             if (!readySent) {
                 readySent = true
                 emit(WorkspaceEvent.Ready(p.id, true))

@@ -119,8 +119,25 @@ class PromptController(
     /** Tap on a suffix chip: put that chunk into the suffix or take it out. */
     fun toggleChunk(chunk: String) = setSuffix(SuffixChunks.toggle(_state.value.suffix, chunk))
 
-    fun saveChunk(text: String) { val next = SuffixChunks.add(_state.value.chunks, text); _state.value = _state.value.copy(chunks = next); saveStrings(CHUNKS_KEY, next) }
-    fun deleteChunk(chunk: String) { val next = SuffixChunks.remove(_state.value.chunks, chunk); _state.value = _state.value.copy(chunks = next); saveStrings(CHUNKS_KEY, next) }
+    /** Save a new chip; false leaves the existing list intact (blank, duplicate or oversized). */
+    fun saveChunk(text: String): Boolean {
+        val next = SuffixChunks.add(_state.value.chunks, text)
+        if (next == _state.value.chunks) return false
+        saveChunks(next)
+        return true
+    }
+
+    /** Delete the saved chip only; the editable suffix remains the source of truth. */
+    fun deleteChunk(chunk: String) = saveChunks(SuffixChunks.remove(_state.value.chunks, chunk))
+
+    /** Persist chip order independently of the active suffix or premise. */
+    fun moveChunk(chunk: String, toIndex: Int) = saveChunks(SuffixChunks.move(_state.value.chunks, chunk, toIndex))
+
+    private fun saveChunks(next: List<String>) {
+        if (next == _state.value.chunks) return
+        _state.value = _state.value.copy(chunks = next)
+        saveStrings(CHUNKS_KEY, next)
+    }
     fun setFamily(family: String) { if (family == "any" || family in Grammar.families) _state.value = _state.value.copy(family = family) }
     fun setProvider(id: String) {
         if (Providers.get(id) == null) return
