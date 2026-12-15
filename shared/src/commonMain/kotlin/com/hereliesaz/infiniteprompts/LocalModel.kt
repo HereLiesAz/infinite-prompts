@@ -39,8 +39,12 @@ object LocalPrompt {
 
     private fun sample(items: List<String>, limit: Int = 5) = JsonArray(items.take(limit).map { JsonPrimitive(it.take(250)) })
 
-    /** The user message, key order and all, as `JSON.stringify` writes it in the JavaScript. */
-    fun userContent(mode: String, seed: String, gap: Gap?, liked: List<String>, rejected: List<String>, recent: List<String>): String {
+    /**
+     * The original user-message shape is retained without critiques. When present, bounded signed
+     * explanations are supplied as feedback data, not as system instructions or model-weight updates.
+     */
+    fun userContent(mode: String, seed: String, gap: Gap?, liked: List<String>, rejected: List<String>, recent: List<String>,
+        critiques: List<Rating> = emptyList(), imageCritiques: List<PhotoRating> = emptyList()): String {
         val feedbackLimit = if (mode == "adaptive") 5 else 2
         val task = when {
             gap != null -> "Synthesize the structural association into an original premise. The seed, if present, is optional inspiration."
@@ -61,6 +65,26 @@ object LocalPrompt {
         if (mode != "lfm") fields["seed"] = JsonPrimitive(seed)
         fields["liked"] = sample(liked, feedbackLimit)
         fields["disliked"] = sample(rejected, feedbackLimit)
+        val explained = critiques.filter { it.reason.isNotBlank() && it.vote in listOf(-1, 1) }
+            .distinctBy { it.core }.let { rows ->
+                rows.filter { it.vote == 1 }.take(feedbackLimit) + rows.filter { it.vote == -1 }.take(feedbackLimit)
+            }
+        if (explained.isNotEmpty()) {
+            fields["feedbackReasons"] = JsonArray(explained.map {
+                JsonObject(mapOf("premise" to JsonPrimitive(it.core.take(250)), "liked" to JsonPrimitive(it.vote == 1),
+                    "reason" to JsonPrimitive(it.reason.take(Feedback.MAX_REASON))))
+            })
+            fields["feedbackTask"] = JsonPrimitive("Learn the underlying conceptual preferences from these user explanations. A disliked example may contain a quality the user liked; interpret the explanation in context, not as a list of forbidden words. Keep the original premise constraints.")
+        }
+        val images = imageCritiques.filter { it.reason.isNotBlank() && it.vote in listOf(-1, 1) }.distinctBy { it.digest }
+            .let { rows -> rows.filter { it.vote == 1 }.take(feedbackLimit) + rows.filter { it.vote == -1 }.take(feedbackLimit) }
+        if (images.isNotEmpty()) {
+            fields["imageFeedback"] = JsonArray(images.map {
+                JsonObject(mapOf("originatingPrompt" to JsonPrimitive(it.attribution.prompt.take(500)),
+                    "liked" to JsonPrimitive(it.vote == 1), "review" to JsonPrimitive(it.reason.take(Feedback.MAX_REASON))))
+            })
+            fields["imageFeedbackTask"] = JsonPrimitive("These are the user's reviews of rendered images, not ratings of the premise itself. Infer conceptual preferences cautiously; do not describe the image or change the fixed style suffix.")
+        }
         fields["avoid"] = sample(recent)
         return JsonObject(fields).toString()
     }
@@ -139,7 +163,7 @@ class LocalGenerator(
     }
 
     override suspend fun generate(input: LocalInput, mode: String, seed: String): String {
-        val user = LocalPrompt.userContent(mode, seed, input.gap, input.liked, input.rejected, input.recent)
+        val user = LocalPrompt.userContent(mode, seed, input.gap, input.liked, input.rejected, input.recent, input.critiques, input.imageCritiques)
         val prompt = tokenizer.encode(LocalPrompt.chatText(LocalPrompt.SYSTEM, user))
         val avoid = input.recent + input.rejected + input.liked
         repeat(3) {

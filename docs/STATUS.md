@@ -53,3 +53,5 @@ No task is complete merely because a source file or planned workflow exists. Upd
 - State: pop-ups, blank-page recovery and floating overlay implemented on claude/project-thread-409u4t at 1b55af5. CI green on that head except android-release-smoke and desktop-package-smoke, still running when written; earlier failures were Kotlin compile errors, fixed.
 - Unverified: any device behaviour (blank-page cause is a hypothesis; pop-up sign-in; layout).
 - Next: Az tries the build on a device; do not merge without Az (merge triggers a release).
+
+- Native orb image-review follow-up (2026-12-15): source implements a stable non-overlapping help strip, direct image drop targeting, signed prompt/image reviews, and persisted one-step undo. Full Android/Convey compilation, live-provider acceptance, model-quality evaluation and release remain unverified.

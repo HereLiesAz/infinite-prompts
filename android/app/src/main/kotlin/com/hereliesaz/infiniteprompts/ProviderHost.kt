@@ -53,6 +53,13 @@ class ProviderHost(
     private var readySent = false
     private var authorized = false
     private var pendingId: String? = null
+    private var imageRequest: String? = null
+    private var imageReply: ((String?) -> Unit)? = null
+    private fun finishImage(digest: String?) {
+        val reply = imageReply
+        imageRequest = null; imageReply = null
+        reply?.invoke(digest)
+    }
     private var probeAttempt = 0
     private var composerTarget: ComposerTarget? = null
     /** Bumped on every open, close and lock; delayed work from an older session is dropped. */
@@ -122,7 +129,7 @@ class ProviderHost(
             override fun onShowFileChooser(v: WebView, callback: ValueCallback<Array<Uri>>, params: FileChooserParams): Boolean = chooseFiles(callback, params)
         }
         view.webViewClient = object : WebViewClient() {
-            override fun onPageStarted(v: WebView, url: String?, favicon: Bitmap?) { if (v === _views.value) scheduleBlankCheck() }
+            override fun onPageStarted(v: WebView, url: String?, favicon: Bitmap?) { if (v === _views.value) { finishImage(null); scheduleBlankCheck() } }
             override fun onReceivedError(v: WebView, request: WebResourceRequest, error: WebResourceError) {
                 if (request.isForMainFrame && v === _views.value && Providers.navigable(request.url.toString())) blank()
             }
@@ -288,11 +295,25 @@ class ProviderHost(
     override fun close() { current = null; authorized = false; pendingId = null; composerTarget = null; readySent = false; epoch++; rebuild() }
 
     /** The overlay locked itself (timeout, rejected send, page left): drop native authorization and any request in flight. */
-    override fun lock() { authorized = false; pendingId = null; composerTarget = null; epoch++ }
+    override fun lock() { authorized = false; pendingId = null; composerTarget = null; epoch++; finishImage(null) }
 
     override fun setExpanded(expanded: Boolean) {}
 
     /** A new selection cannot replace an authorized target or a request in flight. */
+    override fun inspectImage(target: ComposerTarget, onResult: (String?) -> Unit) {
+        finishImage(null)
+        val p = current ?: return onResult(null)
+        if (!authorized || pendingId != null || !Providers.onProviderHost(p, view.url)) return onResult(null)
+        val sourceView = view
+        val id = java.util.UUID.randomUUID().toString()
+        val originalEpoch = epoch
+        val originalUrl = view.url
+        imageRequest = id
+        imageReply = { digest -> onResult(digest.takeIf { authorized && epoch == originalEpoch && view === sourceView && view.url == originalUrl }) }
+        runCatching { view.evaluateJavascript(ComposerScript.imageProbe(composer, p.id, id, target), null) }.onFailure { finishImage(null) }
+        main.postDelayed({ if (imageRequest == id) finishImage(null) }, 3000)
+    }
+
     override fun selectComposerTarget(target: ComposerTarget) {
         if (!authorized && pendingId == null) composerTarget = target.copy(key = null)
     }
@@ -333,9 +354,13 @@ class ProviderHost(
     /** One message per script run, from the main frame of a recognized provider origin, for the request in flight. */
     private fun composerResult(message: WebMessageCompat, origin: String, isMainFrame: Boolean) {
         val p = current ?: return
-        val pending = pendingId ?: return
         if (!isMainFrame || origin !in Providers.allOrigins || origin.removePrefix("https://") !in p.hosts) return
         val data = try { JSONObject(message.data ?: return) } catch (_: Exception) { return }
+        if (data.optString("id") == imageRequest) {
+            val digest = data.optString("digest").takeIf { data.optString("state") == "image-hit" && it.matches(Regex("^[0-9a-f]{64}$")) }
+            finishImage(digest); return
+        }
+        val pending = pendingId ?: return
         if (data.optString("id") != pending) return
         val state = data.optString("state")
         if (state == "waiting" && probeAttempt in 0 until 20) {

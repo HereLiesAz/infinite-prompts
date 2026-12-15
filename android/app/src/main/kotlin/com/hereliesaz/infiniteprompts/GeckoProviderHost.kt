@@ -70,6 +70,13 @@ class GeckoProviderHost(
     private var readySent = false
     private var authorized = false
     private var pendingId: String? = null
+    private var imageRequest: String? = null
+    private var imageReply: ((String?) -> Unit)? = null
+    private fun finishImage(digest: String?) {
+        val reply = imageReply
+        imageRequest = null; imageReply = null
+        reply?.invoke(digest)
+    }
     private var probeAttempt = 0
     private var composerTarget: ComposerTarget? = null
     /** Bumped on every open, close and lock; delayed work from an older session is dropped. */
@@ -201,7 +208,7 @@ class GeckoProviderHost(
     }
 
     private fun progress(): GeckoSession.ProgressDelegate = object : GeckoSession.ProgressDelegate {
-        override fun onPageStart(s: GeckoSession, pageUrl: String) { if (s === session) scheduleBlankCheck() }
+        override fun onPageStart(s: GeckoSession, pageUrl: String) { if (s === session) { finishImage(null); scheduleBlankCheck() } }
 
         override fun onPageStop(s: GeckoSession, success: Boolean) {
             if (s !== session) return
@@ -360,11 +367,25 @@ class GeckoProviderHost(
     /** A fresh session on every close: reusing one after about:blank is a suspect for the blank page on reopen. */
     override fun close() { current = null; authorized = false; pendingId = null; composerTarget = null; readySent = false; pendingUrl = null; epoch++; rebuild() }
 
-    override fun lock() { authorized = false; pendingId = null; composerTarget = null; epoch++ }
+    override fun lock() { authorized = false; pendingId = null; composerTarget = null; epoch++; finishImage(null) }
 
     override fun setExpanded(expanded: Boolean) {}
 
     /** A new selection cannot replace an authorized target or a request in flight. */
+    override fun inspectImage(target: ComposerTarget, onResult: (String?) -> Unit) {
+        finishImage(null)
+        val p = current ?: return onResult(null)
+        if (!authorized || pendingId != null || !Providers.onProviderHost(p, url)) return onResult(null)
+        val channel = port ?: return onResult(null)
+        val id = java.util.UUID.randomUUID().toString()
+        val originalEpoch = epoch
+        val originalUrl = url
+        imageRequest = id
+        imageReply = { digest -> onResult(digest.takeIf { authorized && epoch == originalEpoch && url == originalUrl && port === channel }) }
+        runCatching { channel.postMessage(JSONObject().put("id", id).put("kind", "image").put("provider", p.id).put("target", JSONObject(target.asJson()))) }.onFailure { finishImage(null) }
+        main.postDelayed({ if (imageRequest == id) finishImage(null) }, 3000)
+    }
+
     override fun selectComposerTarget(target: ComposerTarget) {
         if (!authorized && pendingId == null) composerTarget = target.copy(key = null)
     }
@@ -415,6 +436,10 @@ class GeckoProviderHost(
         if (from !== port) return
         val data = message as? JSONObject ?: return
         val id = data.optString("id")
+        if (id == imageRequest) {
+            val digest = data.optString("digest").takeIf { data.optString("state") == "image-hit" && it.matches(Regex("^[0-9a-f]{64}$")) }
+            finishImage(digest); return
+        }
         if (data.optString("state") == "health") {
             val h = data.optJSONObject("health") ?: return
             healthWaiters.remove(id)?.invoke("{\"t\":${h.optInt("t")},\"e\":${h.optInt("e")}}")

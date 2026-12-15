@@ -224,4 +224,68 @@ class PromptControllerTest {
         assertEquals("Original premise.", r.c.state.value.premise)
         assertTrue(r.fake.sent.isEmpty())
     }
+    @Test fun historicalFeedbackAndReasonsPersistAndCanBeRetractedWithoutTouchingTheEditor() = runTest {
+        val r = Rig(this)
+        r.c.setPremise("Current premise.")
+        r.c.voteOn("Earlier premise.", 1)
+        r.c.explainVote("Earlier premise.", "Specific and unresolved.")
+        val again = Rig(this, r.store).c
+        assertEquals(listOf(Rating("Earlier premise.", 1, "Specific and unresolved.")), again.learningRatings())
+        assertEquals("Current premise.", r.c.state.value.premise)
+        again.clearVote("Earlier premise.")
+        assertEquals(emptyList(), Rig(this, r.store).c.learningRatings())
+        assertTrue(r.fake.sent.isEmpty())
+    }
+
+    @Test fun changingSuffixWhileAClickIsInFlightDoesNotRewriteTheDispatch() = runTest {
+        val r = Rig(this)
+        r.authorize("flux")
+        r.c.setPremise("A quiet harbor.")
+        r.c.setSuffix("Original suffix.")
+        val sending = async { r.c.send(generateNew = false) }
+        runCurrent()
+        val id = r.fake.sent.single().first()
+        r.c.setSuffix("Later suffix.")
+        r.c.workspace.onEvent(WorkspaceEvent.Result(id, true, "clicked", "ok"))
+        sending.await()
+        val dispatch = r.c.state.value.evidence.dispatches.single()
+        assertEquals("A quiet harbor. Original suffix.", dispatch.prompt)
+        assertEquals("Original suffix.", dispatch.suffix)
+    }
+    @Test fun undoSurvivesRestartAndRestoresThePreviousVoteAndReason() = runTest {
+        val r = Rig(this)
+        r.c.voteOn("A premise.", 1)
+        r.c.explainVote("A premise.", "The tension works.")
+        r.c.voteOn("A premise.", -1)
+        val again = Rig(this, r.store).c
+        assertTrue(again.state.value.canUndoFeedback)
+        again.undoFeedback()
+        assertEquals(listOf(Rating("A premise.", 1, "The tension works.")), again.learningRatings())
+        assertFalse(Rig(this, r.store).c.state.value.canUndoFeedback)
+        again.clearVote("A premise.")
+        val third = Rig(this, r.store).c
+        assertTrue(third.learningRatings().isEmpty())
+        third.undoFeedback()
+        assertEquals(listOf(Rating("A premise.", 1, "The tension works.")), third.learningRatings())
+    }
+    @Test fun photoUndoPreservesNewerDownloadEventsAndRestoresRemovedPhotoFeedback() = runTest {
+        val r = Rig(this)
+        r.authorize("flux")
+        r.c.setPremise("A premise.")
+        val sending = async { r.c.send(generateNew = false) }
+        runCurrent()
+        val dispatchId = r.fake.sent.single().first()
+        r.c.workspace.onEvent(WorkspaceEvent.Result(dispatchId, true, "clicked", "ok"))
+        sending.await()
+        val digest = "c".repeat(64)
+        r.c.ratePhoto(digest, dispatchId, -1, "Too literal.")
+        r.c.clearPhoto(digest)
+        val again = Rig(this, r.store).c
+        again.workspace.onEvent(WorkspaceEvent.Download(DownloadRecord("image-2", "second.png", 128)))
+        again.undoFeedback()
+        assertEquals(listOf(Rating("A premise.", -1)), again.learningRatings())
+        assertEquals(listOf("image-2"), again.state.value.evidence.downloads.map { it.id })
+        assertEquals(-1, Rig(this, r.store).c.state.value.evidence.photos.single().vote)
+        assertEquals("Too literal.", Rig(this, r.store).c.state.value.evidence.photos.single().reason)
+    }
 }

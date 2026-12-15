@@ -92,4 +92,18 @@ class OrbActionsTest {
         assertEquals(listOf(OrbAction.Prompt), entries.map { it.action })
         assertEquals("Return to premise", entries.single().label)
     }
+    @Test fun savedFeedbackCanBeReviewedWhileLockedButCannotExposeGeneration() {
+        val locked = ctx().copy(hasFeedback = true)
+        assertTrue(OrbAction.ReviewFeedback in acts(locked))
+        assertEquals(listOf(OrbAction.ReviewFeedback), acts(locked.copy(dialogOpen = true, reviewingFeedback = true, editing = true)))
+        val unlocked = ctx(auth = true, premise = true).copy(dialogOpen = true, reviewingFeedback = true, editing = true)
+        assertEquals(listOf(OrbAction.ReviewFeedback), acts(unlocked))
+        assertTrue(OrbAction.ReviewFeedback in gen(ctx(auth = true, premise = true)))
+    }
+    @Test fun imageReviewHasOnlyReviewActionsAndNeverSend() {
+        val image = ctx(auth = true, premise = true).copy(reviewingImage = true, imageVote = 1)
+        assertEquals(listOf(OrbAction.LikeImage, OrbAction.DislikeImage, OrbAction.LinkImage, OrbAction.CloseImageReview), acts(image))
+        assertFalse(OrbAction.LikeImage in acts(image.copy(authorized = false)))
+        assertFalse(OrbAction.LikeImage in acts(image.copy(sending = true)))
+    }
 }

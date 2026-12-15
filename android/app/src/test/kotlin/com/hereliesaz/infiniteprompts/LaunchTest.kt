@@ -25,7 +25,7 @@ import org.robolectric.annotation.Config
 
 /**
  * A blank launch must fail CI. This starts the real [MainActivity] and asserts what Az specified: the provider site's
- * WebView fills the window and the orb is on screen from the first frame, with the provider being opened without a
+ * WebView fills the remaining window below optional non-overlapping guidance and the orb is on screen from the first frame, with the provider being opened without a
  * tap and nothing sendable until sign-in is confirmed. It cannot prove the WebView renders a site or that sign-in
  * works; that needs a device. API 34 because Robolectric needs JDK 21 for API 35+ and CI runs 17.
  */
@@ -88,5 +88,12 @@ class LaunchTest {
         ).flatMap { orbActions(it) }.map { it.action }
         assertTrue(locked.none { it == OrbAction.Generate || it == OrbAction.SendCurrent || it == OrbAction.Prompt })
         assertFalse(locked.contains(OrbAction.RunStudy))
+    }
+    @Test fun theHelpChipDoesNotCoverTheProviderViewport() {
+        rule.waitForIdle()
+        val guidance = rule.onNodeWithTag("provider-guidance").fetchSemanticsNode().boundsInRoot
+        val page = rule.onNodeWithTag("provider-web").fetchSemanticsNode().boundsInRoot
+        assertTrue("guidance ends before any provider content begins", guidance.bottom <= page.top)
+        assertTrue("provider retains a visible viewport", page.height > 0f)
     }
 }

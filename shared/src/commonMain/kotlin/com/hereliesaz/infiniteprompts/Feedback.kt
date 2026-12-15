@@ -5,9 +5,10 @@ import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.doubleOrNull
+import kotlinx.serialization.json.intOrNull
 
-/** One explicit vote on an exact trimmed premise: +1 liked, -1 rejected. */
-data class Rating(val core: String, val vote: Int)
+/** One current vote on an exact trimmed premise, with an optional user's explanation of that vote. */
+data class Rating(val core: String, val vote: Int, val reason: String = "")
 
 /** Source of uniform values in [0, 1); injected so every client and test can be deterministic. */
 typealias Rng = () -> Double
@@ -19,6 +20,7 @@ typealias Rng = () -> Double
 object Feedback {
     const val RATING_KEY = "otherwise.ratings"
     const val MAX_RATINGS = 1000
+    const val MAX_REASON = 500
 
     private fun vote(value: JsonElement?): Int? {
         val primitive = value as? JsonPrimitive ?: return null
@@ -49,7 +51,8 @@ object Feedback {
             val v = vote(obj["vote"]) ?: continue
             val core = JsText.trim(coreValue.content)
             if (core.isEmpty() || !seen.add(core)) continue
-            result.add(Rating(core, v))
+            val reason = (obj["reason"] as? JsonPrimitive)?.takeIf { it.isString }?.content.orEmpty()
+            result.add(Rating(core, v, normalizeReason(reason)))
             if (result.size == MAX_RATINGS) break
         }
         return result
@@ -63,6 +66,24 @@ object Feedback {
         val rest = ratings.filter { it.core != core }
         return if (previous?.vote == vote) rest else (listOf(Rating(core, vote)) + rest).take(MAX_RATINGS)
     }
+
+    private fun normalizeReason(text: String) = JsText.trim(text).take(MAX_REASON)
+
+    /** Edit or clear an existing vote's reason without changing its sentiment. No reason creates a vote. */
+    fun explain(ratings: List<Rating>, text: String, reason: String): List<Rating> {
+        val core = JsText.trim(text)
+        return ratings.map { if (it.core == core) it.copy(reason = normalizeReason(reason)) else it }
+    }
+
+    /** Retract both a vote and its explanation, leaving other feedback untouched. */
+    fun clear(ratings: List<Rating>, text: String): List<Rating> =
+        ratings.filter { it.core != JsText.trim(text) }
+
+    /** Preserve the existing wire shape when no explanation is present. */
+    fun toJson(ratings: List<Rating>): JsonArray = JsonArray(ratings.map {
+        JsonObject(mapOf("core" to JsonPrimitive(it.core), "vote" to JsonPrimitive(it.vote)) +
+            if (it.reason.isNotEmpty()) mapOf("reason" to JsonPrimitive(it.reason)) else emptyMap())
+    })
 
     data class Examples(val liked: List<String>, val rejected: List<String>)
 
@@ -126,5 +147,58 @@ object Feedback {
             } else if (value == bestScore && rng() < 1.0 / ++ties) best = candidate
         }
         return best
+    }
+}
+
+/**
+ * A single persisted inverse edit for either feedback list. Rows are existing serialized evidence,
+ * not new training examples. Compare the expected current row before applying an undo; this keeps
+ * an interrupted storage write from retracting a different rating. The old position and evicted
+ * tail restore recency order as well as the previous vote/reason.
+ */
+internal object FeedbackUndo {
+    const val KEY = "otherwise.feedbackUndo"
+    const val PROMPT = "prompt"
+    const val PHOTO = "photo"
+
+    private fun id(row: JsonElement, field: String): String? =
+        ((row as? JsonObject)?.get(field) as? JsonPrimitive)?.takeIf { it.isString }?.content
+
+    fun create(kind: String, field: String, key: String, before: JsonArray, after: JsonArray): JsonObject {
+        val position = before.indexOfFirst { id(it, field) == key }
+        val prior = before.getOrNull(position)
+        val current = after.firstOrNull { id(it, field) == key }
+        val afterIds = after.mapNotNull { id(it, field) }.toSet()
+        val evicted = before.filter { id(it, field) != key && id(it, field) !in afterIds }
+        return JsonObject(mapOf(
+            "kind" to JsonPrimitive(kind), "key" to JsonPrimitive(key), "position" to JsonPrimitive(position),
+            "prior" to (prior ?: kotlinx.serialization.json.JsonNull),
+            "expected" to (current ?: kotlinx.serialization.json.JsonNull),
+            "evicted" to JsonArray(evicted),
+        ))
+    }
+
+    fun kind(undo: JsonObject?) = (undo?.get("kind") as? JsonPrimitive)?.content
+
+    fun apply(undo: JsonObject, field: String, rows: JsonArray): JsonArray? {
+        val key = (undo["key"] as? JsonPrimitive)?.takeIf { it.isString }?.content ?: return null
+        val prior = undo["prior"] ?: return null
+        val expected = undo["expected"] ?: return null
+        val index = (undo["position"] as? JsonPrimitive)?.intOrNull ?: return null
+        val evicted = undo["evicted"] as? JsonArray ?: return null
+        if (evicted.size > 1 || (prior != kotlinx.serialization.json.JsonNull && id(prior, field) != key)) return null
+        val actual = rows.firstOrNull { id(it, field) == key } ?: kotlinx.serialization.json.JsonNull
+        if (actual != expected) return null
+        val restored = rows.filter { id(it, field) != key }.toMutableList()
+        if (prior != kotlinx.serialization.json.JsonNull) {
+            if (index !in 0..restored.size) return null
+            restored.add(index, prior)
+        } else if (index != -1) return null
+        for (row in evicted) {
+            val evictedId = id(row, field) ?: return null
+            if (evictedId == key || restored.any { id(it, field) == evictedId }) return null
+            restored.add(row)
+        }
+        return JsonArray(restored)
     }
 }

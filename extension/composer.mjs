@@ -75,3 +75,29 @@ export async function fillAndMaybeSubmit(adapter,prompt,submit,probe=false,targe
   if(!button)return {state:'filled',reason:'Recognized submit control not found; submit manually.'};
   button.click();return {state:'clicked'};
 }
+
+/**
+ * Read-only hit test at the same normalized point as the composer. Only a visible, loaded,
+ * substantial IMG counts (not a nearby image, icon, or hidden element). Hash the provider
+ * origin and selected resource URL inside the page; never export the URL, cookies or pixels.
+ * Resource identity is not a content hash: changed CDN URLs may identify a new review.
+ */
+export async function inspectImage(adapter,target){
+  if(!adapter||location.protocol!=='https:'||!adapter.hosts.includes(location.hostname)||!['interactive','complete'].includes(document.readyState))return {state:'image-miss'};
+  if(!target||!Number.isFinite(target.x)||!Number.isFinite(target.y)||target.x<0||target.x>=1||target.y<0||target.y>=1)return {state:'image-miss'};
+  const viewport=window.visualViewport;
+  const x=(viewport?.offsetLeft||0)+target.x*(viewport?.width||window.innerWidth);
+  const y=(viewport?.offsetTop||0)+target.y*(viewport?.height||window.innerHeight);
+  const image=document.elementFromPoint(x,y)?.closest('img');
+  if(!image||!image.complete||image.naturalWidth<128||image.naturalHeight<128||image.closest('[aria-hidden="true"]')||getComputedStyle(image).visibility!=='visible')return {state:'image-miss'};
+  const rect=image.getBoundingClientRect();
+  if(rect.width<64||rect.height<64||x<rect.left||x>=rect.right||y<rect.top||y>=rect.bottom)return {state:'image-miss'};
+  const raw=image.currentSrc||image.src;
+  if(!raw)return {state:'image-miss'};
+  const src=new URL(raw,location.href);
+  if(!['https:','blob:','data:'].includes(src.protocol)||src.username||src.password)return {state:'image-miss'};
+  src.hash='';
+  const bytes=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(location.origin+'\n'+src.href));
+  if(!image.isConnected||document.elementFromPoint(x,y)?.closest('img')!==image||new URL(image.currentSrc||image.src,location.href).href.split('#')[0]!==src.href)return {state:'image-miss'};
+  return {state:'image-hit',digest:Array.from(new Uint8Array(bytes),b=>b.toString(16).padStart(2,'0')).join('')};
+}

@@ -28,7 +28,13 @@ data class Association(
 )
 
 /** What the local generator receives for one study slot. */
-data class LocalInput(val gap: Gap?, val liked: List<String>, val rejected: List<String>, val recent: List<String>) {
+/** Optional qualitative feedback is carried only from the active preference set. */
+data class LocalInput(
+    val gap: Gap?, val liked: List<String>, val rejected: List<String>, val recent: List<String>,
+    val critiques: List<Rating> = emptyList(),
+    /** Signed reviews of linked image results, separate from premise critiques. */
+    val imageCritiques: List<PhotoRating> = emptyList(),
+) {
     val mode: String get() = "lfm"
 }
 
@@ -114,7 +120,6 @@ object EvaluationStudy {
     private fun strings(values: List<String>) = JsonArray(values.map(::JsonPrimitive))
     private fun number(value: Double) = JsonPrimitive(if (value == kotlin.math.floor(value) && kotlin.math.abs(value) < 1e15) value.toLong() else value)
 
-    private fun ratingJson(r: Rating) = JsonObject(mapOf("core" to JsonPrimitive(r.core), "vote" to JsonPrimitive(r.vote)))
 
     private fun associationJson(a: Association) = JsonObject(
         buildMap {
@@ -158,7 +163,7 @@ object EvaluationStudy {
                     val active = if (slot.arm == "graph-preferences") feedback else emptyList()
                     if (slot.arm != "lfm") gap = env.choose(state.history, active, state.rng)
                     val ex = Feedback.examples(active)
-                    core = env.local(LocalInput(gap, ex.liked, ex.rejected, state.recent.toList()))
+                    core = env.local(LocalInput(gap, ex.liked, ex.rejected, state.recent.toList(), active.filter { it.reason.isNotEmpty() }))
                 }
                 if (JsText.isBlank(core) || core.contains(Grammar.SUFFIX) || core in state.recent) error("Invalid or repeated premise.")
                 core = JsText.trim(core)
@@ -182,7 +187,7 @@ object EvaluationStudy {
             mapOf(
                 "schema" to JsonPrimitive(1), "study" to JsonPrimitive(runId), "plannedPerArm" to JsonPrimitive(plan.count), "studySeed" to JsonPrimitive(plan.seed),
                 "feedbackCount" to JsonPrimitive(feedback.size), "initialAssociationCount" to JsonPrimitive(initial.size),
-                "feedbackSnapshot" to JsonArray(feedback.map(::ratingJson)), "initialAssociationSnapshot" to JsonArray(initial.map(::associationJson)),
+                "feedbackSnapshot" to Feedback.toJson(feedback), "initialAssociationSnapshot" to JsonArray(initial.map(::associationJson)),
                 "assignments" to JsonArray(assignments), "failures" to JsonArray(failures),
             ),
         )
