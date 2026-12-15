@@ -46,7 +46,8 @@ Origin-scoped localStorage keys managed by app/app.mjs:
 | otherwise.kept | Saved cores; empty array; no explicit limit |
 | otherwise.recent | Most recent 500 generated cores |
 | otherwise.associations | Up to 1,000 successful generated-core/structural-pair records |
-| otherwise.downloadEvidence | Bounded local dispatches and completed guest download candidates; explicit attribution |
+| otherwise.downloadEvidence | Bounded local dispatches and completed guest download candidates; explicit attribution; Android adds signed resource-fingerprint image reviews with immutable originating dispatch |
+| otherwise.feedbackUndo | Native single inverse edit of a prompt or image rating; guarded by its expected current row |
 | otherwise.ratings | Up to 1,000 distinct rated cores, newest first; values +1 or -1 |
 | otherwise.rejected | Legacy explicit rejections; read only when no ratings list exists |
 | otherwise.mode | grammar |
@@ -66,3 +67,5 @@ See [embedded WASM browser](BROWSER_VM.md) for the guest build, isolation and ne
 The compiled graph ES module and generated curated-concept embedding table are lazy-loaded and cached in the versioned shell cache, not the long-lived model asset cache. If missing or invalid, local generation fails visibly into the existing grammar fallback; nothing is automatically sent.
 
 The [artistic study](ART_EVALUATION.md) is isolated from normal generation and exports blind packets and private assignment keys. The guest protocol is version 3; download events do not expose file contents or URLs. Download attribution is user-confirmed and produces at most one positive label per core, subordinate to explicit dislikes.
+
+Android's image drop is a read-only probe in the existing main-frame provider response channel. A new request ID is separate from the composer request, expires after three seconds, and is ignored on a changed page/session. No result can grant send authorization. The native help chip is measured outside the browser viewport with stable sizing across sign-in states.
