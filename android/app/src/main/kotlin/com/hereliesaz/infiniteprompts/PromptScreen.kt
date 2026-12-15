@@ -80,7 +80,8 @@ fun PromptScreen(controller: PromptController, model: LocalModelHost, study: Stu
     val bookmarks = remember { Bookmarks(PreferencesStore(context)) }
     var saved by remember { mutableStateOf(bookmarks.all()) }
     var editing by remember { mutableStateOf(false) }
-    LaunchedEffect(orb.dialogOpen) { if (!orb.dialogOpen) editing = false }
+    var addingChunk by remember { mutableStateOf(false) }
+    LaunchedEffect(orb.dialogOpen) { if (!orb.dialogOpen) { editing = false; addingChunk = false } }
     val ctx = OrbContext(
         providerOpen = ws.provider != null, blank = ws.blank, confirmEnabled = ws.confirmEnabled, authorized = ws.authorized,
         sending = prompt.sending, placesOpen = orb.placesOpen, canGoBack = canGoBack, provider = prompt.provider,
@@ -88,7 +89,7 @@ fun PromptScreen(controller: PromptController, model: LocalModelHost, study: Stu
         modelInstalled = installed, modelLoaded = loaded, modelBusy = busy,
         hasUnlinkedDownload = evidence.downloads.any { it.attribution == null }, hasDispatch = evidence.dispatches.isNotEmpty(), hasDownload = evidence.downloads.isNotEmpty(),
         studyRunning = studyUi.running, hasBlind = studyUi.blind != null, hasKey = studyUi.key != null,
-        bookmarks = saved, dialogOpen = orb.dialogOpen, editing = editing,
+        bookmarks = saved, dialogOpen = orb.dialogOpen, editing = editing, addingChunk = addingChunk,
     )
     val entries = orbActions(ctx)
     // Without a text area on the screen, the workspace's status and failures ("composer unavailable", "page is blank", a
@@ -126,7 +127,7 @@ fun PromptScreen(controller: PromptController, model: LocalModelHost, study: Stu
             OrbAction.Generate -> scope.launch { controller.send(generateNew = true) }
             OrbAction.SendCurrent -> scope.launch { controller.send(generateNew = false) }
             // Every time the text area opens it shows a new premise (generated, never sent).
-            OrbAction.Prompt -> { orb.openDialog(); scope.launch { controller.generateSelected(controller.workspace.session()) } }
+            OrbAction.Prompt -> if (addingChunk) { addingChunk = false } else { orb.openDialog(); scope.launch { controller.generateSelected(controller.workspace.session()) } }
             OrbAction.NewPrompt -> scope.launch { controller.generateSelected(controller.workspace.session()) }
             OrbAction.Places -> orb.openPlaces()
             // The page's own history, never a send. A sign-in pop-up closes first.
@@ -163,7 +164,7 @@ fun PromptScreen(controller: PromptController, model: LocalModelHost, study: Stu
     val screenWidth = LocalConfiguration.current.screenWidthDp.dp
     val dialog = remember(screenWidth) {
         OrbDialog(width = screenWidth - 32.dp, height = null) { _ ->
-            PromptDialogContent(controller = controller, onFocus = { editing = it })
+            PromptDialogContent(controller = controller, onFocus = { editing = it }, addingChunk = addingChunk, onAddingChunk = { addingChunk = it })
         }
     }
     Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).safeDrawingPadding()) {

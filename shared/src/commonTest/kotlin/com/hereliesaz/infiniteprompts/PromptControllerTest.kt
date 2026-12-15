@@ -210,4 +210,18 @@ class PromptControllerTest {
         assertEquals("lfm", Rig(this, r.store).c.state.value.mode)
         for (m in listOf("hybrid", "adaptive", "pattern")) { r.c.setMode(m); assertEquals(m, Rig(this, r.store).c.state.value.mode) }
     }
+    @Test fun managingChipsPersistsOrderWithoutEditingThePremiseOrSuffix() = runTest {
+        val r = Rig(this)
+        r.c.setPremise("Original premise.")
+        r.c.setSuffix("User-authored suffix.")
+        assertTrue(r.c.saveChunk("new chunk"))
+        assertFalse(r.c.saveChunk("new chunk"))
+        r.c.moveChunk("new chunk", 0)
+        r.c.deleteChunk("nearly silhouetted")
+        val again = Rig(this, r.store).c.state.value
+        assertEquals(listOf("new chunk", "Monochromatic,", "minimalistic dark dramatic lighting,", "with an emotionally charged composition."), again.chunks)
+        assertEquals("User-authored suffix.", again.suffix)
+        assertEquals("Original premise.", r.c.state.value.premise)
+        assertTrue(r.fake.sent.isEmpty())
+    }
 }

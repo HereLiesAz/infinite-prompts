@@ -27,4 +27,12 @@ class SuffixChunksTest {
         assertEquals("chunk 50", many.last())
         assertEquals(emptyList(), SuffixChunks.remove(one, "soft grey light"))
     }
+    @Test fun movingAChipUsesItsFinalIndexWithoutDroppingOthers() {
+        val saved = listOf("a", "b", "c", "d")
+        assertEquals(listOf("b", "c", "d", "a"), SuffixChunks.move(saved, "a", 3))
+        assertEquals(listOf("d", "a", "b", "c"), SuffixChunks.move(saved, "d", 0))
+        assertEquals(saved, SuffixChunks.move(saved, "b", 1))
+        assertEquals(saved, SuffixChunks.move(saved, "missing", 1))
+        assertEquals(saved, SuffixChunks.move(saved, "a", 4))
+    }
 }

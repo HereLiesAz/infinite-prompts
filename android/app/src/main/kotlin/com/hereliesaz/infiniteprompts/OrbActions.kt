@@ -137,6 +137,8 @@ data class OrbContext(
     val dialogOpen: Boolean = false,
     /** The user tapped the dialog's text area: the orb offers prompt generation instead of navigation. */
     val editing: Boolean = false,
+    /** The premise field is temporarily being used to add a saved suffix chunk. */
+    val addingChunk: Boolean = false,
 )
 
 /** The grammar always; the model's modes only once a model is loaded. */
@@ -154,6 +156,7 @@ fun sourceName(mode: String) = when (mode) { "lfm" -> "graph and model"; "hybrid
 fun orbActions(c: OrbContext): List<OrbEntry> {
     fun e(a: OrbAction, label: String = a.label) = OrbEntry(a, label = label)
     return when {
+        c.dialogOpen && c.addingChunk -> listOf(e(OrbAction.Prompt, "Return to premise"))
         c.dialogOpen && c.editing -> generationActions(c)
         c.placesOpen -> buildList {
             // Each image generator the app links into (but the one already open), then the user's saved pages, then the save button.
