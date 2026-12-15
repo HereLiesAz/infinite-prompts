@@ -87,4 +87,9 @@ class OrbActionsTest {
         for (open in listOf(true, false)) for (blank in listOf(true, false)) for (confirm in listOf(true, false)) for (auth in listOf(true, false)) for (sending in listOf(true, false)) for (places in listOf(true, false))
             assertTrue(orbActions(ctx(open, blank, confirm, auth, sending, places)).count { it.action.weight == ConveyWeight.Heroic } <= 1)
     }
+    @Test fun chunkEntryCannotExposeGenerationOrSend() {
+        val entries = orbActions(ctx(auth = true, premise = true).copy(dialogOpen = true, editing = true, addingChunk = true))
+        assertEquals(listOf(OrbAction.Prompt), entries.map { it.action })
+        assertEquals("Return to premise", entries.single().label)
+    }
 }

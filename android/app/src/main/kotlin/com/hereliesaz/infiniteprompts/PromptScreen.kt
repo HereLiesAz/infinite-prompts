@@ -79,6 +79,20 @@ fun PromptScreen(controller: PromptController, model: LocalModelHost, study: Stu
     val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
     val bookmarks = remember { Bookmarks(PreferencesStore(context)) }
     var saved by remember { mutableStateOf(bookmarks.all()) }
+    val iconCache = remember(context) { BookmarkIcons(context.applicationContext) }
+    val siteIcons by iconCache.icons.collectAsState()
+    val iconLoad by host.iconLoads.collectAsState()
+    val knownPages = Providers.all.values.map { it.url } + saved
+    // Cache misses are fetched once when Places first opens. A successful main-page load refreshes only its own origin.
+    LaunchedEffect(orb.placesOpen, saved) {
+        if (orb.placesOpen) for (url in knownPages) iconCache.load(url)
+    }
+    LaunchedEffect(iconLoad, saved) {
+        val loaded = iconLoad ?: return@LaunchedEffect
+        if (knownPages.any { BookmarkIcons.origin(it) == BookmarkIcons.origin(loaded.url) }) {
+            iconCache.load(loaded.url, refresh = true, browserIcon = loaded.icon, loadSequence = loaded.sequence)
+        }
+    }
     var editing by remember { mutableStateOf(false) }
     var addingChunk by remember { mutableStateOf(false) }
     LaunchedEffect(orb.dialogOpen) { if (!orb.dialogOpen) { editing = false; addingChunk = false } }
@@ -174,7 +188,14 @@ fun PromptScreen(controller: PromptController, model: LocalModelHost, study: Stu
             state = orb,
             sheetClearance = 0.dp,
             atFullHeight = false,
-            actions = entries.map { it.toButton() },
+            actions = entries.map { entry ->
+                val url = when (entry.action) {
+                    OrbAction.SwitchProvider -> Providers.get(entry.arg)?.url
+                    OrbAction.OpenBookmark -> entry.arg
+                    else -> null
+                }
+                entry.toButton(BookmarkIcons.origin(url)?.let(siteIcons::get))
+            },
             face = { _ -> AppIcon() },
             dialog = dialog,
             onAction = { button ->

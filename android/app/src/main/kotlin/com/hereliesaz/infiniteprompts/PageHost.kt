@@ -1,7 +1,11 @@
 package com.hereliesaz.infiniteprompts
 
+import android.graphics.Bitmap
 import android.view.View
 import kotlinx.coroutines.flow.StateFlow
+
+/** A completed main-page load; the sequence changes even for a reload of the same URL. */
+data class PageIconLoad(val url: String, val sequence: Long, val icon: Bitmap? = null)
 
 /**
  * The provider page and its transport, whatever engine draws it. [PromptScreen] and [MainActivity] know only this:
@@ -12,6 +16,8 @@ interface PageHost : WorkspaceTransport {
     val views: StateFlow<View>
     /** The sign-in window the page opened (window.open), shown above the page; null when none. */
     val popup: StateFlow<View?>
+    /** Successful main-page loads, never sign-in popups. Used only to refresh bookmark artwork. */
+    val iconLoads: StateFlow<PageIconLoad?>
     fun closePopup()
     fun canGoBack(): Boolean
     /** Back inside the provider page; false when there is nowhere to go. */

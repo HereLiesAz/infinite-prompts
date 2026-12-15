@@ -1,5 +1,8 @@
 package com.hereliesaz.infiniteprompts
 
+import android.graphics.Bitmap
+import androidx.compose.foundation.Image
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.shape.CircleShape
@@ -80,16 +83,19 @@ enum class OrbAction(val label: String, val weight: ConveyWeight, val icon: Imag
 data class OrbEntry(val action: OrbAction, val arg: String? = null, val label: String = action.label) {
     val id: String get() = if (arg == null) action.name else "${action.name}:$arg"
 
-    fun toButton(): OrbButton {
+    /** Render the cached site icon if available, retaining the accessible label and monogram fallback. */
+    fun toButton(siteIcon: Bitmap? = null): OrbButton {
         val icon = when (action) {
-            // An image generator, or a saved page: its monogram in a ring (no logos are bundled).
+            // An image generator or saved page: cached favicon, otherwise its monogram.
             OrbAction.SwitchProvider, OrbAction.OpenBookmark -> {
                 val initial = when (action) {
                     OrbAction.SwitchProvider -> (Providers.get(arg.orEmpty())?.name ?: "?").take(1)
                     else -> bookmarkLabel(arg.orEmpty()).take(1).uppercase()
                 }
                 OrbIcon.Draw { ink ->
-                    Box(Modifier.size(26.dp).border(1.5.dp, ink, CircleShape), contentAlignment = Alignment.Center) {
+                    if (siteIcon != null) {
+                        Image(siteIcon.asImageBitmap(), contentDescription = null, modifier = Modifier.size(26.dp))
+                    } else Box(Modifier.size(26.dp).border(1.5.dp, ink, CircleShape), contentAlignment = Alignment.Center) {
                         Text(initial, color = ink, fontSize = 13.sp, fontWeight = FontWeight.Bold)
                     }
                 }
