@@ -40,4 +40,13 @@ class ComposerScriptTest {
         assertFailsWith<IllegalArgumentException> { ComposerScript.build(source, "flux", "x".repeat(8001), true, false, "r") }
         assertFailsWith<IllegalArgumentException> { ComposerScript.build("function other(){}", "flux", "p", true, false, "r") }
     }
+    @Test fun selectedPointIsAQuotedLiteralAndCannotBeOutOfBounds() {
+        val target = ComposerTarget(0.25, 0.75, "a\"b")
+        assertEquals("{\"x\":0.25,\"y\":0.75,\"key\":\"a\\\"b\"}", target.asJson())
+        val script = ComposerScript.build(source, "gemini", "", submit = false, probe = true, id = "r-target", target = target)
+        assertTrue(script.contains(",false,true," + target.asJson() + ")"))
+        assertFailsWith<IllegalArgumentException> { ComposerTarget(-0.1, 0.5) }
+        assertFailsWith<IllegalArgumentException> { ComposerTarget(0.5, 1.0) }
+        assertFailsWith<IllegalArgumentException> { ComposerTarget(Double.NaN, 0.5) }
+    }
 }

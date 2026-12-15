@@ -35,11 +35,17 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.unit.LayoutDirection
+import kotlin.math.roundToInt
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.graphics.drawable.toBitmap
 import compose.conveyance.foundation.ConveyChip
+import compose.conveyance.orb.OrbBounds
+import compose.conveyance.orb.OrbDefaults
 import compose.conveyance.orb.OrbDialog
 import compose.conveyance.orb.OrbShell
 import compose.conveyance.orb.OrbState
@@ -69,6 +75,8 @@ fun PromptScreen(controller: PromptController, model: LocalModelHost, study: Stu
     val canGoBack = remember(orb.expanded, ws.message, ws.provider, popup) { popup != null || host.canGoBack() }
     val evidence = prompt.evidence
     val context = LocalContext.current
+    val density = LocalDensity.current
+    val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
     val bookmarks = remember { Bookmarks(PreferencesStore(context)) }
     var saved by remember { mutableStateOf(bookmarks.all()) }
     var editing by remember { mutableStateOf(false) }
@@ -95,7 +103,26 @@ fun PromptScreen(controller: PromptController, model: LocalModelHost, study: Stu
     fun perform(entry: OrbEntry) {
         when (entry.action) {
             OrbAction.OpenProvider, OrbAction.Retry -> runCatching { controller.workspace.open(prompt.provider) }.onFailure { controller.workspace.closeBrowser() }
-            OrbAction.SignedIn -> scope.launch { controller.workspace.confirm() }
+            OrbAction.SignedIn -> {
+                // The page and orb fill the same safe-drawing layer. Use the circle's actual center,
+                // not the expanded menu bounds or the point where the check button was tapped.
+                val width = providerView.width
+                val height = providerView.height
+                if (ws.confirmEnabled && width > 0 && height > 0) {
+                    val bounds = with(density) {
+                        OrbBounds(width.toFloat(), height.toFloat(), OrbDefaults.Size.roundToPx().toFloat(), OrbDefaults.Margin.roundToPx().toFloat(), 0f)
+                    }
+                    val position = orb.position(bounds)
+                    val centerX = position.x.roundToInt() + bounds.orbPx / 2
+                    val centerY = position.y.roundToInt() + bounds.orbPx / 2
+                    val x = (if (rtl) width - centerX else centerX).toDouble() / width
+                    val y = centerY.toDouble() / height
+                    if (x >= 0.0 && x < 1.0 && y >= 0.0 && y < 1.0) {
+                        host.selectComposerTarget(ComposerTarget(x, y))
+                        scope.launch { controller.workspace.confirm() }
+                    }
+                }
+            }
             OrbAction.Generate -> scope.launch { controller.send(generateNew = true) }
             OrbAction.SendCurrent -> scope.launch { controller.send(generateNew = false) }
             // Every time the text area opens it shows a new premise (generated, never sent).
@@ -174,7 +201,7 @@ fun guidance(ws: WorkspaceState, provider: String): String? {
         ws.provider == null -> "Tap the orb, then the globe, to open $name."
         ws.blank -> "The page came up blank. Tap the orb, then the circular arrow, to try again."
         ws.authorized -> null
-        ws.confirmEnabled -> "Sign in on the page. When you are in, tap the orb, then the check."
+        ws.confirmEnabled -> "Sign in, then drag the orb inside the empty prompt box. Tap the orb, then the check."
         else -> "Loading $name. If this stays white, tap the orb and refresh."
     }
 }

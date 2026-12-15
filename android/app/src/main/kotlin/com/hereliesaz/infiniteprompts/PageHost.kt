@@ -21,6 +21,8 @@ interface PageHost : WorkspaceTransport {
     fun currentUrl(): String?
     /** Load [url] in the main page. https only; anything else is ignored. */
     fun loadUrl(url: String)
+    /** Select the orb's point before the explicit read-only confirmation probe. */
+    fun selectComposerTarget(target: ComposerTarget)
     fun start()
     fun destroy()
 }
