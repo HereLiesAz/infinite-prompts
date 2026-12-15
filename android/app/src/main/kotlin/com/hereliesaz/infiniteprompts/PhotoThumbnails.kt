@@ -11,6 +11,8 @@ import java.security.MessageDigest
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 
 /**
@@ -28,6 +30,7 @@ internal class PhotoThumbnails(context: Context) {
         const val MAX_BYTES = 64L * 1024 * 1024
         const val PREVIEW_SIZE = 320
         const val MAX_DECODE_SIZE = 640
+        val storage = Mutex()
     }
 
     private fun file(digest: String): File {
@@ -36,7 +39,7 @@ internal class PhotoThumbnails(context: Context) {
     }
 
     /** Return the original byte digest after writing a bounded, orientation-corrected preview. */
-    suspend fun importPhoto(uri: Uri): String = withContext(Dispatchers.IO) {
+    suspend fun importPhoto(uri: Uri): String = storage.withLock { withContext(Dispatchers.IO) {
         require(uri.scheme == "content") { "Choose an image from the photo picker." }
         check(directory.isDirectory || directory.mkdirs()) { "Photo feedback storage unavailable." }
         val temp = File.createTempFile("selected-", ".tmp", directory)
@@ -81,7 +84,7 @@ internal class PhotoThumbnails(context: Context) {
             }
             digest
         } finally { temp.delete() }
-    }
+    } }
 
     private fun orient(bitmap: Bitmap, source: File): Bitmap {
         val orientation = runCatching {
@@ -107,11 +110,11 @@ internal class PhotoThumbnails(context: Context) {
     }
 
     /** Remove only unreferenced private previews, never the source images; preserve undo previews. */
-    suspend fun prune(retained: Set<String>) = withContext(Dispatchers.IO) {
+    suspend fun prune(retained: Set<String>) = storage.withLock { withContext(Dispatchers.IO) {
         directory.listFiles()?.forEach {
             if (it.extension == "png" && digestPattern.matches(it.nameWithoutExtension) && it.nameWithoutExtension !in retained) it.delete()
             else if (it.extension == "tmp") it.delete()
         }
         Unit
-    }
+    } }
 }

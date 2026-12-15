@@ -118,7 +118,6 @@ object EvaluationStudy {
     private fun strings(values: List<String>) = JsonArray(values.map(::JsonPrimitive))
     private fun number(value: Double) = JsonPrimitive(if (value == kotlin.math.floor(value) && kotlin.math.abs(value) < 1e15) value.toLong() else value)
 
-    private fun ratingJson(r: Rating) = JsonObject(mapOf("core" to JsonPrimitive(r.core), "vote" to JsonPrimitive(r.vote)))
 
     private fun associationJson(a: Association) = JsonObject(
         buildMap {
@@ -186,7 +185,7 @@ object EvaluationStudy {
             mapOf(
                 "schema" to JsonPrimitive(1), "study" to JsonPrimitive(runId), "plannedPerArm" to JsonPrimitive(plan.count), "studySeed" to JsonPrimitive(plan.seed),
                 "feedbackCount" to JsonPrimitive(feedback.size), "initialAssociationCount" to JsonPrimitive(initial.size),
-                "feedbackSnapshot" to JsonArray(feedback.map(::ratingJson)), "initialAssociationSnapshot" to JsonArray(initial.map(::associationJson)),
+                "feedbackSnapshot" to Feedback.toJson(feedback), "initialAssociationSnapshot" to JsonArray(initial.map(::associationJson)),
                 "assignments" to JsonArray(assignments), "failures" to JsonArray(failures),
             ),
         )

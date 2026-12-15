@@ -168,7 +168,7 @@ private fun PhotoFeedbackContent(controller: PromptController, state: PromptStat
     if (chosen != null && !busy) {
         Text(chosen.prompt, style = MaterialTheme.typography.bodySmall)
         FeedbackVotes(saved?.takeIf { it.attribution.id == chosen.id }?.vote, { vote ->
-            if (saved?.attribution?.id == chosen.id && saved.vote == vote) controller.clearPhoto(selected)
+            if (saved?.attribution?.id == chosen.id && saved?.vote == vote) controller.clearPhoto(selected)
             else controller.ratePhoto(selected, chosen.id, vote)
         }, { controller.clearPhoto(selected) })
     } else if (saved != null) {
