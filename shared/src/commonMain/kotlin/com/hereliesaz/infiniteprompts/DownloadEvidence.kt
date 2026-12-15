@@ -116,11 +116,14 @@ object DownloadEvidence {
                 },
             ),
         ) + if (state.photos.isEmpty()) emptyMap() else mapOf(
-            "photos" to JsonArray(state.photos.map {
-                JsonObject(mapOf("digest" to JsonPrimitive(it.digest), "attribution" to dispatchJson(it.attribution), "vote" to JsonPrimitive(it.vote)))
-            })
+            "photos" to photoJson(state.photos)
         ),
     )
+
+    /** Photo rows share the same serialization for storage and undo. */
+    internal fun photoJson(photos: List<PhotoRating>): JsonArray = JsonArray(photos.map {
+        JsonObject(mapOf("digest" to JsonPrimitive(it.digest), "attribution" to dispatchJson(it.attribution), "vote" to JsonPrimitive(it.vote)))
+    })
 
     /** The suffix is written only when it is not the fixed one, so records of default sends keep their original shape. */
     private fun dispatchJson(d: Dispatch) = JsonObject(

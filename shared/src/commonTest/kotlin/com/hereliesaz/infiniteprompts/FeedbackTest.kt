@@ -64,4 +64,12 @@ class FeedbackTest {
         assertEquals(emptyList(), Feedback.clear(explained, "A premise."))
         assertEquals(emptyList(), Feedback.explain(emptyList(), "A premise.", "No vote"))
     }
+    @Test fun inverseEditRestoresOrderAndRefusesAChangedCurrentRecord() {
+        val before = Feedback.toJson(listOf(Rating("A", 1), Rating("B", -1), Rating("C", 1)))
+        val after = Feedback.toJson(listOf(Rating("B", 1), Rating("A", 1)))
+        val undo = FeedbackUndo.create(FeedbackUndo.PROMPT, "core", "B", before, after)
+        assertEquals(before, FeedbackUndo.apply(undo, "core", after))
+        val changed = Feedback.toJson(listOf(Rating("B", -1), Rating("A", 1)))
+        assertEquals(null, FeedbackUndo.apply(undo, "core", changed))
+    }
 }

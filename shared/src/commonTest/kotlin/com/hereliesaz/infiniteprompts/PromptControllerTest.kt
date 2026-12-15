@@ -252,4 +252,20 @@ class PromptControllerTest {
         assertEquals("A quiet harbor. Original suffix.", dispatch.prompt)
         assertEquals("Original suffix.", dispatch.suffix)
     }
+    @Test fun undoSurvivesRestartAndRestoresThePreviousVoteAndReason() = runTest {
+        val r = Rig(this)
+        r.c.voteOn("A premise.", 1)
+        r.c.explainVote("A premise.", "The tension works.")
+        r.c.voteOn("A premise.", -1)
+        val again = Rig(this, r.store).c
+        assertTrue(again.state.value.canUndoFeedback)
+        again.undoFeedback()
+        assertEquals(listOf(Rating("A premise.", 1, "The tension works.")), again.learningRatings())
+        assertFalse(Rig(this, r.store).c.state.value.canUndoFeedback)
+        again.clearVote("A premise.")
+        val third = Rig(this, r.store).c
+        assertTrue(third.learningRatings().isEmpty())
+        third.undoFeedback()
+        assertEquals(listOf(Rating("A premise.", 1, "The tension works.")), third.learningRatings())
+    }
 }

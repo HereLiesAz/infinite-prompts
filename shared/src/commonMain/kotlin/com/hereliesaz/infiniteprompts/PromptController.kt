@@ -30,6 +30,8 @@ data class PromptState(
     val chunks: List<String> = SuffixChunks.DEFAULTS,
     /** What the suffix box holds, as typed (may be blank while editing). */
     val suffix: String = Grammar.SUFFIX,
+    /** Whether the most recent persisted feedback edit can be undone. */
+    val canUndoFeedback: Boolean = false,
 ) {
     /** The style suffix added to every premise sent: what the user typed, or the fixed one while the box is blank. */
     val activeSuffix get() = JsText.trim(suffix).ifEmpty { Grammar.SUFFIX }
@@ -79,11 +81,13 @@ class PromptController(
     private fun save(key: String, value: JsonElement) = store.put(key, value.toString())
     private fun saveStrings(key: String, values: List<String>) = save(key, JsonArray(values.map(::JsonPrimitive)))
 
+    private var feedbackUndo = load(FeedbackUndo.KEY) as? JsonObject
     private var recent: List<String> = strings(RECENT_KEY)
     private val _state = MutableStateFlow(
         PromptState(
             kept = strings(KEPT_KEY),
             ratings = Feedback.loadRatings(load(Feedback.RATING_KEY), load(REJECTED_KEY)),
+            canUndoFeedback = FeedbackUndo.kind(feedbackUndo) in listOf(FeedbackUndo.PROMPT, FeedbackUndo.PHOTO),
             evidence = DownloadEvidence.load(load(DownloadEvidence.KEY)),
             provider = (load(TARGET_KEY) as? JsonPrimitive)?.takeIf { it.isString && Providers.get(it.content) != null }?.content ?: "midjourney",
             mode = (load(MODE_KEY) as? JsonPrimitive)?.takeIf { it.isString && it.content in MODES && it.content != "pattern" }?.content ?: "pattern",
@@ -225,28 +229,83 @@ class PromptController(
     fun voteOn(core: String, vote: Int) {
         if (JsText.trim(core).isEmpty() || vote !in listOf(-1, 1)) return
         val ratings = Feedback.rate(_state.value.ratings, core, vote)
-        writeRatings(ratings)
+        writeRatings(ratings, JsText.trim(core))
         status(if (ratings.any { it.core == JsText.trim(core) }) (if (vote == 1) "Liked." else "Disliked.") else "Rating cleared.")
     }
 
     /** Persist a reason on a current vote; a blank reason retracts just the qualitative feedback. */
-    fun explainVote(core: String, reason: String) = writeRatings(Feedback.explain(_state.value.ratings, core, reason))
+    fun explainVote(core: String, reason: String) = writeRatings(Feedback.explain(_state.value.ratings, core, reason), JsText.trim(core))
 
     /** Retract a saved prompt vote and its explanation, including their future learning effect. */
-    fun clearVote(core: String) = writeRatings(Feedback.clear(_state.value.ratings, core))
+    fun clearVote(core: String) = writeRatings(Feedback.clear(_state.value.ratings, core), JsText.trim(core))
 
-    private fun writeRatings(ratings: List<Rating>) {
-        if (ratings == _state.value.ratings) return
-        save(Feedback.RATING_KEY, Feedback.toJson(ratings))
+    private fun rememberUndo(undo: JsonObject?) {
+        feedbackUndo = undo
+        save(FeedbackUndo.KEY, undo ?: kotlinx.serialization.json.JsonNull)
+        _state.value = _state.value.copy(canUndoFeedback = undo != null)
+    }
+
+    private fun writeRatings(ratings: List<Rating>, core: String) {
+        val old = _state.value.ratings
+        if (ratings == old) return
+        val next = Feedback.toJson(ratings)
+        rememberUndo(FeedbackUndo.create(FeedbackUndo.PROMPT, "core", core, Feedback.toJson(old), next))
+        save(Feedback.RATING_KEY, next)
         _state.value = _state.value.copy(ratings = ratings)
     }
 
     /** Persist explicit photo feedback only against a user-selected originating dispatch. */
     fun ratePhoto(digest: String, dispatchId: String, vote: Int) =
-        writeEvidence(DownloadEvidence.ratePhoto(_state.value.evidence, digest, dispatchId, vote))
+        writePhotoFeedback(DownloadEvidence.ratePhoto(_state.value.evidence, digest, dispatchId, vote), digest)
 
     /** Retract photo feedback; original images and unrelated download evidence are untouched. */
-    fun clearPhoto(digest: String) = writeEvidence(DownloadEvidence.clearPhoto(_state.value.evidence, digest))
+    fun clearPhoto(digest: String) = writePhotoFeedback(DownloadEvidence.clearPhoto(_state.value.evidence, digest), digest)
+
+    private fun writePhotoFeedback(next: DownloadEvidenceState, digest: String) {
+        val old = _state.value.evidence
+        if (next.photos == old.photos) return
+        rememberUndo(FeedbackUndo.create(FeedbackUndo.PHOTO, "digest", digest,
+            DownloadEvidence.photoJson(old.photos), DownloadEvidence.photoJson(next.photos)))
+        writeEvidence(next)
+    }
+
+    /** Undo the last feedback edit, even after restarting; do not rewind other editor or download state. */
+    fun undoFeedback() {
+        val undo = feedbackUndo ?: return
+        when (FeedbackUndo.kind(undo)) {
+            FeedbackUndo.PROMPT -> {
+                val restored = FeedbackUndo.apply(undo, "core", Feedback.toJson(_state.value.ratings))
+                if (restored != null) {
+                    val ratings = Feedback.loadRatings(restored)
+                    save(Feedback.RATING_KEY, Feedback.toJson(ratings))
+                    _state.value = _state.value.copy(ratings = ratings)
+                }
+            }
+            FeedbackUndo.PHOTO -> {
+                val evidence = _state.value.evidence
+                val restored = FeedbackUndo.apply(undo, "digest", DownloadEvidence.photoJson(evidence.photos))
+                if (restored != null) {
+                    val photos = DownloadEvidence.load(JsonObject(mapOf("photos" to restored))).photos
+                    writeEvidence(evidence.copy(photos = photos))
+                }
+            }
+        }
+        rememberUndo(null)
+    }
+
+    /** Thumbnail digests still needed by current ratings or by the persisted inverse photo edit. */
+    fun retainedPhotoDigests(): Set<String> {
+        val keep = _state.value.evidence.photos.map { it.digest }.toMutableSet()
+        val undo = feedbackUndo
+        if (FeedbackUndo.kind(undo) == FeedbackUndo.PHOTO && undo != null) {
+            fun keepRow(row: JsonElement?) {
+                ((row as? JsonObject)?.get("digest") as? JsonPrimitive)?.content?.let(keep::add)
+            }
+            keepRow(undo["prior"])
+            (undo["evicted"] as? JsonArray)?.forEach(::keepRow)
+        }
+        return keep
+    }
 
     /** Explicitly associate a completed download with the prompt that actually produced it; null unlinks. */
     fun attribute(downloadId: String, dispatchId: String?) = writeEvidence(DownloadEvidence.attributeDownload(_state.value.evidence, downloadId, dispatchId))

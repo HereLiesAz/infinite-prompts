@@ -5,6 +5,7 @@ import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.doubleOrNull
+import kotlinx.serialization.json.intOrNull
 
 /** One current vote on an exact trimmed premise, with an optional user's explanation of that vote. */
 data class Rating(val core: String, val vote: Int, val reason: String = "")
@@ -146,5 +147,58 @@ object Feedback {
             } else if (value == bestScore && rng() < 1.0 / ++ties) best = candidate
         }
         return best
+    }
+}
+
+/**
+ * A single persisted inverse edit for either feedback list. Rows are existing serialized evidence,
+ * not new training examples. Compare the expected current row before applying an undo; this keeps
+ * an interrupted storage write from retracting a different rating. The old position and evicted
+ * tail restore recency order as well as the previous vote/reason.
+ */
+internal object FeedbackUndo {
+    const val KEY = "otherwise.feedbackUndo"
+    const val PROMPT = "prompt"
+    const val PHOTO = "photo"
+
+    private fun id(row: JsonElement, field: String): String? =
+        ((row as? JsonObject)?.get(field) as? JsonPrimitive)?.takeIf { it.isString }?.content
+
+    fun create(kind: String, field: String, key: String, before: JsonArray, after: JsonArray): JsonObject {
+        val position = before.indexOfFirst { id(it, field) == key }
+        val prior = before.getOrNull(position)
+        val current = after.firstOrNull { id(it, field) == key }
+        val afterIds = after.mapNotNull { id(it, field) }.toSet()
+        val evicted = before.filter { id(it, field) != key && id(it, field) !in afterIds }
+        return JsonObject(mapOf(
+            "kind" to JsonPrimitive(kind), "key" to JsonPrimitive(key), "position" to JsonPrimitive(position),
+            "prior" to (prior ?: kotlinx.serialization.json.JsonNull),
+            "expected" to (current ?: kotlinx.serialization.json.JsonNull),
+            "evicted" to JsonArray(evicted),
+        ))
+    }
+
+    fun kind(undo: JsonObject?) = (undo?.get("kind") as? JsonPrimitive)?.content
+
+    fun apply(undo: JsonObject, field: String, rows: JsonArray): JsonArray? {
+        val key = (undo["key"] as? JsonPrimitive)?.takeIf { it.isString }?.content ?: return null
+        val prior = undo["prior"] ?: return null
+        val expected = undo["expected"] ?: return null
+        val index = (undo["position"] as? JsonPrimitive)?.intOrNull ?: return null
+        val evicted = undo["evicted"] as? JsonArray ?: return null
+        if (evicted.size > 1 || (prior != kotlinx.serialization.json.JsonNull && id(prior, field) != key)) return null
+        val actual = rows.firstOrNull { id(it, field) == key } ?: kotlinx.serialization.json.JsonNull
+        if (actual != expected) return null
+        val restored = rows.filter { id(it, field) != key }.toMutableList()
+        if (prior != kotlinx.serialization.json.JsonNull) {
+            if (index !in 0..restored.size) return null
+            restored.add(index, prior)
+        } else if (index != -1) return null
+        for (row in evicted) {
+            val evictedId = id(row, field) ?: return null
+            if (evictedId == key || restored.any { id(it, field) == evictedId }) return null
+            restored.add(row)
+        }
+        return JsonArray(restored)
     }
 }
