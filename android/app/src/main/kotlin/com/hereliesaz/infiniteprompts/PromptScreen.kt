@@ -31,7 +31,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
@@ -175,7 +177,9 @@ fun PromptScreen(controller: PromptController, model: LocalModelHost, study: Stu
             return
         }
         controller.ratePhoto(digest, dispatch, vote, imageReview)
-        Toast.makeText(context, "Image review saved.", Toast.LENGTH_SHORT).show()
+        val stored = controller.state.value.evidence.photos.firstOrNull { it.digest == digest }
+        Toast.makeText(context, if (stored?.attribution?.id == dispatch && stored.vote == vote && stored.reason == imageReview.trim())
+            "Image review saved." else "Review not saved. Select the originating prompt again.", Toast.LENGTH_SHORT).show()
     }
 
     /** Every action, wherever it was pressed (the orb or its dialog). */
@@ -248,7 +252,7 @@ fun PromptScreen(controller: PromptController, model: LocalModelHost, study: Stu
     // Guidance owns its measured strip; the live site's entire remaining rectangle is unobscured.
     // The page and orb still share exactly the same viewport, including during composer targeting.
     Column(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).safeDrawingPadding()) {
-        guidance(ws, prompt.provider)?.let { Guidance(it, Modifier.align(Alignment.CenterHorizontally)) }
+        Guidance(guidance(ws, prompt.provider), prompt.provider)
         Box(Modifier.weight(1f).fillMaxWidth()) {
             key(providerView) { ProviderPage(providerView, orb) { if (imageDigest != null) closeImageReview() else dropSequence++ } }
             OrbShell(
@@ -305,24 +309,46 @@ fun PromptScreen(controller: PromptController, model: LocalModelHost, study: Stu
 
 /**
  * What to do now, in words, for the moments the screen would otherwise show nothing useful (a blank or still-loading
- * page, no provider open, waiting on sign-in). `null` once there is nothing to say. Guidance is
- * measured outside the provider viewport, so even dynamically changing site controls cannot overlap it.
+ * page, no provider open, waiting on sign-in, or reviewing images. Guidance is measured outside
+ * the provider viewport, so even dynamically changing site controls cannot overlap it.
  */
-fun guidance(ws: WorkspaceState, provider: String): String? {
+private const val GUIDANCE_BLANK = "The page came up blank. Tap the orb, then the circular arrow, to try again."
+private const val GUIDANCE_CONFIRM = "Sign in, then drag the orb inside the empty prompt box. Tap the orb, then the check."
+private const val GUIDANCE_REVIEW = "Drag the orb onto a generated image to review it."
+
+private fun openGuidance(name: String) = "Tap the orb, then the globe, to open $name."
+private fun loadingGuidance(name: String) = "Loading $name. If this stays white, tap the orb and refresh."
+
+/** Keep the guidance strip outside the page, including after sign-in. */
+fun guidance(ws: WorkspaceState, provider: String): String {
     val name = Providers.get(provider)?.name ?: provider
     return when {
-        ws.provider == null -> "Tap the orb, then the globe, to open $name."
-        ws.blank -> "The page came up blank. Tap the orb, then the circular arrow, to try again."
-        ws.authorized -> null
-        ws.confirmEnabled -> "Sign in, then drag the orb inside the empty prompt box. Tap the orb, then the check."
-        else -> "Loading $name. If this stays white, tap the orb and refresh."
+        ws.provider == null -> openGuidance(name)
+        ws.blank -> GUIDANCE_BLANK
+        ws.authorized -> GUIDANCE_REVIEW
+        ws.confirmEnabled -> GUIDANCE_CONFIRM
+        else -> loadingGuidance(name)
     }
 }
 
+/**
+ * Measure every possible message at the same width and font scale. Changing sign-in state must not
+ * resize the browser viewport after the composer point was selected. Invisible sizing text has no
+ * semantics and the real chip never shares space with provider content.
+ */
 @Composable
-private fun Guidance(text: String, modifier: Modifier = Modifier) {
-    Surface(modifier.padding(horizontal = 12.dp, vertical = 4.dp).testTag("provider-guidance"), shape = RoundedCornerShape(12.dp), color = MaterialTheme.colorScheme.surface.copy(alpha = 0.92f), border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline)) {
-        Text(text, modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurface)
+private fun Guidance(text: String, provider: String) {
+    val name = Providers.get(provider)?.name ?: provider
+    Box(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp), contentAlignment = Alignment.Center) {
+        for (sample in listOf(openGuidance(name), loadingGuidance(name), GUIDANCE_BLANK, GUIDANCE_CONFIRM, GUIDANCE_REVIEW)) {
+            Text(sample, modifier = Modifier.alpha(0f).clearAndSetSemantics {}.padding(horizontal = 14.dp, vertical = 10.dp),
+                style = MaterialTheme.typography.bodyMedium)
+        }
+        Surface(Modifier.testTag("provider-guidance"), shape = RoundedCornerShape(12.dp),
+            color = MaterialTheme.colorScheme.surface.copy(alpha = 0.92f), border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline)) {
+            Text(text, modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
+                style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurface)
+        }
     }
 }
 

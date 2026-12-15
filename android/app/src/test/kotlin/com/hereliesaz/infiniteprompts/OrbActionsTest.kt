@@ -100,4 +100,10 @@ class OrbActionsTest {
         assertEquals(listOf(OrbAction.ReviewFeedback), acts(unlocked))
         assertTrue(OrbAction.ReviewFeedback in gen(ctx(auth = true, premise = true)))
     }
+    @Test fun imageReviewHasOnlyReviewActionsAndNeverSend() {
+        val image = ctx(auth = true, premise = true).copy(reviewingImage = true, imageVote = 1)
+        assertEquals(listOf(OrbAction.LikeImage, OrbAction.DislikeImage, OrbAction.LinkImage, OrbAction.CloseImageReview), acts(image))
+        assertFalse(OrbAction.LikeImage in acts(image.copy(authorized = false)))
+        assertFalse(OrbAction.LikeImage in acts(image.copy(sending = true)))
+    }
 }

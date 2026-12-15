@@ -367,7 +367,7 @@ class GeckoProviderHost(
     /** A fresh session on every close: reusing one after about:blank is a suspect for the blank page on reopen. */
     override fun close() { current = null; authorized = false; pendingId = null; composerTarget = null; readySent = false; pendingUrl = null; epoch++; rebuild() }
 
-    override fun lock() { authorized = false; pendingId = null; composerTarget = null; epoch++ }
+    override fun lock() { authorized = false; pendingId = null; composerTarget = null; epoch++; finishImage(null) }
 
     override fun setExpanded(expanded: Boolean) {}
 
@@ -382,7 +382,7 @@ class GeckoProviderHost(
         val originalUrl = url
         imageRequest = id
         imageReply = { digest -> onResult(digest.takeIf { authorized && epoch == originalEpoch && url == originalUrl && port === channel }) }
-        channel.postMessage(JSONObject().put("id", id).put("kind", "image").put("provider", p.id).put("target", JSONObject(target.asJson())))
+        runCatching { channel.postMessage(JSONObject().put("id", id).put("kind", "image").put("provider", p.id).put("target", JSONObject(target.asJson()))) }.onFailure { finishImage(null) }
         main.postDelayed({ if (imageRequest == id) finishImage(null) }, 3000)
     }
 

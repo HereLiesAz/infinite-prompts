@@ -63,4 +63,14 @@ class DownloadEvidenceTest {
         assertEquals(listOf(Rating("A premise.", 1)), DownloadEvidence.effectiveRatings(emptyList(), DownloadEvidence.clearPhoto(restored, first)))
         assertEquals(explicit, DownloadEvidence.effectiveRatings(explicit, DownloadEvidence.clearPhoto(restored, first)))
     }
+    @Test fun photoReviewTextSurvivesRoundTripAndCanBeCleared() {
+        val d = Dispatch("d", "midjourney", prompt("An unfinished thought."))
+        val key = "c".repeat(64)
+        val initial = DownloadEvidenceState(dispatches = listOf(d))
+        val liked = DownloadEvidence.ratePhoto(initial, key, "d", 1, "  Ambiguous, not literal. ")
+        assertEquals(listOf(PhotoRating(key, d, 1, "Ambiguous, not literal.")), DownloadEvidence.load(DownloadEvidence.toJson(liked)).photos)
+        val revised = DownloadEvidence.ratePhoto(liked, key, "d", -1, "Too explicit.")
+        assertEquals(listOf(PhotoRating(key, d, -1, "Too explicit.")), revised.photos)
+        assertEquals(emptyList(), DownloadEvidence.clearPhoto(revised, key).photos)
+    }
 }

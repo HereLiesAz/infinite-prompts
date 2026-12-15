@@ -295,7 +295,7 @@ class ProviderHost(
     override fun close() { current = null; authorized = false; pendingId = null; composerTarget = null; readySent = false; epoch++; rebuild() }
 
     /** The overlay locked itself (timeout, rejected send, page left): drop native authorization and any request in flight. */
-    override fun lock() { authorized = false; pendingId = null; composerTarget = null; epoch++ }
+    override fun lock() { authorized = false; pendingId = null; composerTarget = null; epoch++; finishImage(null) }
 
     override fun setExpanded(expanded: Boolean) {}
 
@@ -310,7 +310,7 @@ class ProviderHost(
         val originalUrl = view.url
         imageRequest = id
         imageReply = { digest -> onResult(digest.takeIf { authorized && epoch == originalEpoch && view === sourceView && view.url == originalUrl }) }
-        view.evaluateJavascript(ComposerScript.imageProbe(composer, p.id, id, target), null)
+        runCatching { view.evaluateJavascript(ComposerScript.imageProbe(composer, p.id, id, target), null) }.onFailure { finishImage(null) }
         main.postDelayed({ if (imageRequest == id) finishImage(null) }, 3000)
     }
 
