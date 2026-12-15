@@ -78,6 +78,12 @@ fun PromptDialogContent(
         var managing by remember { mutableStateOf(false) }
         var chunkError by remember { mutableStateOf(false) }
         val focus = remember { FocusRequester() }
+        var premiseFocused by remember { mutableStateOf(false) }
+        var suffixFocused by remember { mutableStateOf(false) }
+        // Switching the purpose of a focused field must also restore the generation controls.
+        LaunchedEffect(addingChunk, premiseFocused, suffixFocused) {
+            onFocus(!addingChunk && (premiseFocused || suffixFocused))
+        }
         LaunchedEffect(addingChunk) {
             if (addingChunk) focus.requestFocus()
             else { newChunk = ""; chunkError = false }
@@ -93,7 +99,7 @@ fun PromptDialogContent(
                 if (addingChunk) { newChunk = it; chunkError = false } else controller.setPremise(it)
             },
             modifier = Modifier.fillMaxWidth().heightIn(min = 72.dp, max = 200.dp)
-                .focusRequester(focus).onFocusChanged { onFocus(it.isFocused && !addingChunk) },
+                .focusRequester(focus).onFocusChanged { premiseFocused = it.isFocused },
             placeholder = { Text(if (addingChunk) "Type a chunk" else "Premise") },
             isError = addingChunk && chunkError,
             supportingText = if (addingChunk && chunkError) ({ Text("Use a unique chunk of at most ${SuffixChunks.MAX_LENGTH} characters.") }) else null,
@@ -134,7 +140,7 @@ fun PromptDialogContent(
             OutlinedTextField(
                 value = prompt.suffix,
                 onValueChange = controller::setSuffix,
-                modifier = Modifier.fillMaxWidth().onFocusChanged { onFocus(it.isFocused) },
+                modifier = Modifier.fillMaxWidth().onFocusChanged { suffixFocused = it.isFocused },
                 label = { Text("Suffix, added to every premise") },
                 maxLines = 3,
             )
