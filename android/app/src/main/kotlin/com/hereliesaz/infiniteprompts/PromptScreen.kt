@@ -178,7 +178,7 @@ fun PromptScreen(controller: PromptController, model: LocalModelHost, study: Stu
         }
         controller.ratePhoto(digest, dispatch, vote, imageReview)
         val stored = controller.state.value.evidence.photos.firstOrNull { it.digest == digest }
-        Toast.makeText(context, if (stored?.attribution?.id == dispatch && stored.vote == vote && stored.reason == imageReview.trim())
+        Toast.makeText(context, if (stored != null && stored.attribution.id == dispatch && stored.vote == vote && stored.reason == imageReview.trim())
             "Image review saved." else "Review not saved. Select the originating prompt again.", Toast.LENGTH_SHORT).show()
     }
 
