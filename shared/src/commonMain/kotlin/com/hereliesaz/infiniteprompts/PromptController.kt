@@ -93,9 +93,11 @@ class PromptController(
     )
     val state: StateFlow<PromptState> = _state
 
+    // Capture the exact authored suffix at dispatch, not whatever is in the editor when the click returns.
+    private var dispatchSuffix: String? = null
     val workspace = Workspace(
         scope, transport, newId,
-        onDispatch = { row -> writeEvidence(DownloadEvidence.recordDispatch(_state.value.evidence, row.copy(suffix = _state.value.activeSuffix))) },
+        onDispatch = { row -> dispatchSuffix?.let { suffix -> writeEvidence(DownloadEvidence.recordDispatch(_state.value.evidence, row.copy(suffix = suffix))) } },
         onDownload = { row -> writeEvidence(DownloadEvidence.recordDownload(_state.value.evidence, row)) },
     )
 
@@ -184,7 +186,7 @@ class PromptController(
             val gap = concepts.next(associations, learned, rng)
             if (workspace.session() != session) return false
             status("Generating on this device…")
-            val premise = model.generate(LocalInput(gap, examples.liked, examples.rejected, recent), mode, seed)
+            val premise = model.generate(LocalInput(gap, examples.liked, examples.rejected, recent, learned.filter { it.reason.isNotEmpty() }), mode, seed)
             if (workspace.session() != session) return false
             display(premise)
             associations = GraphEngine.remember(associations, premise, gap)
@@ -217,14 +219,34 @@ class PromptController(
     }
 
     /** A reversible vote on the exact current premise, independent of favorites. */
-    fun vote(vote: Int) {
-        val core = _state.value.core
-        if (core.isEmpty()) return
+    fun vote(vote: Int) = voteOn(_state.value.core, vote)
+
+    /** Rate a reviewed historical premise without replacing or sending the editor's current premise. */
+    fun voteOn(core: String, vote: Int) {
+        if (JsText.trim(core).isEmpty() || vote !in listOf(-1, 1)) return
         val ratings = Feedback.rate(_state.value.ratings, core, vote)
-        save(Feedback.RATING_KEY, JsonArray(ratings.map { JsonObject(mapOf("core" to JsonPrimitive(it.core), "vote" to JsonPrimitive(it.vote))) }))
-        status(if (ratings.any { it.core == core }) (if (vote == 1) "Liked." else "Disliked.") else "Rating cleared.")
+        writeRatings(ratings)
+        status(if (ratings.any { it.core == JsText.trim(core) }) (if (vote == 1) "Liked." else "Disliked.") else "Rating cleared.")
+    }
+
+    /** Persist a reason on a current vote; a blank reason retracts just the qualitative feedback. */
+    fun explainVote(core: String, reason: String) = writeRatings(Feedback.explain(_state.value.ratings, core, reason))
+
+    /** Retract a saved prompt vote and its explanation, including their future learning effect. */
+    fun clearVote(core: String) = writeRatings(Feedback.clear(_state.value.ratings, core))
+
+    private fun writeRatings(ratings: List<Rating>) {
+        if (ratings == _state.value.ratings) return
+        save(Feedback.RATING_KEY, Feedback.toJson(ratings))
         _state.value = _state.value.copy(ratings = ratings)
     }
+
+    /** Persist explicit photo feedback only against a user-selected originating dispatch. */
+    fun ratePhoto(digest: String, dispatchId: String, vote: Int) =
+        writeEvidence(DownloadEvidence.ratePhoto(_state.value.evidence, digest, dispatchId, vote))
+
+    /** Retract photo feedback; original images and unrelated download evidence are untouched. */
+    fun clearPhoto(digest: String) = writeEvidence(DownloadEvidence.clearPhoto(_state.value.evidence, digest))
 
     /** Explicitly associate a completed download with the prompt that actually produced it; null unlinks. */
     fun attribute(downloadId: String, dispatchId: String?) = writeEvidence(DownloadEvidence.attributeDownload(_state.value.evidence, downloadId, dispatchId))
@@ -249,10 +271,13 @@ class PromptController(
         try {
             if (generateNew && !generateSelected(session)) return
             if (workspace.session() != session) return
-            workspace.send(currentPrompt(), session)
+            val text = currentPrompt()
+            dispatchSuffix = _state.value.activeSuffix
+            workspace.send(text, session)
         } catch (e: WorkspaceError) {
             status(e.message.orEmpty())
         } finally {
+            dispatchSuffix = null
             _state.value = _state.value.copy(sending = false)
         }
     }

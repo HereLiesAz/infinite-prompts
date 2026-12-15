@@ -6,8 +6,8 @@ import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.doubleOrNull
 
-/** One explicit vote on an exact trimmed premise: +1 liked, -1 rejected. */
-data class Rating(val core: String, val vote: Int)
+/** One current vote on an exact trimmed premise, with an optional user's explanation of that vote. */
+data class Rating(val core: String, val vote: Int, val reason: String = "")
 
 /** Source of uniform values in [0, 1); injected so every client and test can be deterministic. */
 typealias Rng = () -> Double
@@ -19,6 +19,7 @@ typealias Rng = () -> Double
 object Feedback {
     const val RATING_KEY = "otherwise.ratings"
     const val MAX_RATINGS = 1000
+    const val MAX_REASON = 500
 
     private fun vote(value: JsonElement?): Int? {
         val primitive = value as? JsonPrimitive ?: return null
@@ -49,7 +50,8 @@ object Feedback {
             val v = vote(obj["vote"]) ?: continue
             val core = JsText.trim(coreValue.content)
             if (core.isEmpty() || !seen.add(core)) continue
-            result.add(Rating(core, v))
+            val reason = (obj["reason"] as? JsonPrimitive)?.takeIf { it.isString }?.content.orEmpty()
+            result.add(Rating(core, v, normalizeReason(reason)))
             if (result.size == MAX_RATINGS) break
         }
         return result
@@ -63,6 +65,24 @@ object Feedback {
         val rest = ratings.filter { it.core != core }
         return if (previous?.vote == vote) rest else (listOf(Rating(core, vote)) + rest).take(MAX_RATINGS)
     }
+
+    private fun normalizeReason(text: String) = JsText.trim(text).take(MAX_REASON)
+
+    /** Edit or clear an existing vote's reason without changing its sentiment. No reason creates a vote. */
+    fun explain(ratings: List<Rating>, text: String, reason: String): List<Rating> {
+        val core = JsText.trim(text)
+        return ratings.map { if (it.core == core) it.copy(reason = normalizeReason(reason)) else it }
+    }
+
+    /** Retract both a vote and its explanation, leaving other feedback untouched. */
+    fun clear(ratings: List<Rating>, text: String): List<Rating> =
+        ratings.filter { it.core != JsText.trim(text) }
+
+    /** Preserve the existing wire shape when no explanation is present. */
+    fun toJson(ratings: List<Rating>): JsonArray = JsonArray(ratings.map {
+        JsonObject(mapOf("core" to JsonPrimitive(it.core), "vote" to JsonPrimitive(it.vote)) +
+            if (it.reason.isNotEmpty()) mapOf("reason" to JsonPrimitive(it.reason)) else emptyMap())
+    })
 
     data class Examples(val liked: List<String>, val rejected: List<String>)
 

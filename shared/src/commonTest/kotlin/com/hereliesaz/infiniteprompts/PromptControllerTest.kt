@@ -224,4 +224,32 @@ class PromptControllerTest {
         assertEquals("Original premise.", r.c.state.value.premise)
         assertTrue(r.fake.sent.isEmpty())
     }
+    @Test fun historicalFeedbackAndReasonsPersistAndCanBeRetractedWithoutTouchingTheEditor() = runTest {
+        val r = Rig(this)
+        r.c.setPremise("Current premise.")
+        r.c.voteOn("Earlier premise.", 1)
+        r.c.explainVote("Earlier premise.", "Specific and unresolved.")
+        val again = Rig(this, r.store).c
+        assertEquals(listOf(Rating("Earlier premise.", 1, "Specific and unresolved.")), again.learningRatings())
+        assertEquals("Current premise.", r.c.state.value.premise)
+        again.clearVote("Earlier premise.")
+        assertEquals(emptyList(), Rig(this, r.store).c.learningRatings())
+        assertTrue(r.fake.sent.isEmpty())
+    }
+
+    @Test fun changingSuffixWhileAClickIsInFlightDoesNotRewriteTheDispatch() = runTest {
+        val r = Rig(this)
+        r.authorize("flux")
+        r.c.setPremise("A quiet harbor.")
+        r.c.setSuffix("Original suffix.")
+        val sending = async { r.c.send(generateNew = false) }
+        runCurrent()
+        val id = r.fake.sent.single().first()
+        r.c.setSuffix("Later suffix.")
+        r.c.workspace.onEvent(WorkspaceEvent.Result(id, true, "clicked", "ok"))
+        sending.await()
+        val dispatch = r.c.state.value.evidence.dispatches.single()
+        assertEquals("A quiet harbor. Original suffix.", dispatch.prompt)
+        assertEquals("Original suffix.", dispatch.suffix)
+    }
 }

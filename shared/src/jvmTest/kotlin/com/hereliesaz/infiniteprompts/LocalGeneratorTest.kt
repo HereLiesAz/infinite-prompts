@@ -50,4 +50,17 @@ class LocalGeneratorTest {
         assertFailsWith<IllegalStateException> { gen(sessions, endless, greedy.copy(maxNewTokens = 5)).generate(input, "lfm", "") }
         assertTrue(sessions.all { it.i <= 6 }, sessions.map { it.i }.toString())
     }
+    @Test fun signedReasonsAreContextDataAndClearedFeedbackDisappears() {
+        val ratings = listOf(Rating("A paradox.", -1, "Too literal."), Rating("An impossibility.", 1, "Conceptual ambiguity."))
+        val content = kotlinx.serialization.json.Json.parseToJsonElement(
+            LocalPrompt.userContent("lfm", "", null, listOf("An impossibility."), listOf("A paradox."), emptyList(), ratings)
+        ) as kotlinx.serialization.json.JsonObject
+        val rows = content["feedbackReasons"] as kotlinx.serialization.json.JsonArray
+        assertEquals(kotlinx.serialization.json.Json.parseToJsonElement("""[{"premise":"An impossibility.","liked":true,"reason":"Conceptual ambiguity."},{"premise":"A paradox.","liked":false,"reason":"Too literal."}]"""), rows)
+        val cleared = kotlinx.serialization.json.Json.parseToJsonElement(
+            LocalPrompt.userContent("lfm", "", null, emptyList(), emptyList(), emptyList())
+        ) as kotlinx.serialization.json.JsonObject
+        assertEquals(null, cleared["feedbackReasons"])
+        assertEquals(null, cleared["feedbackTask"])
+    }
 }

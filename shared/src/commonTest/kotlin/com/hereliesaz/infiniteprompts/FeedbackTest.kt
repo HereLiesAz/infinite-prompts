@@ -54,4 +54,14 @@ class FeedbackTest {
         assertSame(dignityFirst[1], Feedback.prefer(dignityFirst, disliked) { 0.9 })
         assertSame(candidates[0], Feedback.prefer(candidates, disliked) { 0.9 })
     }
+    @Test fun explanationsRoundTripAndChangingOrClearingAVoteRetractsItsOldExplanation() {
+        val first = listOf(Rating("A premise.", 1))
+        val explained = Feedback.explain(first, "A premise.", "  Specific conceptual tension. ")
+        assertEquals(listOf(Rating("A premise.", 1, "Specific conceptual tension.")), explained)
+        assertEquals(explained, Feedback.loadRatings(Feedback.toJson(explained)))
+        assertEquals(first, Feedback.explain(explained, "A premise.", ""))
+        assertEquals(listOf(Rating("A premise.", -1)), Feedback.rate(explained, "A premise.", -1))
+        assertEquals(emptyList(), Feedback.clear(explained, "A premise."))
+        assertEquals(emptyList(), Feedback.explain(emptyList(), "A premise.", "No vote"))
+    }
 }

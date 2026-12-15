@@ -28,7 +28,11 @@ data class Association(
 )
 
 /** What the local generator receives for one study slot. */
-data class LocalInput(val gap: Gap?, val liked: List<String>, val rejected: List<String>, val recent: List<String>) {
+/** Optional qualitative feedback is carried only from the active preference set. */
+data class LocalInput(
+    val gap: Gap?, val liked: List<String>, val rejected: List<String>, val recent: List<String>,
+    val critiques: List<Rating> = emptyList(),
+) {
     val mode: String get() = "lfm"
 }
 
@@ -158,7 +162,7 @@ object EvaluationStudy {
                     val active = if (slot.arm == "graph-preferences") feedback else emptyList()
                     if (slot.arm != "lfm") gap = env.choose(state.history, active, state.rng)
                     val ex = Feedback.examples(active)
-                    core = env.local(LocalInput(gap, ex.liked, ex.rejected, state.recent.toList()))
+                    core = env.local(LocalInput(gap, ex.liked, ex.rejected, state.recent.toList(), active.filter { it.reason.isNotEmpty() }))
                 }
                 if (JsText.isBlank(core) || core.contains(Grammar.SUFFIX) || core in state.recent) error("Invalid or repeated premise.")
                 core = JsText.trim(core)
