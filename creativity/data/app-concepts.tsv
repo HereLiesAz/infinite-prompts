@@ -1,4 +1,4 @@
-# App concepts: id<TAB>ROLE<TAB>domain<TAB>bridge1|bridge2. Existing ids are frozen (stored history refers to them). Bridges after the original ones link each concept to library mechanisms by author judgment; the library mechanism hysteresis is named "hysteresis (mechanism)" because the app already has a vehicle called hysteresis.
+# App concepts: id<TAB>ROLE<TAB>domain<TAB>bridge1|bridge2. Existing ids are frozen (stored history refers to them). Bridges after the original ones link each concept to library mechanisms by author judgment; the library mechanism hysteresis is named "hysteresis (mechanism)" because the app already has a vehicle called hysteresis. Every library vehicle shares at least one mechanism with some tension, so none is unrankable (tests/creativity-data.test.mjs).
 irreversible commitment	MECHANISM_BRIDGE		
 opportunity cost	MECHANISM_BRIDGE		
 threshold	MECHANISM_BRIDGE		
@@ -7,22 +7,22 @@ asymmetric information	MECHANISM_BRIDGE
 feedback inversion	MECHANISM_BRIDGE		
 loss of resolution	MECHANISM_BRIDGE		
 path dependence	MECHANISM_BRIDGE		
-unrealized potential	PROBLEM_TENSION	aspiration	irreversible commitment|opportunity cost|irreversibility|commitment|tradeoff
-the necessity of giving up	PROBLEM_TENSION	aspiration	threshold|irreversible commitment|irreversibility|commitment
-the right to be disappointed	PROBLEM_TENSION	aspiration	scarcity|asymmetric information|signaling|uncertainty
-the obligation to be grateful	PROBLEM_TENSION	social	feedback inversion|asymmetric information|feedback_loop|signaling|uncertainty
-the disappearance of a meaningful distinction	PROBLEM_TENSION	epistemic	loss of resolution|threshold|compression|noise
-the cost of being understood	PROBLEM_TENSION	social	loss of resolution|feedback inversion|compression|noise|feedback_loop
-the success of a failed intention	PROBLEM_TENSION	agency	feedback inversion|path dependence|feedback_loop|hysteresis (mechanism)|inertia|memory
-the consequences of being correct	PROBLEM_TENSION	epistemic	path dependence|asymmetric information|hysteresis (mechanism)|inertia|memory|signaling|uncertainty
-the normalization of an exception	PROBLEM_TENSION	social	threshold|path dependence|hysteresis (mechanism)|inertia|memory
-the incompatibility of innocence and responsibility	PROBLEM_TENSION	agency	irreversible commitment|asymmetric information|irreversibility|commitment|signaling|uncertainty
-the generosity that made an alternative impossible	PROBLEM_TENSION	agency	opportunity cost|path dependence|tradeoff|hysteresis (mechanism)|inertia|memory
-the inadequacy of a perfect outcome	PROBLEM_TENSION	aspiration	opportunity cost|loss of resolution|tradeoff|compression|noise
-the privilege of not knowing	PROBLEM_TENSION	epistemic	scarcity|loss of resolution|compression|noise
-the need to preserve something no longer useful	PROBLEM_TENSION	agency	path dependence|scarcity|hysteresis (mechanism)|inertia|memory
-the disappearance of an original purpose	PROBLEM_TENSION	agency	feedback inversion|irreversible commitment|feedback_loop|irreversibility|commitment
-the quiet obligation to remain unchanged	PROBLEM_TENSION	social	path dependence|opportunity cost|hysteresis (mechanism)|inertia|memory|tradeoff
+unrealized potential	PROBLEM_TENSION	aspiration	irreversible commitment|opportunity cost|irreversibility|commitment|tradeoff|dormancy|accumulation|saturation|exploration|growth|bottleneck|foresight|yield
+the necessity of giving up	PROBLEM_TENSION	aspiration	threshold|irreversible commitment|irreversibility|commitment|pruning|turnover|renewal|selection|attrition|succession|substitution
+the right to be disappointed	PROBLEM_TENSION	aspiration	scarcity|asymmetric information|signaling|uncertainty|perception|bubble|trust|surprise|reciprocity|deception
+the obligation to be grateful	PROBLEM_TENSION	social	feedback inversion|asymmetric information|feedback_loop|signaling|uncertainty|reciprocity|debt|reputation|subsidy|pooling|cooperation|redistribution
+the disappearance of a meaningful distinction	PROBLEM_TENSION	epistemic	loss of resolution|threshold|compression|noise|convergence|dilution|saturation|inflation|imitation|diffusion|erosion|entropy|herding|integration
+the cost of being understood	PROBLEM_TENSION	social	loss of resolution|feedback inversion|compression|noise|feedback_loop|friction|latency|transparency|contrast|focus|negotiation|bottleneck|flow
+the success of a failed intention	PROBLEM_TENSION	agency	feedback inversion|path dependence|feedback_loop|hysteresis (mechanism)|inertia|memory|emergence|innovation|disruption|surprise|drift|mutation|amplification|bifurcation|resonance
+the consequences of being correct	PROBLEM_TENSION	epistemic	path dependence|asymmetric information|hysteresis (mechanism)|inertia|memory|signaling|uncertainty|isolation|polarization|foresight|deterrence|escalation|retaliation|immunity|reputation
+the normalization of an exception	PROBLEM_TENSION	social	threshold|path dependence|hysteresis (mechanism)|inertia|memory|habituation|tolerance|drift|contagion|herding|ratchet|momentum|clustering|bias
+the incompatibility of innocence and responsibility	PROBLEM_TENSION	agency	irreversible commitment|asymmetric information|irreversibility|commitment|signaling|uncertainty|contagion|cascade|complexity|interdependence|amplification|chain|synchronization|turbulence|crowding
+the generosity that made an alternative impossible	PROBLEM_TENSION	agency	opportunity cost|path dependence|tradeoff|hysteresis (mechanism)|inertia|memory|subsidy|dependency|monopoly|enclosure|displacement|exclusion|concentration|scaffolding|synergy|niche
+the inadequacy of a perfect outcome	PROBLEM_TENSION	aspiration	opportunity cost|loss of resolution|tradeoff|compression|noise|optimization|efficiency|equilibrium|saturation|stability|diversification|yield|variance|capacity|surplus|waste|oscillation
+the privilege of not knowing	PROBLEM_TENSION	epistemic	scarcity|loss of resolution|compression|noise|filtering|boundary|immunity|deception|buffering|isolation|perception|dilution
+the need to preserve something no longer useful	PROBLEM_TENSION	agency	path dependence|scarcity|hysteresis (mechanism)|inertia|memory|maintenance|obsolescence|inheritance|identity|sustainability|persistence|redundancy|recovery|extinction
+the disappearance of an original purpose	PROBLEM_TENSION	agency	feedback inversion|irreversible commitment|feedback_loop|irreversibility|commitment|obsolescence|succession|drift|adaptation|turnover|decay|erosion|renewal|migration|displacement
+the quiet obligation to remain unchanged	PROBLEM_TENSION	social	path dependence|opportunity cost|hysteresis (mechanism)|inertia|memory|tradeoff|stability|regulation|damping|rhythm|stress|resilience|pressure|tension|flexibility|cohesion|fatigue|collapse|vulnerability|coordination
 hysteresis	DOMAIN_VEHICLE	physics	path dependence|irreversible commitment|hysteresis (mechanism)|inertia|memory|irreversibility|commitment
 phase transitions	DOMAIN_VEHICLE	physics	threshold|irreversible commitment|irreversibility|commitment
 lossy compression	DOMAIN_VEHICLE	information theory	loss of resolution|irreversible commitment|compression|noise|irreversibility|commitment

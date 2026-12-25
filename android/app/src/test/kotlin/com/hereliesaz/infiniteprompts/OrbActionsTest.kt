@@ -37,11 +37,15 @@ class OrbActionsTest {
     }
     @Test fun unusableThingsAreHidden() {
         val none = acts(ctx(places = true)) + generationActions(ctx(auth = false)).map { it.action }
-        for (a in listOf(OrbAction.Keep, OrbAction.Like, OrbAction.Dislike, OrbAction.ChangeSource, OrbAction.InstallModel, OrbAction.LoadModel, OrbAction.LinkDownload, OrbAction.RemoveDownload, OrbAction.RunStudy, OrbAction.ExportBlind, OrbAction.ExportKey))
+        for (a in listOf(OrbAction.Keep, OrbAction.Like, OrbAction.Dislike, OrbAction.ChangeSource, OrbAction.LinkDownload, OrbAction.RemoveDownload, OrbAction.RunStudy, OrbAction.ExportBlind, OrbAction.ExportKey))
             assertFalse("$a must be hidden", a in none)
         // A link needs both a download without a prompt and a prompt that was sent.
         assertFalse(OrbAction.LinkDownload in gen(ctx(unlinked = true)))
         assertTrue(OrbAction.LinkDownload in gen(ctx(unlinked = true, dispatch = true)))
+        // Reachable from the default mode: the other sources only appear once a model is loaded.
+        assertTrue(OrbAction.InstallModel in gen(ctx()))
+        assertTrue(OrbAction.LoadModel in gen(ctx(installed = true)))
+        assertFalse(OrbAction.LoadModel in gen(ctx(installed = true, loaded = true)))
         assertTrue(OrbAction.InstallModel in gen(ctx(mode = "lfm")))
         assertTrue(OrbAction.LoadModel in gen(ctx(mode = "lfm", installed = true)))
         assertFalse(OrbAction.InstallModel in gen(ctx(mode = "lfm", busy = true)))

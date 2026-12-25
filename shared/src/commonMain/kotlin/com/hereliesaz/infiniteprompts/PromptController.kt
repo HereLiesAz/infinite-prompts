@@ -35,7 +35,18 @@ data class PromptState(
 ) {
     /** The style suffix added to every premise sent: what the user typed, or the fixed one while the box is blank. */
     val activeSuffix get() = JsText.trim(suffix).ifEmpty { Grammar.SUFFIX }
-    val core get() = JsText.trim(premise)
+    /** The premise without a pasted-back suffix, so saves, votes and sends never double it. */
+    val core: String get() {
+        var text = JsText.trim(premise)
+        while (true) {
+            val suffix = listOf(activeSuffix, Grammar.SUFFIX).firstOrNull { s ->
+                if (!text.endsWith(s)) return@firstOrNull false
+                // A typed suffix may be one ordinary word: strip it only where a sent premise ends.
+                s == Grammar.SUFFIX || JsText.trim(text.dropLast(s.length)).let { it.isEmpty() || it.last() in ".!?\"”" }
+            } ?: return text
+            text = JsText.trim(text.dropLast(suffix.length))
+        }
+    }
     val favorited get() = core in kept
     val vote: Int? get() = ratings.firstOrNull { it.core == core }?.vote
 }

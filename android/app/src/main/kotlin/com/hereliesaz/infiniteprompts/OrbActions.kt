@@ -223,7 +223,8 @@ fun generationActions(c: OrbContext): List<OrbEntry> {
         if (c.hasPremise || c.hasFeedback || c.hasDispatch) add(e(OrbAction.ReviewFeedback))
         if (c.modelLoaded) add(e(OrbAction.ChangeSource, "Source: ${sourceName(c.mode)}. Change it"))
         if (c.mode != "lfm") add(e(OrbAction.ChangeMechanism, "Mechanism: ${c.family}. Change it"))
-        if (c.mode != "pattern" && !c.modelBusy) {
+        // Offered in every mode: the other sources only appear once a model is loaded.
+        if (!c.modelBusy) {
             if (!c.modelInstalled) add(e(OrbAction.InstallModel)) else if (!c.modelLoaded) add(e(OrbAction.LoadModel))
         }
         if (c.hasUnlinkedDownload && c.hasDispatch) add(e(OrbAction.LinkDownload))

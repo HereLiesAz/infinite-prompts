@@ -34,3 +34,10 @@ test('never infer provenance from latest dispatch; one positive per core; explic
   assert.deepEqual(effectiveRatings([],state),[]);
   assert.equal(attributeDownload(state,'image-1','missing'),state);
 });
+
+test('explicit likes come before download-derived ones in the bounded context',async()=>{
+  const {effectiveRatings}=await import('../app/download-evidence.mjs');
+  const row=core=>({id:core,attribution:{prompt:prompt(core)}});
+  const out=effectiveRatings([{core:'Liked.',vote:1}],{downloads:[row('Old A.'),row('Old B.'),row('Liked.')]});
+  assert.deepEqual(out.map(x=>x.core),['Liked.','Old A.','Old B.']);
+});

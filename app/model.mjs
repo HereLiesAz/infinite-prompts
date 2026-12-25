@@ -17,16 +17,22 @@ export function cleanPremise(raw, avoid=[]) {
   let text=raw.trim();
   if(text.endsWith(SUFFIX)) text=text.slice(0,-SUFFIX.length).trim();
   text=text.replace(/^["“]|["”]$/g,'').trim();
-  if(text.length<15||text.length>360||/[\r\n<>]/.test(text)||/^\s*(?:\d+[.)]|[-*]|prompt:|here (?:is|are))/i.test(text)||/\b(?:shape|appearance|depict|personify|visual metaphor|silhouett\w*|monochromatic|lighting|composition)\b/i.test(text)) return null;
+  if(text.length<15||text.length>360||/[\r\n<>]/.test(text)||/^\s*(?:\d+[.)]|[-*]|prompt:|here (?:is|are))/i.test(text)||/\b(?:shap(?:es?|ed|ing)|appearances?|depict\w*|personif\w*|visual metaphors?|silhouett\w*|monochrom\w*|lighting|compositions?)\b/i.test(text)) return null;
   if(!/[.!?]$/.test(text))text+='.';
-  if(avoid.some(x=>String(x).trim().toLowerCase()===text.toLowerCase()))return null;
+  // The precedents shown to the model are never original output.
+  if([...EXAMPLES,...avoid].some(x=>String(x).trim().toLowerCase()===text.toLowerCase()))return null;
   return text;
 }
 /** Lazy worker client: model files are never fetched in procedural mode. */
 export function localGenerator(onProgress) {
-  let worker, pending;
-  return async function generateLocal(input) {
-    if(pending)throw Error('Local generation already running.');
+  let worker, pending, tail=Promise.resolve();
+  /** The study and normal generation share this worker: calls queue instead of colliding. */
+  return function generateLocal(input) {
+    const run=tail.then(()=>generate(input));
+    tail=run.catch(()=>{});
+    return run;
+  };
+  async function generate(input) {
     if(!worker){
       worker=new Worker(new URL('./model-worker.mjs',import.meta.url),{type:'module'});
       worker.onmessage=({data})=>{

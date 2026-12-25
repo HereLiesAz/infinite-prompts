@@ -27,7 +27,8 @@ export function createBrowserWorkspace({root,view,state,panel,close,confirm,over
   const origin=location.origin;
   function report(message){state.textContent=message;status(message);}
   function sync(){
-    overlay.hidden=!authorized;
+    // Never a hollow screen: the panel stays visible and is locked until the probe passes.
+    for(const child of overlay.children??[])if(child.tagName!=='HEADER')child.inert=!authorized;
     panel.disabled=!authorized;
     confirm.disabled=!ready||authorized||!!pending||opening;
     close.disabled=!frame&&!opening;

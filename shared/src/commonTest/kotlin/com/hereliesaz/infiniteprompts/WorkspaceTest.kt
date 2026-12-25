@@ -14,7 +14,7 @@ import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 
-/** Port of tests/android-workspace.test.mjs and the invariants of tests/android-workspace-regression.test.mjs. */
+/** The workspace invariants of the web client's tests/browser-workspace.test.mjs, plus the native transport cases. */
 class WorkspaceTest {
     private class Fake : WorkspaceTransport {
         val calls = ArrayList<List<Any>>()

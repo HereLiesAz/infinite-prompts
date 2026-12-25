@@ -24,6 +24,9 @@ const fail = (message) => {
   process.exit(1);
 };
 
+// Every failure is one line: a corrupt file or a bad value must not print a stack trace.
+process.on('uncaughtException', (e) => fail(String(e?.message ?? e).split('\n')[0]));
+
 const promptAt = flag('--prompt');
 if (promptAt > 0) {
   const takesValue = ['--norms', '--idiom-min'];
@@ -83,6 +86,7 @@ if (promptAt > 0) {
   supplied.forEach((row, n) => {
     const f = row.split('\t');
     if (f.length !== 2 || !known.has(f[0]) || suppliedIds.has(f[0])) fail(`embedding ${n}: need "id<TAB>v1,v2,..." with a known, unique id`);
+    if (f[1].split(',').some((v) => v.trim() === '' || !Number.isFinite(Number(v)))) fail(`embedding ${n}: "${f[0]}" has a value that is not a number`);
     suppliedIds.add(f[0]);
   });
   const embeddings = [...supplied];
@@ -90,7 +94,7 @@ if (promptAt > 0) {
     const bundled = lines(text('references/vectors.tsv')).filter((l) => known.has(l.split('\t')[0]) && !suppliedIds.has(l.split('\t')[0]));
     embeddings.push(...bundled);
     const concepts = rows.filter((r) => r.split('\t')[1] !== 'MECHANISM_BRIDGE').length;
-    console.error(`rank.mjs: bundled vectors cover ${embeddings.length} of ${concepts} concepts; pairs without both vectors have no cosine`);
+    console.error(`rank.mjs: bundled vectors cover ${bundled.length} of ${concepts} concepts; pairs without both vectors have no cosine`);
   }
   if (flag('--history') > 0) {
     const file = value('--history');

@@ -6,13 +6,18 @@ Higher means more common, which is the order --norms expects. Words wordfreq has
 Words: the lexicon's WordNet terms and VerbNet verbs, the SWOW cue words in swow-words.tsv, the bridge names, and
 the strongest SWOW associates (top 12 by R123 strength) of each of those, so the list covers the vocabulary a rewrite reaches for.
 It also covers every lowercase word in swow/edges.tsv and wordfreq's 30,000 most common English words.
-Run: python3 -I scripts/build_norms.py > references/norms.tsv
+Run: python3 -I scripts/build_norms.py > references/norms.tsv   (in the repository:
+     python3 -I creativity/skill/scripts/build_norms.py > creativity/data/norms.tsv.new, then rename over norms.tsv)
 """
 import sys
 from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+# Inside a built skill bundle the data is ../references; in the repository it is creativity/data.
+REF = next(p for p in (HERE.parent / "references", HERE.parent.parent / "data") if (p / "library.tsv").is_file())
 from wordfreq import top_n_list, zipf_frequency
 
-lexicon = Path(__file__).resolve().parent.parent / "references" / "lexicon.tsv"
+lexicon = REF / "lexicon.tsv"
 words = set()
 for line in lexicon.read_text(encoding="utf-8").splitlines():
     if not line or line.startswith("#"):
@@ -22,7 +27,7 @@ for line in lexicon.read_text(encoding="utf-8").splitlines():
         if col < len(f):
             words.update(w.strip().lower() for w in f[col].split("|") if w.strip())
 
-ref = Path(__file__).resolve().parent.parent / "references"
+ref = REF
 seeds = {w for w in words}
 for line in (ref / "swow-words.tsv").read_text(encoding="utf-8").splitlines():
     if line and not line.startswith("#"):

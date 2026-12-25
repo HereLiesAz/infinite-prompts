@@ -81,6 +81,9 @@ class GraphModesTest {
         assertEquals(1, GraphEngine.remember(history, "one", gap).count { it.core == "one" })
         val bad = Json.parseToJsonElement("""[{"core":"x","anchor":"nope","remote":"$other","bridges":["$mech"]},{"core":"y","anchor":"$id","remote":"$other","bridges":["not a mechanism"]}]""")
         assertEquals(emptyList(), GraphEngine.loadHistory(bad, cat))
+        // One corrupt row loses itself, not the history around it.
+        val mixed = Json.parseToJsonElement("""[{"core":"x","anchor":"$id","remote":"$other","bridges":[7]},{"core":"y","anchor":"$id","remote":"$other","bridges":["$mech"]}]""")
+        assertEquals(listOf("y"), GraphEngine.loadHistory(mixed, cat).map { it.core })
     }
 
     @Test fun theGapInstructionCarriesMeaningsOnly() {
@@ -118,7 +121,7 @@ class GraphModesTest {
             // A restart reloads the history, so the next gap avoids the one just used.
             val again = PromptController(backgroundScope, fake, { "x" }, store) { 0.5 }
             again.graph = engine()
-            assertEquals(1, again.state.value.let { Json.parseToJsonElement(store.map.getValue(GraphEngine.KEY)).jsonArray.size })
+            assertEquals(listOf(seen!!.gap!!.anchor), again.associationSnapshot().map { it.anchor })
         }
     }
 

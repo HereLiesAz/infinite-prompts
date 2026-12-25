@@ -178,20 +178,18 @@ object DownloadEvidence {
     fun effectiveRatings(explicit: List<Rating>, state: DownloadEvidenceState): List<Rating> {
         val result = ArrayList<Rating>()
         val known = HashSet<String>()
-        val votes = explicit.associateBy { it.core }
         val photoVotes = state.photos.distinctBy { it.digest }.groupBy { core(it.attribution.prompt, it.attribution.suffix) }
+        // Explicit votes come first, so inferred positives never crowd them out of the bounded model context.
+        for (row in explicit) if (known.add(row.core)) result.add(row)
         for (row in state.downloads) {
             val attribution = row.attribution ?: continue
             val c = core(attribution.prompt, attribution.suffix)
-            if (c in photoVotes || votes[c]?.vote == -1 || !known.add(c)) continue
-            result.add(votes[c] ?: Rating(c, 1))
+            if (c !in photoVotes && known.add(c)) result.add(Rating(c, 1))
         }
         for ((c, photos) in photoVotes) {
-            if (c in votes || !known.add(c)) continue
             val sum = photos.sumOf { it.vote }
-            if (sum != 0) result.add(Rating(c, if (sum > 0) 1 else -1))
+            if (sum != 0 && known.add(c)) result.add(Rating(c, if (sum > 0) 1 else -1))
         }
-        for (row in explicit) if (known.add(row.core)) result.add(row)
         return result
     }
 }

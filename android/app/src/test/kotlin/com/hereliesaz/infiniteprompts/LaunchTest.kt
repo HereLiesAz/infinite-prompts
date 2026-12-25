@@ -96,4 +96,23 @@ class LaunchTest {
         assertTrue("guidance ends before any provider content begins", guidance.bottom <= page.top)
         assertTrue("provider retains a visible viewport", page.height > 0f)
     }
+
+    @Test fun launchOpensTheProviderSiteWithoutATap() {
+        rule.waitForIdle()
+        val page = webViews(rule.activity.window.decorView).single()
+        assertEquals(Providers.get("midjourney")!!.url, org.robolectric.Shadows.shadowOf(page).lastLoadedUrl)
+    }
+}
+
+/** The factory the app ships, unreplaced: whatever the engine does on this machine, the launch is not blank. */
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [34])
+class DefaultHostLaunchTest {
+    @get:Rule val rule = createAndroidComposeRule<MainActivity>()
+
+    @Test fun theShippedHostShowsThePageAreaAndTheGuidance() {
+        rule.waitForIdle()
+        rule.onNodeWithTag("provider-web").assertExists()
+        rule.onNodeWithTag("provider-guidance").assertExists()
+    }
 }

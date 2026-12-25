@@ -1,15 +1,11 @@
 package com.hereliesaz.infiniteprompts
 
 import android.content.ActivityNotFoundException
-import android.content.ContentValues
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
-import android.os.Build
-import android.os.Environment
 import android.os.Handler
 import android.os.Looper
-import android.provider.MediaStore
 import android.util.Log
 import android.view.View
 import android.webkit.URLUtil
@@ -27,6 +23,7 @@ import org.mozilla.geckoview.GeckoSession
 import org.mozilla.geckoview.GeckoSessionSettings
 import org.mozilla.geckoview.GeckoView
 import org.mozilla.geckoview.WebExtension
+import org.mozilla.geckoview.WebRequestError
 import org.mozilla.geckoview.WebResponse
 import kotlin.concurrent.thread
 
@@ -68,6 +65,8 @@ class GeckoProviderHost(
     private val runtime: GeckoRuntime = GeckoRuntimes.get(context)
     private var current: Providers.Provider? = null
     private var readySent = false
+    /** The page left the provider's site while unlocked; only a load back on that site makes it ready again. */
+    private var leftSite = false
     private var authorized = false
     private var pendingId: String? = null
     private var imageRequest: String? = null
@@ -122,7 +121,10 @@ class GeckoProviderHost(
         attachMessaging(s)
     }
 
-    init {
+    init { installExtension() }
+
+    private fun installExtension() {
+        extensionFailed = false
         runtime.webExtensionController.ensureBuiltIn(EXTENSION_URI, EXTENSION_ID).accept(
             { ext ->
                 main.post {
@@ -135,8 +137,9 @@ class GeckoProviderHost(
                 Log.e(TAG, "composer extension failed to install", error)
                 main.post {
                     extensionFailed = true
-                    pendingUrl = null
-                    current?.let { emit(WorkspaceEvent.Ready(it.id, false)) }
+                    // Never a white page: the site still loads, locked, and Retry installs again.
+                    pendingUrl?.let { session.loadUri(it); pendingUrl = null }
+                    blank()
                 }
             },
         )
@@ -174,6 +177,12 @@ class GeckoProviderHost(
     private fun allowLoad(uri: String): Boolean = Providers.navigable(uri) || uri == "about:blank" || uri.startsWith("blob:https://")
 
     private fun navigation(isMain: Boolean): GeckoSession.NavigationDelegate = object : GeckoSession.NavigationDelegate {
+        /** Offline, DNS or TLS failure: there is no page to use, so offer Retry. */
+        override fun onLoadError(s: GeckoSession, uri: String?, error: WebRequestError): GeckoResult<String>? {
+            if (isMain && s === session && (uri == null || Providers.navigable(uri))) blank()
+            return null
+        }
+
         override fun onLoadRequest(s: GeckoSession, request: GeckoSession.NavigationDelegate.LoadRequest): GeckoResult<AllowOrDeny>? {
             if (allowLoad(request.uri)) return GeckoResult.fromValue(AllowOrDeny.ALLOW)
             // A plain-http hop in a redirect chain is retried as https; anything else is refused.
@@ -218,10 +227,11 @@ class GeckoProviderHost(
             if (!success) { if (Providers.onProviderHost(p, at)) blank(); return }
             if (at != null) _iconLoads.value = PageIconLoad(at, ++iconLoadSequence)
             if (!readySent) {
-                readySent = true
+                if (leftSite && !Providers.onProviderHost(p, at)) return
+                readySent = true; leftSite = false
                 emit(WorkspaceEvent.Ready(p.id, true))
             } else if (authorized && !Providers.onProviderHost(p, at)) {
-                authorized = false
+                authorized = false; readySent = false; leftSite = true
                 emit(WorkspaceEvent.Left)
             }
         }
@@ -262,39 +272,12 @@ class GeckoProviderHost(
         val mime = response.headers.entries.firstOrNull { it.key.equals("content-type", true) }?.value?.substringBefore(';')?.trim()
         val disposition = response.headers.entries.firstOrNull { it.key.equals("content-disposition", true) }?.value
         val name = URLUtil.guessFileName(response.uri, disposition, mime)
-        val image = mime?.startsWith("image/") == true || Regex("\\.(png|jpe?g|webp|avif|gif|bmp|tiff?)$", RegexOption.IGNORE_CASE).containsMatchIn(name)
         val body = response.body
-        if (!authorized || !response.uri.startsWith("https://") || !image || body == null) { emit(WorkspaceEvent.DownloadUnavailable); return }
+        if (!authorized || !response.uri.startsWith("https://") || !DownloadRules.isImage(mime, name) || body == null) { emit(WorkspaceEvent.DownloadUnavailable); return }
         thread(name = "provider-download") {
-            try {
-                val bytes = body.use { input ->
-                    if (Build.VERSION.SDK_INT >= 29) {
-                        val values = ContentValues().apply {
-                            put(MediaStore.Downloads.DISPLAY_NAME, name)
-                            if (mime != null) put(MediaStore.Downloads.MIME_TYPE, mime)
-                            put(MediaStore.Downloads.RELATIVE_PATH, Environment.DIRECTORY_DOWNLOADS)
-                        }
-                        val target = context.contentResolver.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, values) ?: throw java.io.IOException("no target")
-                        context.contentResolver.openOutputStream(target)!!.use { out -> input.copyTo(out) }
-                    } else {
-                        val dir = context.getExternalFilesDir(Environment.DIRECTORY_DOWNLOADS) ?: throw java.io.IOException("no directory")
-                        uniqueFile(dir, name).outputStream().use { out -> input.copyTo(out) }
-                    }
-                }
-                emit(WorkspaceEvent.Download(DownloadRecord("gk-${System.nanoTime()}", name, bytes)))
-            } catch (_: java.io.IOException) {
-                emit(WorkspaceEvent.DownloadUnavailable)
-            }
+            val bytes = runCatching { body.use { ImageSaver.save(context, name, mime, it) } }.getOrNull()
+            emit(if (bytes == null) WorkspaceEvent.DownloadUnavailable else WorkspaceEvent.Download(DownloadRecord("gk-${System.nanoTime()}", name, bytes)))
         }
-    }
-
-    /** A name not already taken in [dir]; the provider's suggested name is never allowed to overwrite an earlier download. */
-    @Synchronized private fun uniqueFile(dir: java.io.File, name: String): java.io.File {
-        val dot = name.lastIndexOf('.').takeIf { it > 0 } ?: name.length
-        var file = java.io.File(dir, name)
-        var n = 1
-        while (!file.createNewFile()) file = java.io.File(dir, "${name.substring(0, dot)}-${n++}${name.substring(dot)}")
-        return file
     }
 
     // ---- blank-page detection ----
@@ -311,7 +294,8 @@ class GeckoProviderHost(
             val p = current ?: return@postDelayed
             if (epoch != sessionEpoch || !Providers.onProviderHost(p, url)) return@postDelayed
             val target = port
-            if (target == null) { blank(); return@postDelayed }
+            // The content script connects at document_idle: a slow page has no port at 12 s and is not blank yet.
+            if (target == null) { if (delayMs >= 30_000L) blank(); return@postDelayed }
             val id = "health-${++requestSeq}"
             healthWaiters[id] = { json -> if (epoch == sessionEpoch && PageHealth.isBlank(json)) blank() }
             target.postMessage(JSONObject().put("id", id).put("kind", "health"))
@@ -357,9 +341,9 @@ class GeckoProviderHost(
 
     override fun open(provider: String) {
         val p = Providers.get(provider) ?: return
-        current = p; readySent = false; authorized = false; pendingId = null; composerTarget = null; epoch++
+        current = p; readySent = false; leftSite = false; authorized = false; pendingId = null; composerTarget = null; epoch++
         if (rebuildOnNextOpen) { rebuildOnNextOpen = false; rebuild() }
-        if (extensionFailed) { emit(WorkspaceEvent.Ready(provider, false)); return }
+        if (extensionFailed) installExtension()
         // The content script is injected at page load, so the page waits for the extension to be installed.
         if (extension == null) pendingUrl = p.url else session.loadUri(p.url)
     }

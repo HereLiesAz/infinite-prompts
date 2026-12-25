@@ -1,14 +1,10 @@
 package com.hereliesaz.infiniteprompts
 
 import android.annotation.SuppressLint
-import android.app.DownloadManager
 import android.content.ActivityNotFoundException
-import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
-import android.content.IntentFilter
 import android.net.Uri
-import android.os.Environment
 import android.os.Handler
 import android.os.Looper
 import android.graphics.Bitmap
@@ -28,12 +24,12 @@ import android.webkit.WebViewClient
 import androidx.activity.ComponentActivity
 import androidx.activity.result.ActivityResultLauncher
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.core.content.ContextCompat
 import androidx.webkit.WebMessageCompat
 import androidx.webkit.WebSettingsCompat
 import androidx.webkit.WebViewCompat
 import androidx.webkit.WebViewFeature
 import org.json.JSONObject
+import kotlin.concurrent.thread
 
 /**
  * The live provider website in a real WebView, with a normal sign-in. Native code owns this page: it checks the
@@ -51,6 +47,8 @@ class ProviderHost(
     private val main = Handler(Looper.getMainLooper())
     private var current: Providers.Provider? = null
     private var readySent = false
+    /** The page left the provider's site while unlocked; only a load back on that site makes it ready again. */
+    private var leftSite = false
     private var authorized = false
     private var pendingId: String? = null
     private var imageRequest: String? = null
@@ -64,7 +62,6 @@ class ProviderHost(
     private var composerTarget: ComposerTarget? = null
     /** Bumped on every open, close and lock; delayed work from an older session is dropped. */
     private var epoch = 0
-    private val downloads = HashSet<Long>()
     /** The page's pending file-chooser request; it must always be answered, or the page's picker never returns. */
     private var chooser: ValueCallback<Array<Uri>>? = null
 
@@ -147,31 +144,25 @@ class ProviderHost(
                 if (!Providers.navigable(url)) return
                 if (url != null && url == v.url) _iconLoads.value = PageIconLoad(url, ++iconLoadSequence, v.favicon)
                 if (!readySent) {
-                    readySent = true
+                    if (leftSite && !Providers.onProviderHost(p, url)) return
+                    readySent = true; leftSite = false
                     emit(WorkspaceEvent.Ready(p.id, true))
                 } else if (authorized && !Providers.onProviderHost(p, url)) {
-                    authorized = false
+                    authorized = false; readySent = false; leftSite = true
                     emit(WorkspaceEvent.Left)
                 }
             }
         }
         view.setDownloadListener { url, agent, disposition, mime, _ ->
             val name = URLUtil.guessFileName(url, disposition, mime)
-            val image = mime?.startsWith("image/") == true || Regex("\\.(png|jpe?g|webp|avif|gif|bmp|tiff?)$", RegexOption.IGNORE_CASE).containsMatchIn(name)
-            if (!authorized || !url.startsWith("https://") || !image) { emit(WorkspaceEvent.DownloadUnavailable); return@setDownloadListener }
-            try {
-                val request = DownloadManager.Request(Uri.parse(url))
-                    .addRequestHeader("Cookie", CookieManager.getInstance().getCookie(url) ?: "")
-                    .addRequestHeader("User-Agent", agent)
-                    .setTitle(name)
-                    .setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED)
-                    .setDestinationInExternalPublicDir(Environment.DIRECTORY_DOWNLOADS, name)
-                downloads += (context.getSystemService(Context.DOWNLOAD_SERVICE) as DownloadManager).enqueue(request)
-            } catch (_: SecurityException) {
-                // API 26-28 needs WRITE_EXTERNAL_STORAGE for the public Downloads directory, which the app does not request.
-                emit(WorkspaceEvent.DownloadUnavailable)
-            } catch (_: IllegalArgumentException) {
-                emit(WorkspaceEvent.DownloadUnavailable)
+            if (!authorized || !url.startsWith("https://") || !DownloadRules.isImage(mime, name)) { emit(WorkspaceEvent.DownloadUnavailable); return@setDownloadListener }
+            thread(name = "provider-download") {
+                // Fetched here rather than by DownloadManager, which replays a fixed Cookie header to every redirect target.
+                val bytes = runCatching {
+                    val connection = ImageSaver.open(url, agent) { CookieManager.getInstance().getCookie(it) }
+                    try { connection.inputStream.use { ImageSaver.save(context, name, mime, it) } } finally { connection.disconnect() }
+                }.getOrNull()
+                emit(if (bytes == null) WorkspaceEvent.DownloadUnavailable else WorkspaceEvent.Download(DownloadRecord("wv-${System.nanoTime()}", name, bytes)))
             }
         }
         if (listenerSupported) {
@@ -262,12 +253,9 @@ class ProviderHost(
         }, delayMs)
     }
 
-    override fun start() {
-        ContextCompat.registerReceiver(context, downloadDone, IntentFilter(DownloadManager.ACTION_DOWNLOAD_COMPLETE), ContextCompat.RECEIVER_EXPORTED)
-    }
+    override fun start() {}
 
     override fun destroy() {
-        try { context.unregisterReceiver(downloadDone) } catch (_: IllegalArgumentException) {}
         closePopup()
         view.destroy()
     }
@@ -285,9 +273,10 @@ class ProviderHost(
 
     override fun open(provider: String) {
         val p = Providers.get(provider) ?: return
-        current = p; readySent = false; authorized = false; pendingId = null; composerTarget = null; epoch++
+        current = p; readySent = false; leftSite = false; authorized = false; pendingId = null; composerTarget = null; epoch++
         if (rebuildOnNextOpen) { rebuildOnNextOpen = false; rebuild() }
-        if (!listenerSupported) { emit(WorkspaceEvent.Ready(provider, false)); return }
+        // Never a white page: without the listener the site still loads, but the overlay stays locked.
+        if (!listenerSupported) { readySent = true; emit(WorkspaceEvent.Ready(provider, false)) }
         view.loadUrl(p.url)
     }
 
@@ -388,21 +377,6 @@ class ProviderHost(
             "filled" -> result(pending, false, state, reason.ifEmpty { "Prompt entered but not submitted; submit manually." })
             "waiting" -> result(pending, false, state, reason.ifEmpty { "No empty composer under the orb. Move it inside the prompt box and confirm." })
             else -> result(pending, false, state, reason.ifEmpty { "Provider composer is unavailable." })
-        }
-    }
-
-    private val downloadDone = object : BroadcastReceiver() {
-        override fun onReceive(context: Context, intent: Intent) {
-            val id = intent.getLongExtra(DownloadManager.EXTRA_DOWNLOAD_ID, -1)
-            if (!downloads.remove(id)) return
-            val manager = context.getSystemService(Context.DOWNLOAD_SERVICE) as DownloadManager
-            manager.query(DownloadManager.Query().setFilterById(id))?.use { cursor ->
-                if (!cursor.moveToFirst()) return
-                if (cursor.getInt(cursor.getColumnIndexOrThrow(DownloadManager.COLUMN_STATUS)) != DownloadManager.STATUS_SUCCESSFUL) return
-                val bytes = cursor.getLong(cursor.getColumnIndexOrThrow(DownloadManager.COLUMN_TOTAL_SIZE_BYTES))
-                val title = cursor.getString(cursor.getColumnIndexOrThrow(DownloadManager.COLUMN_TITLE)) ?: return
-                emit(WorkspaceEvent.Download(DownloadRecord("dm-$id", title, bytes)))
-            }
         }
     }
 }

@@ -9,7 +9,10 @@ const shared='shared/src/commonMain/kotlin/com/hereliesaz/infiniteprompts/';
 
 test('shared provider table matches app/providers.mjs',()=>{
   const source=read(shared+'Providers.kt');
-  for(const [id,p] of Object.entries(providers))assert.ok(source.includes(`Provider("${id}", "${p.name}", "${p.url}"`)&&source.includes(`, ${p.direct})`),id);
+  for(const [id,p] of Object.entries(providers)){
+    const row=source.split('\n').find(line=>line.includes(`Provider("${id}", "${p.name}", "${p.url}"`));
+    assert.ok(row?.trim().endsWith(`, ${p.direct}),`),id);
+  }
   assert.equal([...source.matchAll(/Provider\("/g)].length,Object.keys(providers).length);
 });
 

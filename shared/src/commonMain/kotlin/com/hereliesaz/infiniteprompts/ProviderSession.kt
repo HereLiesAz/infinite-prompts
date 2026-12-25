@@ -33,6 +33,8 @@ class ProviderSession(
 ) : WorkspaceTransport {
     private var current: Providers.Provider? = null
     private var readySent = false
+    /** The page left the provider's site while unlocked; only a load back on that site makes it ready again. */
+    private var leftSite = false
     @kotlin.concurrent.Volatile private var authorized = false // read by browser download callbacks on other threads
     private var pendingId: String? = null
     private var probeAttempt = 0
@@ -49,12 +51,20 @@ class ProviderSession(
         val p = current ?: return
         if (!Providers.navigable(url)) return
         if (!readySent) {
-            readySent = true
+            if (leftSite && !Providers.onProviderHost(p, url)) return
+            readySent = true; leftSite = false
             events(WorkspaceEvent.Ready(p.id, true))
         } else if (authorized && !Providers.onProviderHost(p, url)) {
-            authorized = false
+            authorized = false; readySent = false; leftSite = true
             events(WorkspaceEvent.Left)
         }
+    }
+
+    /** The main frame failed to load, or the renderer died: there is no page to use. */
+    fun onPageFailed() {
+        val p = current ?: return
+        authorized = false
+        events(WorkspaceEvent.Blank(p.id))
     }
 
     /**
@@ -91,7 +101,7 @@ class ProviderSession(
 
     override fun open(provider: String) {
         val p = Providers.get(provider) ?: return
-        current = p; readySent = false; authorized = false; pendingId = null; epoch++
+        current = p; readySent = false; leftSite = false; authorized = false; pendingId = null; epoch++
         page.load(p.url)
     }
 

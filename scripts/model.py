@@ -15,11 +15,24 @@ WEIGHTS = 'onnx/model_q4f16.onnx_data'
 WEIGHT_SIZE = 900_061_184
 WEIGHT_SHA = '22f799fde85e925c979a44e3a7323801095c5cc378a20c66bfc81d15ac7bf79e'
 FILES = ('LICENSE', 'README.md', 'config.json', 'generation_config.json', 'chat_template.jinja', 'special_tokens_map.json', 'tokenizer.json', 'tokenizer_config.json', 'onnx/model_q4f16.onnx', WEIGHTS)
+# Length and SHA-256 of every other file at REV, so editing chunks and manifest.json together cannot pass.
+PINNED = {
+    'LICENSE': (10574, '4d28ca14dedc0b3d0fcc2b3339f0e79931faa33874f3d24f522183a8fc70068c'),
+    'README.md': (4489, '78253466153c5cfa535a2be04afb6f183609ae8736986d38e904ac128715146c'),
+    'config.json': (1544, 'b992080d190c4588860b8f227b474dac5c21a4d01ead475f6678e1188b0c6878'),
+    'generation_config.json': (237, '23f406f9ad41d06f957d72d9d75fb4f39b82fdf72bdf124bc6b05f9df6c405f1'),
+    'chat_template.jinja': (12129, 'f45005c50cd2a97329722bf3a2dee9f16c04cdf825a589b280fb7e99e6827818'),
+    'special_tokens_map.json': (92, '7946f864cbfb62a1b041bda937244210a1a87f4a6cab3a48b791131b2cd57f88'),
+    'tokenizer.json': (3093392, '5c8f855df9c16bf447363f028c9ddb786d04d56ed302b4d36ac1ead3956dbb62'),
+    'tokenizer_config.json': (14262, '4e1748d03b2162c6cf5d53b13cd0cf01aae0c98d47a8b99bfb737d7fdc3d1d05'),
+    'onnx/model_q4f16.onnx': (298410, 'a7d648f8cae27951cd2acc161af8f49cab5c50de1e97911e46bd73635f16c33f'),
+    WEIGHTS: (WEIGHT_SIZE, WEIGHT_SHA),
+}
 CHUNK_SIZE = 48 * 1024 * 1024
 LIMIT = 1_000_000_000
 
 
-def split_stream(source, destination, chunk_size=CHUNK_SIZE):
+def split_stream(source, destination, chunk_size=CHUNK_SIZE, expected_size=None):
     """Write bounded blobs and return their ordered lengths and digests."""
     destination.mkdir(parents=True, exist_ok=True)
     chunks, digest, size = [], hashlib.sha256(), 0
@@ -31,6 +44,8 @@ def split_stream(source, destination, chunk_size=CHUNK_SIZE):
         size += len(data)
     if not chunks:
         raise ValueError('Empty file')
+    if expected_size is not None and size != expected_size:
+        raise ValueError(f'Truncated download: {size} of {expected_size} bytes')
     return {'chunks': chunks, 'size': size, 'sha256': digest.hexdigest()}
 
 
@@ -62,9 +77,10 @@ def validate_manifest(manifest):
     """Require the exact approved revision, asset set and upstream weight checksum."""
     if manifest['repo'] != REPO or manifest['revision'] != REV or set(manifest['files']) != set(FILES):
         raise ValueError('Unexpected model revision or file set')
-    weights = manifest['files'][WEIGHTS]
-    if weights['size'] != WEIGHT_SIZE or weights['sha256'] != WEIGHT_SHA:
-        raise ValueError('Upstream weights checksum or length differs')
+    for name in (WEIGHTS, *(n for n in FILES if n != WEIGHTS)):
+        entry = manifest['files'][name]
+        if (entry.get('size'), entry.get('sha256')) != PINNED[name]:
+            raise ValueError(f'Upstream checksum or length differs: {name}')
 
 
 def vendor():
@@ -79,7 +95,9 @@ def vendor():
             print(f'Fetching {name}', flush=True)
             url = f'https://huggingface.co/{REPO}/resolve/{REV}/{name}'
             with urllib.request.urlopen(url, timeout=120) as stream:
-                manifest['files'][name] = split_stream(stream, path / name)
+                length = stream.headers.get('Content-Length')
+                manifest['files'][name] = split_stream(stream, path / name,
+                                                       expected_size=None if length is None else int(length))
         validate_manifest(manifest)
         (path / 'manifest.json').write_text(json.dumps(manifest, indent=2) + '\n')
         path.rename(VENDOR)

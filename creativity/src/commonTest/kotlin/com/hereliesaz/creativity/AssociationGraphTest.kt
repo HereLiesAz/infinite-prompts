@@ -68,4 +68,20 @@ class AssociationGraphTest {
     @Test fun malformedInputIsRejected() {
         assertFailsWith<IllegalArgumentException> { AssociationGraph.parse("cue\tresponse\tstrength\n") }
     }
+
+    @Test fun capitalisedWordsWithNoLowercaseTwinCanBeQueried() {
+        val graph = AssociationGraph.parse("Africa\tsafari\t0.5\nUS\tcountry\t0.4\nus\twe\t0.3")
+        assertTrue("africa" in graph && "Africa" in graph)
+        assertEquals("safari", graph.near("africa").single().first)
+        assertEquals(0.5, graph.direct("africa", "safari"))
+        assertEquals(1, graph.path("safari", "AFRICA")?.hops)
+        // A lowercase entry still wins over a capitalised one.
+        assertEquals("we", graph.near("US").single().first)
+    }
+
+    @Test fun conceptWithoutACueWordIsLookedUpByItsId() {
+        val graph = AssociationGraph.parse("trust\tbridge\t0.5")
+        val rows = listOf("trust\tPROBLEM_TENSION\tgeneral\tm", "bridge\tDOMAIN_VEHICLE\tengineering\tm")
+        assertEquals(1, associationCosts(graph, "", rows).size)
+    }
 }

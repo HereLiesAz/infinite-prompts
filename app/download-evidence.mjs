@@ -58,15 +58,16 @@ export function removeDownload(state,id){
 }
 
 /** One implicit positive example per exact attributed core, regardless of repeated saves.
- * Explicit votes always win. Not downloading is not a negative label. */
+ * Explicit votes always win and come first, so inferred positives never crowd them out of the
+ * bounded model context. Not downloading is not a negative label. */
 export function effectiveRatings(explicit,state){
-  const result=[],known=new Set(),votes=new Map(explicit.map(row=>[row.core,row.vote]));
+  const result=[],known=new Set();
+  for(const row of explicit)if(!known.has(row.core)){known.add(row.core);result.push(row);}
   for(const row of state.downloads){
     if(!row.attribution)continue;
     const core=row.attribution.prompt.slice(0,-SUFFIX.length).trim();
-    if(!known.has(core)&&votes.get(core)!==-1){known.add(core);result.push({core,vote:1});}
+    if(!known.has(core)){known.add(core);result.push({core,vote:1});}
   }
-  for(const row of explicit)if(!known.has(row.core)){known.add(row.core);result.push(row);}
   return result;
 }
 

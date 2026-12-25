@@ -33,3 +33,8 @@ test('history saved before the library was added still validates',()=>{
   const old={core:'x',anchor:'the necessity of giving up',remote:'phase transitions',bridges:['threshold','irreversible commitment']};
   assert.deepEqual(associationHistory([old]),[old]);
 });
+test('no vehicle is unrankable: each shares a mechanism with a tension from another domain',()=>{
+  const tensions=rows.filter(r=>r[1]==='PROBLEM_TENSION');
+  const dead=rows.filter(r=>r[1]==='DOMAIN_VEHICLE'&&!tensions.some(t=>t[2]!==r[2]&&t[3].split('|').some(b=>r[3].split('|').includes(b)))).map(r=>r[0]);
+  assert.deepEqual(dead,[]);
+});

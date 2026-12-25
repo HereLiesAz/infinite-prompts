@@ -3,7 +3,7 @@
 
 Sources: IdiomKB (github.com/lishuang-w/IdiomKB, data/en_idiom_meaning.json), found through the Idioms Research inventory
 (github.com/maafiah/IdiomsResearch). Each idiom's "idiom: meaning" text and each bridge's "name: definition" (from
-concepts.md) are embedded with sentence-transformers/all-MiniLM-L6-v2; an idiom is tagged with its three nearest bridges
+definitions.tsv) are embedded with sentence-transformers/all-MiniLM-L6-v2; an idiom is tagged with its three nearest bridges
 with each cosine. Nothing is dropped: low scores mark idioms that fit no mechanism well.
 Setup: pip install sentence-transformers
         Optional second file: MAGPIE_unfiltered.jsonl (github.com/hslh/magpie-corpus, CC BY 4.0). Its idioms that annotators
@@ -11,12 +11,20 @@ Setup: pip install sentence-transformers
         so those idioms are matched on the expression alone and their meaning column is empty.
 Run:   python3 -I scripts/build_idioms.py /path/to/en_idiom_meaning.json [/path/to/MAGPIE_unfiltered.jsonl] > references/idioms.tsv
 """
-import json, re, sys
+import json, sys
 from pathlib import Path
 from sentence_transformers import SentenceTransformer
 
-ref = Path(__file__).resolve().parent.parent / "references"
-defs = dict(re.findall(r"^- `(\w+)`: (.*)$", (ref / "concepts.md").read_text(encoding="utf-8").split("## Problem tension")[0], re.M))
+HERE = Path(__file__).resolve().parent
+# Inside a built skill bundle the data is ../references; in the repository it is creativity/data.
+REF = next(p for p in (HERE.parent / "references", HERE.parent.parent / "data") if (p / "library.tsv").is_file())
+def tsv(name):
+    return [l.split("\t") for l in (REF / name).read_text(encoding="utf-8").splitlines() if l and not l.startswith("#")]
+
+
+# The library's mechanisms, with their definitions from the one authoritative file.
+mechanisms = {f[0] for f in tsv("library.tsv") if f[1] == "MECHANISM_BRIDGE"}
+defs = {f[0]: f[1] for f in tsv("definitions.tsv") if f[0] in mechanisms}
 names = list(defs)
 model = SentenceTransformer("sentence-transformers/all-MiniLM-L6-v2")
 bridge_vecs = model.encode([f"{n.replace('_', ' ')}: {d}" for n, d in defs.items()], normalize_embeddings=True)

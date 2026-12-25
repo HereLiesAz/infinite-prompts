@@ -49,3 +49,15 @@ Pertinent actions (proposal):
 ## Review (2026-12-08)
 
 Steps 1, 2, 4-7 written; 3 (conveyance Acts, Gate/escort) is NOT done: the lock is the action table, not an escort. Step 8: nothing compiled or run here (no Android SDK; Maven Central 429 earlier). CI is the first build. Not seen on a device.
+
+## Audit remediation (2026-12-25)
+
+130 findings across this repository and HereLiesAz/otherwise. Fixes land on `claude/magical-brahmagupta-rra0el` in both.
+
+- [ ] Web client and extension composer (with tests)
+- [ ] Android, shared, desktop (with tests)
+- [ ] creativity/, build scripts, model pipeline
+- [ ] Documentation and STATUS
+- [ ] otherwise: engines (Python, JS, Kotlin)
+- [ ] otherwise: data, licensing, release, docs
+- [ ] Items needing the owner: central workflow triggers, registry credentials, branch protection, device verification, rights review

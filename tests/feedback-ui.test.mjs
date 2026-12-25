@@ -25,7 +25,7 @@ test('favorites and +/- stay independent, persist and follow the current premise
     for(const [k,v] of Object.entries(globals))Object.defineProperty(globalThis,k,{value:v,configurable:true,writable:true});
     $('family').value='any';
     await import('../app/app.mjs?feedback-ui-first');
-    assert.equal($('prompt-overlay').hidden,true);
+    assert.notEqual($('prompt-overlay').hidden,true);
     await $('new-send').onclick();assert.equal($('premise').value,'');
     current('Previously rejected.');
     assert.equal($('dislike').getAttribute('aria-pressed'),'true');
@@ -50,6 +50,15 @@ test('favorites and +/- stay independent, persist and follow the current premise
     const use=$('history').children[0].children[1];
     use.onclick();
     assert.equal($('dislike').getAttribute('aria-pressed'),'true');
+    // A pasted export line is the same premise, so the suffix is never doubled.
+    const {SUFFIX}=await import('../app/grammar.mjs');
+    current('Saved premise. '+SUFFIX);
+    assert.equal($('save').getAttribute('aria-pressed'),'true');
+    // A failed write is reported, not overwritten by the success message.
+    const setItem=localStorage.setItem;localStorage.setItem=()=>{throw Error('quota');};
+    current('Another premise.');$('save').onclick();
+    assert.match($('status').textContent,/storage unavailable/);
+    localStorage.setItem=setItem;$('save').onclick();
     nodes.clear();$('family').value='any';
     await import('../app/app.mjs?feedback-ui-reload');
     current('Saved premise.');

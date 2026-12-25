@@ -23,6 +23,7 @@ function fixture(run) {
           return this.attrs.contenteditable===s.split('"')[1];
         if(s==='textarea[aria-label*="prompt" i]')return this.tagName==='TEXTAREA'&&/prompt/i.test(this.attrs['aria-label']||'');
         if(s==='button[aria-label="Send message"]')return this.tagName==='BUTTON'&&this.attrs['aria-label']==='Send message';
+        if(s==='button[aria-label="Submit"]')return this.tagName==='BUTTON'&&this.attrs['aria-label']==='Submit';
         if(s==='button[aria-label="Send"]')return this.tagName==='BUTTON'&&this.attrs['aria-label']==='Send';
         if(s==='[aria-hidden="true"]')return this.attrs['aria-hidden']==='true';
         return false;
@@ -124,4 +125,21 @@ test('an ambiguous or unrelated submit control is never clicked',()=>fixture(asy
   assert.equal(f.button.clicks,0);
   assert.equal(duplicate.clicks,0);
   assert.equal(f.otherButton.clicks,0);
+}));
+
+test('without an orb target, a page-wide submit control outside the composer is never clicked',()=>fixture(async f=>{
+  const adapter={hosts:['gemini.google.com'],inputs:['textarea[aria-label*="prompt" i]'],buttons:['button[aria-label="Submit"]'],labels:[]};
+  const feedback=new f.Element('BUTTON',{'aria-label':'Submit'});
+  const dialog=new f.Element('FORM',{},[feedback]);
+  dialog.parentElement=f.second.parentElement;f.second.parentElement.children.push(dialog);
+  const sent=await fillAndMaybeSubmit(adapter,'A premise',true);
+  assert.equal(sent.state,'filled');
+  assert.equal(feedback.clicks,0);
+}));
+
+test('without an orb target, the composer\'s own submit control is clicked',()=>fixture(async f=>{
+  const adapter={hosts:['gemini.google.com'],inputs:['textarea[aria-label*="prompt" i]'],buttons:['button[aria-label="Send message"]'],labels:[]};
+  assert.equal((await fillAndMaybeSubmit(adapter,'A premise',true)).state,'clicked');
+  assert.equal(f.otherButton.clicks,1);
+  assert.equal(f.button.clicks,0);
 }));

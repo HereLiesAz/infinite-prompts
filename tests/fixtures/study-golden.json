@@ -442,15 +442,15 @@
   },
   "effective": [
    {
-    "core": "First premise.",
-    "vote": 1
-   },
-   {
     "core": "Third premise.",
     "vote": -1
    },
    {
     "core": "Explicit.",
+    "vote": 1
+   },
+   {
+    "core": "First premise.",
     "vote": 1
    }
   ]
