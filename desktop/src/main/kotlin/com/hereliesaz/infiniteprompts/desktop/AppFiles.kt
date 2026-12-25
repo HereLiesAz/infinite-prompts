@@ -1,6 +1,8 @@
 package com.hereliesaz.infiniteprompts.desktop
 
+import com.hereliesaz.infiniteprompts.DownloadRules
 import com.hereliesaz.infiniteprompts.KeyValueStore
+import com.hereliesaz.infiniteprompts.Providers
 import java.io.File
 import java.nio.file.Files
 import java.nio.file.StandardCopyOption
@@ -52,10 +54,7 @@ class FilePreferencesStore(private val file: File) : KeyValueStore {
 
 /** What the browser may save: images only, only while the workspace is authorized, only from HTTPS, never over an existing file. */
 object DownloadPolicy {
-    private val imageName = Regex("\\.(png|jpe?g|webp|avif|gif|bmp|tiff?)$", RegexOption.IGNORE_CASE)
-
-    /** An image needs an image extension in the saved name AND, when the server states one, an image type: neither alone is trusted. */
-    fun isImage(mime: String?, name: String) = imageName.containsMatchIn(name) && (mime.isNullOrBlank() || mime.startsWith("image/"))
+    fun isImage(mime: String?, name: String) = DownloadRules.isImage(mime, name)
 
     /** The page's own download may be a `blob:https://` object URL; any other scheme is refused. */
     /** Chromium's own download ids restart at 1 on every launch, so a saved record needs an id that cannot repeat. */
@@ -75,17 +74,28 @@ object DownloadPolicy {
     }
 
     /** `name.png`, then `name (1).png`, `name (2).png` ... the first that does not exist in [dir]. */
-    fun uniqueFile(dir: File, suggested: String): File {
+    fun uniqueFile(dir: File, suggested: String, taken: Set<File> = emptySet()): File {
         val name = safeName(suggested)
         val stem = name.substringBeforeLast('.', name)
         val ext = if ('.' in name) "." + name.substringAfterLast('.') else ""
         var n = 0
         while (true) {
             val candidate = File(dir, if (n == 0) name else "$stem ($n)$ext")
-            if (!candidate.exists()) return candidate
+            // [taken]: downloads still in progress have a target but no file yet.
+            if (!candidate.exists() && candidate !in taken) return candidate
             n++
         }
     }
+}
+
+/** What the embedded browser may navigate to. */
+object NavigationPolicy {
+    /** The page itself: HTTPS, or the blank page used when closing. Frames inside it may also use inert local schemes. */
+    fun allows(url: String, mainFrame: Boolean) = Providers.navigable(url) || url == "about:blank" ||
+        (!mainFrame && listOf("about:", "data:", "blob:https://").any(url::startsWith))
+
+    /** Sign-in scripts often open an empty window first and navigate it, which [allows] then governs. */
+    fun allowsPopup(url: String) = url.isEmpty() || url == "about:blank" || Providers.navigable(url)
 }
 
 /** `https://host` for a page address, or null when it is not HTTPS on the default port (such a page is never a provider origin). */

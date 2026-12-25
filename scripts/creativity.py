@@ -11,6 +11,11 @@ import time
 import urllib.request
 import zipfile
 
+try:
+    from output_guard import check_output
+except ImportError:  # imported as scripts.creativity
+    from scripts.output_guard import check_output
+
 ROOT = Path(__file__).resolve().parents[1]
 MODULE = ROOT / "creativity"
 VERSION = "8.10.2"
@@ -68,9 +73,16 @@ def run_gradle(args, environment):
         time.sleep(delay)
 
 
+def is_runtime_output(path):
+    """An earlier runtime build: ES modules, index.mjs among them, plus at most the data folder."""
+    entries = list(path.iterdir())
+    return (path / "index.mjs").is_file() and all(
+        e.name == "data" if e.is_dir() else e.suffix in {".mjs", ".js"} for e in entries)
+
+
 def build_creativity(destination, test=False, encode=True):
     """Use a checksum-pinned Gradle distribution and stage the compiled ES module."""
-    destination = Path(destination).resolve()
+    destination = check_output(destination, is_runtime_output)  # before the slow compile
     environment = java_environment()
     with tempfile.TemporaryDirectory() as tmp:
         temp = Path(tmp)

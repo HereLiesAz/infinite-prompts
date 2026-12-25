@@ -22,7 +22,8 @@ const raws=[
   'Prompt: a premise that is long enough here.','Here is a premise that is long enough here.','"A quoted premise that is long enough."','“A curly quoted premise, long enough.”',
   'Too short.','x'.repeat(361),'Has a\nnewline in the middle of it.','Has <angle> brackets in the middle of it.','A silhouetted thing is forbidden here today.',
   'Monochromatic things are forbidden here too.','The day it became reasonable to stop trying. '+SUFFIX,'   Padded premise that is long enough.   ',
-  'Duplicate of the avoided premise right here.','﻿BOM leading premise that is long enough.',null,5,'A premise with unrelated lighting words.',
+  'Duplicate of the avoided premise right here.','﻿BOM leading premise that is long enough.',
+  'A portrait depicting the shapes of regret, personified.','The compositions nobody could shape or depict.','An ancient surrealist sculpture from the future.',null,5,'A premise with unrelated lighting words.',
 ];
 export function build(){
   return {

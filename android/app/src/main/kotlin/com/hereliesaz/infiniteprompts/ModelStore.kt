@@ -19,7 +19,7 @@ class ModelStore(
     private val directory get() = File(root, ModelManifest.MODEL_ID)
     private val marker get() = File(directory, ".verified")
 
-    fun installed(): Boolean = marker.isFile
+    fun installed(): Boolean = runCatching { marker.isFile && marker.readText().trim() == ModelManifest.REVISION }.getOrDefault(false)
 
     /** A verified model file; only meaningful once [installed]. */
     fun file(name: String): File = File(directory, name)

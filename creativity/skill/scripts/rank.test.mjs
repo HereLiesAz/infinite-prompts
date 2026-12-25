@@ -103,3 +103,17 @@ assert.match(chain, /^wave\tforest\thops \d+\tcost [\d.]+\twave > /);
 assert.match(run('swowgraph.mjs', ['near', 'bundled', 'forest', '3']).stdout, /^\S+\t0\.\d+/);
 
 console.log('rank.test.mjs: ok');
+
+// A corrupt history file or a non-numeric vector is one line on stderr, never a stack trace.
+{
+  const dir = mkdtempSync(join(tmpdir(), 'otherwise-'));
+  const history = join(dir, 'h.json');
+  writeFileSync(history, '{');
+  const rows = JSON.stringify({ rows: ['t\tPROBLEM_TENSION\tg\tthreshold'] });
+  const corrupt = run('rank.mjs', ['--library', '--anchors', 't', '--history', history], rows);
+  const bad = run('rank.mjs', ['--library', '--anchors', 't'], JSON.stringify({ rows: ['t\tPROBLEM_TENSION\tg\tthreshold'], embeddings: ['t\tabc'] }));
+  for (const result of [corrupt, bad]) {
+    assert.equal(result.status, 1);
+    assert.match(result.stderr, /^rank\.mjs: [^\n]*\n$/);
+  }
+}

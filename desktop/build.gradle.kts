@@ -33,6 +33,8 @@ dependencies {
     // downloaded on first launch into the app's data directory (see Main.kt), not bundled in the installer.
     implementation("dev.datlag:kcef:2025.03.23")
     testImplementation(kotlin("test"))
+    @OptIn(org.jetbrains.compose.ExperimentalComposeLibrary::class)
+    testImplementation(compose.uiTest)
 }
 
 tasks.test { useJUnitPlatform() }

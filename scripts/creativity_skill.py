@@ -27,6 +27,12 @@ DATA_FILES = ["library.tsv", "definitions.tsv", "lexicon.tsv", "swow-words.tsv",
 APP_FILES = ["creativity.mjs", "creativity-data.mjs", "feedback.mjs"]
 
 
+try:
+    from output_guard import check_output
+except ImportError:  # imported as scripts.creativity_skill
+    from scripts.output_guard import check_output
+
+
 def concept_ids():
     """Every non-bridge concept the skill can rank: the library's and the app's, in file order."""
     ids = []
@@ -60,13 +66,24 @@ def build_vectors(references, encoder_dir):
     (references / "vectors.json").write_text(json.dumps(metadata, indent=1) + "\n", encoding="utf-8")
 
 
+SOURCE_DIRS = (".git", ".github", "android", "app", "creativity/data", "creativity/skill", "creativity/src", "creativity/tests",
+               "desktop", "docs", "extension", "scripts", "shared", "tasks", "tests", "vendor")
+
+
+def is_skill_output(path):
+    """An earlier skill build: the bundle's four entries, with a compiled runtime (the source skill has none)."""
+    return (path / "SKILL.md").is_file() and (path / "runtime").is_dir() and all(
+        e.name in {"SKILL.md", "references", "runtime", "scripts"} for e in path.iterdir())
+
+
 def build_skill(output, encoder_dir=None, runtime_dir=None):
     output = Path(output).resolve()
-    # The output is deleted first: never let it be, contain, or sit inside the source tree (build/ under the repo is fine).
-    for path in (ROOT, SKILL, DATA, ROOT / "app", ROOT / "scripts", ROOT / ".git"):
-        inside_source = path != ROOT and path in output.parents
-        if output == path or output in path.parents or inside_source:
+    # The output is deleted first: never inside a source directory, and never anything but an earlier skill build.
+    for name in SOURCE_DIRS:
+        path = ROOT / name
+        if output == path or path in output.parents:
             raise ValueError(f"Refusing to replace {output}: it overlaps the source tree at {path}")
+    output = check_output(output, is_skill_output)
     if output.exists():
         shutil.rmtree(output)
     (output / "references" / "swow").mkdir(parents=True)

@@ -4,7 +4,7 @@ Direction (Az, 2026-12-05): the PWA and Android are both written in Kotlin Multi
 
 ## Corrected design (Az, 2026-12-06)
 
-No relay. The product is the Android app: a full-screen provider WebView (the live site, normal sign-in) with the prompt panel floating over it as a Compose sheet that can be hidden and shown. Compose and the WebView are siblings in one window, so touches outside the panel reach the site. `extension/composer.mjs` runs inside the provider page; the message-only `__infiniteHost` listener, probe-before-send, no automatic send and session invalidation are unchanged.
+No relay. The product is the Android app: a full-screen provider page (GeckoView, WebView fallback; the live site, normal sign-in) with a floating orb over it as the whole interface. `extension/composer.mjs` runs with the provider page; the message-only channel, probe-before-send, no automatic send and session invalidation are unchanged.
 
 The Wisp relay and WASM Chromium guest exist only because a web page cannot embed or overlay another site. They are a PWA workaround, not part of the Android flow, and nothing on Android depends on them. The web target's future (grammar-only page pointing to the app, versus keeping the guest) is pending Az's decision; no Compose-for-web work starts until then.
 
@@ -33,7 +33,7 @@ app/           web client (JavaScript), retired module by module
 | Model pins and manifest parsing in `shared/` (`ModelManifest`, kotlinx-serialization-json) | done (#13); per-chunk hashing and install stay in Android `ModelStore` until a common SHA-256 is chosen |
 | Grammar and feedback in `shared/` (`Grammar`, `GrammarData`, `Feedback`) | this change; `app/grammar.mjs` and `app/feedback.mjs` stay until the web client moves over, guarded by golden parity (`tests/grammar-golden.test.mjs`, `GrammarParityTest`) |
 | Download evidence, evaluation study | pending |
-| One workspace state machine behind a transport interface (`Workspace`, `WorkspaceTransport`, `WorkspaceEvent`) | this change; 15 `WorkspaceTest` cases port the JS Android workspace tests; `app/*-workspace.mjs` stay until the web client moves over (web target pending Az's decision) |
+| One workspace state machine behind a transport interface (`Workspace`, `WorkspaceTransport`, `WorkspaceEvent`) | this change; `WorkspaceTest` cases ported from the since-deleted JS Android workspace tests; `app/browser-workspace.mjs` stays until the web client moves over (web target pending Az's decision) |
 | Compose Multiplatform UI on web (Wasm) and Android | pending |
 | Android native ONNX Runtime inference behind an `InferenceEngine` interface | `Lfm3Tokenizer`, `LocalPrompt`, `Sampler`, `LocalGenerator` in shared/ with golden parity (HF tokenizers, the pinned Jinja template, the JS prompt context); `OrtDecoder` and `LocalModelHost` on Android. Compile and ARM behavior unverified until CI and a device |
 | Desktop app (Compose Desktop, embedded Chromium) with `ProviderSession` and `ComposerScript` moved into `shared/` | this change; see [DESKTOP.md](DESKTOP.md). Android's `ProviderHost` still carries its own copy of the probe/send rules and should adopt `ProviderSession` once its build can be verified. Model on desktop pending |

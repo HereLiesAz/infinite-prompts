@@ -60,7 +60,7 @@ class PromptContext(
         if (mode == SynthesisMode.CREATIVE_WRITING || mode == SynthesisMode.RHETORICAL_REFRAME) {
             val lines = chosen.mapNotNull { b ->
                 val hits = idiomRows.mapNotNull { r -> r.cosines[b]?.takeIf { it >= idiomMinCosine }?.let { r to it } }
-                    .sortedByDescending { it.second }.take(4)
+                    .sortedByDescending { it.second }.distinctBy { it.first.text.lowercase() }.take(4)
                 if (hits.isEmpty()) null
                 else "- $b: " + hits.joinToString("; ") { (r, _) -> "\"${r.text}\"" + if (r.meaning.isNotEmpty()) " (${r.meaning})" else "" }
             }

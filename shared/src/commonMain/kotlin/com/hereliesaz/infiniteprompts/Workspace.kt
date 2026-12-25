@@ -83,8 +83,8 @@ data class WorkspaceState(
 }
 
 /**
- * The one workspace state machine for every client, ported from app/android-workspace.mjs and
- * app/browser-workspace.mjs (same contract; they differ only in transport). A visible page, an explicit
+ * The one workspace state machine for every client, ported from
+ * app/browser-workspace.mjs (same contract; only the transport differs). A visible page, an explicit
  * sign-in acknowledgment and a successful read-only composer probe are required before the overlay unlocks;
  * every send is one user action with no retry; any session change invalidates pending work. Main thread only.
  */
@@ -149,7 +149,7 @@ class Workspace(
             WorkspaceEvent.Left -> if (s.provider != null && (s.authorized || s.ready)) {
                 update { it.copy(ready = false) }
                 lock()
-                report("The provider page left its site. Prompt overlay locked; reopen the provider.")
+                report("The provider page left its site. Prompt overlay locked; return to the provider or reopen it.")
             }
             is WorkspaceEvent.Result -> pending?.takeIf { it.id == event.id }?.let { request ->
                 pending = null; request.timer.cancel(); update { it }
@@ -193,6 +193,8 @@ class Workspace(
         val s = _state.value
         if (!s.ready || s.authorized || pending != null || s.opening) return
         val session = epoch
+        // Also makes a repeated identical failure a new message.
+        report("Checking the composer…")
         try {
             val result = request(check = true).await()
             if (session != epoch) return

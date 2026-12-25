@@ -79,4 +79,10 @@ class AppFilesTest {
         assertEquals(ids.size, ids.toSet().size)
         assertTrue(ids.all { it.startsWith("dl-") })
     }
+
+    @Test fun aDownloadStillInProgressKeepsItsName() {
+        val dir = java.nio.file.Files.createTempDirectory("dl").toFile()
+        val first = DownloadPolicy.uniqueFile(dir, "a.png")
+        assertEquals("a (1).png", DownloadPolicy.uniqueFile(dir, "a.png", setOf(first)).name)
+    }
 }

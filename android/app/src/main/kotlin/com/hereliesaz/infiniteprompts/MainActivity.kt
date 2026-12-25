@@ -50,11 +50,14 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        AzUpdateChecker.check(this, "HereLiesAz/infinite-prompts")
         // Something is on screen before any other work: a hang or failure below must show itself, never a black window.
         setContentView(notice("Infinite Prompts\nStarting…"))
         // After the first frame, so a slow WebView or model start cannot hold the window blank.
-        window.decorView.post { start() }
+        // The update check goes to GitHub; it never runs ahead of the app's own screen.
+        window.decorView.post {
+            start()
+            runCatching { AzUpdateChecker.check(this, "HereLiesAz/infinite-prompts") }
+        }
     }
 
     private fun start() {

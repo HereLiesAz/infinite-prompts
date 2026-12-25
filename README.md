@@ -4,7 +4,7 @@ An installable live image-provider browser with a prompt-generator overlay for p
 
 ## Android
 
-A native Android shell hosts the provider in a real WebView with the prompt overlay as a bottom sheet. See [Android app](docs/ANDROID.md); it is built and unit-tested but not yet run on a device.
+A native Android shell hosts the provider in GeckoView (WebView fallback) with a floating orb as the prompt interface. See [Android app](docs/ANDROID.md). It is published as APK prereleases, which a push to `main` currently creates automatically ([releasing](docs/RELEASE.md)).
 
 ## Quick start
 

@@ -1,4 +1,4 @@
-/** Canonical destinations shared with the extension at build time. */
+/** Web client destinations. app/ and extension/ copies must stay identical (ProvidersDriftTest). */
 export const providers = {
   midjourney:{name:'Midjourney',url:'https://www.midjourney.com/imagine',direct:true},
   chatgpt:{name:'ChatGPT',url:'https://chatgpt.com/',direct:false},

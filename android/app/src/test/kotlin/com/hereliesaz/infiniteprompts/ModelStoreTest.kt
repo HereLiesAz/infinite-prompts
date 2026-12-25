@@ -60,4 +60,12 @@ class ModelStoreTest {
         assertEquals(listOf("0000.part", "0001.part", "0002.part"), requests.map { it.substringAfterLast('/') })
         assertArrayEquals(whole, java.io.File(dir, "file.bin").readBytes())
     }
+
+    @Test fun anotherRevisionIsNotInstalled() {
+        val store = ModelStore(temp.root, served())
+        store.installEntries(listOf(entry)) {}
+        assertTrue(store.installed())
+        temp.root.walk().filter { it.isFile && it.readText().trim() == ModelManifest.REVISION }.forEach { it.writeText("older") }
+        assertFalse(store.installed())
+    }
 }

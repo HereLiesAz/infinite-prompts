@@ -19,6 +19,8 @@ import org.cef.callback.CefDownloadItem
 import org.cef.callback.CefDownloadItemCallback
 import org.cef.callback.CefQueryCallback
 import org.cef.handler.CefDownloadHandler
+import org.cef.handler.CefLoadHandler
+import org.cef.handler.CefRequestHandler
 import org.cef.handler.CefLifeSpanHandlerAdapter
 import org.cef.handler.CefLoadHandlerAdapter
 import org.cef.handler.CefMessageRouterHandlerAdapter
@@ -56,6 +58,11 @@ class BrowserHost(
     val session = ProviderSession(scope, composer, page) { events(it) }
 
     private val saving = ConcurrentHashMap<Int, File>()
+    /** The current main-frame load failed; Chromium still reports it as ended, which must not count as ready. */
+    @Volatile private var failed = false
+
+    /** Sign-in pop-ups share these handlers; only the provider page itself drives the workspace. */
+    private fun isPage(other: CefBrowser) = other.identifier == browser.identifier
 
     init {
         val router = CefMessageRouter.create(CefMessageRouter.CefMessageRouterConfig("cefQuery", "cefQueryCancel"))
@@ -63,28 +70,40 @@ class BrowserHost(
             override fun onQuery(browser: CefBrowser, frame: CefFrame, queryId: Long, request: String, persistent: Boolean, callback: CefQueryCallback): Boolean {
                 val origin = originOf(frame.url)
                 val main = frame.isMain
-                if (origin != null && origin in Providers.allOrigins && request.length <= MAX_MESSAGE) scope.launch { session.onComposerMessage(request, origin, main) }
+                if (isPage(browser) && origin != null && origin in Providers.allOrigins && request.length <= MAX_MESSAGE) scope.launch { session.onComposerMessage(request, origin, main) }
                 callback.success("")
                 return true
             }
         }, true)
         client.addMessageRouter(router)
         client.addLoadHandler(object : CefLoadHandlerAdapter() {
+            override fun onLoadStart(browser: CefBrowser, frame: CefFrame, transitionType: CefRequest.TransitionType?) {
+                if (isPage(browser) && frame.isMain) failed = false
+            }
+
             override fun onLoadEnd(browser: CefBrowser, frame: CefFrame, httpStatusCode: Int) {
-                if (frame.isMain) { val url = frame.url; scope.launch { session.onPageFinished(url) } }
+                if (isPage(browser) && frame.isMain && !failed) { val url = frame.url; scope.launch { session.onPageFinished(url) } }
+            }
+
+            override fun onLoadError(browser: CefBrowser, frame: CefFrame, errorCode: CefLoadHandler.ErrorCode, errorText: String, failedUrl: String) {
+                // ERR_ABORTED is a navigation replaced by another, not a broken page.
+                if (!isPage(browser) || !frame.isMain || errorCode == CefLoadHandler.ErrorCode.ERR_ABORTED) return
+                failed = true
+                scope.launch { session.onPageFailed() }
             }
         })
         client.addRequestHandler(object : CefRequestHandlerAdapter() {
-            /** Only HTTPS pages (and the blank page used when closing) are ever loaded; nothing else (file, javascript, http) navigates. */
             override fun onBeforeBrowse(browser: CefBrowser, frame: CefFrame, request: CefRequest, userGesture: Boolean, isRedirect: Boolean): Boolean =
-                !(Providers.navigable(request.url) || request.url == "about:blank")
+                !NavigationPolicy.allows(request.url, frame.isMain)
+
+            override fun onRenderProcessTerminated(browser: CefBrowser, status: CefRequestHandler.TerminationStatus) {
+                if (isPage(browser)) { failed = true; scope.launch { session.onPageFailed() } }
+            }
         })
         client.addLifeSpanHandler(object : CefLifeSpanHandlerAdapter() {
-            /** No second window: a sign-in popup loads in this page instead, when it is an allowed address. */
-            override fun onBeforePopup(browser: CefBrowser, frame: CefFrame, targetUrl: String, targetFrameName: String?): Boolean {
-                if (Providers.navigable(targetUrl)) browser.loadURL(targetUrl)
-                return true
-            }
+            /** A sign-in pop-up opens as its own window (it needs its opener); returning true refuses any other address. */
+            override fun onBeforePopup(browser: CefBrowser, frame: CefFrame, targetUrl: String, targetFrameName: String?): Boolean =
+                !NavigationPolicy.allowsPopup(targetUrl)
         })
         client.addDownloadHandler(object : CefDownloadHandler {
             override fun onBeforeDownload(browser: CefBrowser, item: CefDownloadItem, suggestedName: String, callback: CefBeforeDownloadCallback) {
@@ -92,7 +111,7 @@ class BrowserHost(
                     scope.launch { events(WorkspaceEvent.DownloadUnavailable) }
                     return // not continued: Chromium cancels it
                 }
-                val target = try { downloadsDir.mkdirs(); DownloadPolicy.uniqueFile(downloadsDir, suggestedName) } catch (_: Exception) { null }
+                val target = try { downloadsDir.mkdirs(); DownloadPolicy.uniqueFile(downloadsDir, suggestedName, saving.values.toSet()) } catch (_: Exception) { null }
                 if (target == null) { scope.launch { events(WorkspaceEvent.DownloadUnavailable) }; return }
                 saving[item.id] = target
                 callback.Continue(target.absolutePath, false)

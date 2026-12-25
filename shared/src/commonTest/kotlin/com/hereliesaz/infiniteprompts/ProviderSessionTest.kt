@@ -165,4 +165,23 @@ class ProviderSessionTest {
         assertFalse(r.session.isAuthorized)
         assertEquals("about:blank", r.page.url)
     }
+
+    @Test fun aLoadBackOnTheSiteAfterLeavingIsReadyAgain() = runTest {
+        val r = rig(); r.signedIn()
+        r.session.onPageFinished("https://login.example.com/")
+        r.session.lock() // what the workspace does on Left
+        r.events.clear()
+        r.session.onPageFinished("https://login.example.com/step2")
+        assertEquals(emptyList<WorkspaceEvent>(), r.events, "still off the site")
+        r.session.onPageFinished("https://chatgpt.com/")
+        assertEquals(listOf<WorkspaceEvent>(WorkspaceEvent.Ready("chatgpt", true)), r.events)
+        assertFalse(r.session.isAuthorized, "sign-in must be confirmed again")
+    }
+
+    @Test fun aFailedPageIsBlankAndDeauthorized() = runTest {
+        val r = rig(); r.signedIn()
+        r.session.onPageFailed()
+        assertFalse(r.session.isAuthorized)
+        assertEquals(WorkspaceEvent.Blank("chatgpt"), r.events.last())
+    }
 }

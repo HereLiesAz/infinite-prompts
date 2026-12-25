@@ -19,19 +19,31 @@ class AssociationGraph private constructor(
 ) {
     val size: Int get() = undirected.size
 
-    operator fun contains(word: String) = word.lowercase() in undirected
+    /** Stored spellings of words with no all-lowercase entry ("Africa", "ABC"), by their lowercase form. */
+    private val capitalised: Map<String, String> by lazy {
+        undirected.keys.filter { it != it.lowercase() && it.lowercase() !in undirected }
+            .sortedDescending().associateBy { it.lowercase() }
+    }
+
+    /** The stored spelling a query means: the lowercase entry when there is one, else the capitalised word. */
+    internal fun resolve(word: String): String {
+        val lower = word.lowercase()
+        return if (lower in undirected) lower else capitalised[lower] ?: lower
+    }
+
+    operator fun contains(word: String) = resolve(word) in undirected
 
     /** Strongest associates of [word], strongest first. */
     fun near(word: String, count: Int = 15): List<Pair<String, Double>> =
-        undirected[word.lowercase()].orEmpty().entries.sortedWith(compareByDescending<Map.Entry<String, Double>> { it.value }.thenBy { it.key })
+        undirected[resolve(word)].orEmpty().entries.sortedWith(compareByDescending<Map.Entry<String, Double>> { it.value }.thenBy { it.key })
             .take(count).map { it.key to it.value }
 
     /** Cheapest cost from [source] to every reachable word (one Dijkstra run). */
-    fun costsFrom(source: String): Map<String, Double> = search(source.lowercase(), null).first
+    fun costsFrom(source: String): Map<String, Double> = search(resolve(source), null).first
 
     /** Cheapest chain between two words, or null when either is unknown or unreachable. */
     fun path(from: String, to: String): AssociationPath? {
-        val x = from.lowercase(); val y = to.lowercase()
+        val x = resolve(from); val y = resolve(to)
         if (x !in undirected || y !in undirected) return null
         val (dist, prev) = search(x, y)
         val cost = dist[y] ?: return null
@@ -41,12 +53,12 @@ class AssociationGraph private constructor(
     }
 
     /** Direct strength of [cue] giving [response], or 0. */
-    fun direct(cue: String, response: String): Double = responses[cue.lowercase()]?.get(response.lowercase()) ?: 0.0
+    fun direct(cue: String, response: String): Double = responses[resolve(cue)]?.get(resolve(response)) ?: 0.0
 
     /** Cosine of the two words' response vectors, or null when either is not a cue here. */
     fun responseCosine(a: String, b: String): Double? {
-        val va = responses[a.lowercase()] ?: return null
-        val vb = responses[b.lowercase()] ?: return null
+        val va = responses[resolve(a)] ?: return null
+        val vb = responses[resolve(b)] ?: return null
         var dot = 0.0; var na = 0.0; var nb = 0.0
         for ((k, x) in va) { na += x * x; vb[k]?.let { dot += x * it } }
         for (x in vb.values) nb += x * x
@@ -131,6 +143,7 @@ class AssociationGraph private constructor(
 
 /** Cheapest association cost for every (tension, vehicle) pair whose concepts both have a cue word.
  * [rows] are concept rows (`id<TAB>ROLE<TAB>domain<TAB>bridges`); [words] is `id<TAB>word` text.
+ * A concept with no word entry is looked up by its id.
  * Returns `anchor<TAB>remote<TAB>cost` lines; pairs with an unknown word or no path are omitted (unknown, not zero).
  */
 fun associationCosts(graph: AssociationGraph, words: String, rows: List<String>): List<String> {
@@ -140,11 +153,11 @@ fun associationCosts(graph: AssociationGraph, words: String, rows: List<String>)
     val vehicles = parsed.filter { it[1] == "DOMAIN_VEHICLE" }.map { it[0] }
     val out = mutableListOf<String>()
     for (anchor in parsed.filter { it[1] == "PROBLEM_TENSION" }.map { it[0] }) {
-        val from = cue[anchor] ?: continue
+        val from = cue[anchor] ?: anchor.lowercase()
         if (from !in graph) continue
         val costs = graph.costsFrom(from)
         for (vehicle in vehicles) {
-            val cost = cue[vehicle]?.let { costs[it] } ?: continue
+            val cost = costs[graph.resolve(cue[vehicle] ?: vehicle)] ?: continue
             out.add("$anchor\t$vehicle\t$cost")
         }
     }

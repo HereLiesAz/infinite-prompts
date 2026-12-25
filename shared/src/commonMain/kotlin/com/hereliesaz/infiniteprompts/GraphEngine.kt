@@ -139,7 +139,7 @@ class GraphEngine(val catalog: GraphCatalog) {
                 val core = s("core") ?: continue
                 val anchor = s("anchor")?.takeIf { it in catalog.known } ?: continue
                 val remote = s("remote")?.takeIf { it in catalog.known } ?: continue
-                val bridges = (o["bridges"] as? JsonArray)?.map { (it as? JsonPrimitive)?.takeIf { p -> p.isString }?.content ?: return@loadHistory emptyList() } ?: continue
+                val bridges = (o["bridges"] as? JsonArray)?.map { (it as? JsonPrimitive)?.takeIf { p -> p.isString }?.content ?: "" } ?: continue
                 if (!bridges.all { it in catalog.mechanisms }) continue
                 val distance = (o["semanticDistance"] as? JsonPrimitive)?.doubleOrNull
                 out += Association(core, anchor, remote, bridges, distance, s("embeddingRevision"))

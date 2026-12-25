@@ -55,7 +55,11 @@ def build():
     app = read_rows("app-concepts.tsv")
     library = read_rows("library.tsv")
     rows = [list(r) for r in app]
-    seen = {r[0] for r in rows}
+    seen = set()
+    for r in rows:
+        if r[0] in seen:
+            raise ValueError(f"app-concepts.tsv: duplicate id {r[0]!r}")
+        seen.add(r[0])
     for fields in library:
         if fields[1] == "PROBLEM_TENSION":
             continue

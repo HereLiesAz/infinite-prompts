@@ -61,4 +61,11 @@ class PromptContextTest {
         assertFalse("no meaning" in PromptContext(idioms = idioms, idiomMinCosine = 0.5).blocks(listOf("threshold"), SynthesisMode.CREATIVE_WRITING))
         assertEquals("", PromptContext().blocks(listOf("threshold"), SynthesisMode.CREATIVE_WRITING))
     }
+
+    @Test fun oneIdiomFillsOnlyOneSlot() {
+        val idioms = "anyone's call\tfirst\tb:0.9\nAnyone's call\tsecond\tb:0.8\ncoin toss\tthird\tb:0.7"
+        val block = PromptContext(idioms = idioms).blocks(listOf("b"), SynthesisMode.CREATIVE_WRITING)
+        assertEquals(1, Regex("anyone's call", RegexOption.IGNORE_CASE).findAll(block).count())
+        assertTrue("coin toss" in block)
+    }
 }

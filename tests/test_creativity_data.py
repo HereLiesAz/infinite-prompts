@@ -1,5 +1,6 @@
 """The committed catalog module must match its sources and keep the pool rules."""
 import unittest
+from unittest import mock
 from pathlib import Path
 from scripts import creativity_data
 
@@ -23,6 +24,13 @@ class CreativityData(unittest.TestCase):
         self.assertEqual(roles["hysteresis"], "DOMAIN_VEHICLE")
         self.assertEqual(roles["hysteresis (mechanism)"], "MECHANISM_BRIDGE")
         self.assertIn("hysteresis (mechanism)", definitions)
+
+    def test_a_repeated_app_concept_is_rejected(self):
+        read = creativity_data.read_rows
+        with mock.patch.object(creativity_data, "read_rows",
+                               lambda name: read(name) + ([read(name)[-1]] if name == "app-concepts.tsv" else [])):
+            with self.assertRaisesRegex(ValueError, "duplicate id"):
+                creativity_data.build()
 
     def test_dataset_size_stays_within_budget(self):
         total = sum(p.stat().st_size for p in (ROOT / "creativity" / "data").rglob("*") if p.is_file())

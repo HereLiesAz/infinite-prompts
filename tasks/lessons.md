@@ -5,3 +5,7 @@
 - 0.1.3 was judged by builds and a launch test, not by a person's device: blank WebViews, no pop-up support and a bottom-sheet UI reached Az. The ideaz overlay is the stated UI model; copy its pattern (small floating card over the real site) before inventing a layout. Never `loadUrl("about:blank")` and reuse a WebView; a blank page needs a visible, actionable state, not silence.
 
 - 0.1.4 "lifted" the ideaz overlay by drawing its outline (a card that hides to an orb) in stock Material 3 with text-labelled buttons and `enabled = false`, and used neither convey nor conveyance, both of which Az named. When told which libraries and which app to build from: add the dependencies first, read the source app's actual components (orb, actions, theme, adapter), and reuse them; a lookalike in a different toolkit is the failure. Grep the diff for the named libraries before calling the UI done.
+
+## Licensing is the owner's
+
+- Do not change NOTICE files, licence or attribution wording, rights records, or which licensed data ships, in this repository or otherwise, even when an audit calls it a finding.

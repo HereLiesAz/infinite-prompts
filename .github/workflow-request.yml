@@ -41,8 +41,8 @@
 #
 requested:
   # Android release automation (docs/RELEASE.md). Reuses existing central names only; nothing new is requested.
-  # Staged, not live: the profile lives in HereLiesAz/workflows at release-requests/pending/ and runs only
-  # after Az approves a release.
+  # android-github-release is LIVE and publishes on pushes to main (docs/RELEASE.md). It should require CI or drop
+  # the push trigger. Play was staged at release-requests/pending/ for Az's approval.
   - android-github-release
   - android-play-release
   # Desktop release automation (docs/RELEASE.md): Windows, macOS and Linux installers from desktop/. Existing catalog

@@ -1,5 +1,11 @@
 package com.hereliesaz.infiniteprompts
 
+import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowInsetsCompat
+import kotlinx.coroutines.delay
 import android.annotation.SuppressLint
 import android.view.MotionEvent
 import android.widget.Toast
@@ -71,6 +77,9 @@ fun PromptScreen(controller: PromptController, model: LocalModelHost, study: Stu
     val busy by model.busy.collectAsState()
     val studyUi by study.state.collectAsState()
     val scope = rememberCoroutineScope()
+    val rootView = LocalView.current
+    val focusManager = LocalFocusManager.current
+    val keyboard = LocalSoftwareKeyboardController.current
     val orb = remember { OrbState() }
     val providerView by host.views.collectAsState()
     val popup by host.popup.collectAsState()
@@ -136,6 +145,16 @@ fun PromptScreen(controller: PromptController, model: LocalModelHost, study: Stu
     LaunchedEffect(ws.message) {
         if (ws.message.isNotBlank() && ws.message != WorkspaceState().message) Toast.makeText(context, ws.message, Toast.LENGTH_LONG).show()
     }
+    // The model, the study and the controller report here too; with the dialog closed there is no other place to show it.
+    val modelStatus by model.status.collectAsState()
+    val restingModelStatus = remember { model.status.value }
+    // Download progress arrives per block: announce it in steps of ten percent.
+    val modelNotice = Regex("^Local model: (\\d+)%").find(modelStatus)?.let { "Local model: ${it.groupValues[1].toInt() / 10 * 10}%" } ?: modelStatus
+    LaunchedEffect(modelNotice) { if (modelNotice != restingModelStatus) Toast.makeText(context, modelNotice, Toast.LENGTH_SHORT).show() }
+    LaunchedEffect(studyUi.message) { if (studyUi.message.isNotBlank()) Toast.makeText(context, studyUi.message, Toast.LENGTH_LONG).show() }
+    LaunchedEffect(prompt.status) {
+        if (!orb.dialogOpen && prompt.status.isNotBlank() && prompt.status != ws.message) Toast.makeText(context, prompt.status, Toast.LENGTH_LONG).show()
+    }
     // A change of context makes an open panel stale.
     LaunchedEffect(ws.provider, ws.blank, ws.authorized, prompt.sending) { closeImageReview() }
     LaunchedEffect(providerView, iconLoad, popup) { if (imageDigest != null) closeImageReview() else dropSequence++ }
@@ -183,6 +202,16 @@ fun PromptScreen(controller: PromptController, model: LocalModelHost, study: Stu
     }
 
     /** Every action, wherever it was pressed (the orb or its dialog). */
+    suspend fun settleViewport() {
+        fun keyboardUp() = ViewCompat.getRootWindowInsets(rootView)?.isVisible(WindowInsetsCompat.Type.ime()) == true
+        if (!keyboardUp()) return
+        focusManager.clearFocus(force = true)
+        keyboard?.hide()
+        var waits = 0
+        while (keyboardUp() && waits++ < 20) delay(50)
+        delay(200) // the page reflows to the full viewport
+    }
+
     fun perform(entry: OrbEntry) {
         when (entry.action) {
             OrbAction.OpenProvider, OrbAction.Retry -> runCatching { controller.workspace.open(prompt.provider) }.onFailure { controller.workspace.closeBrowser() }
@@ -192,8 +221,9 @@ fun PromptScreen(controller: PromptController, model: LocalModelHost, study: Stu
                     scope.launch { controller.workspace.confirm() }
                 }
             }
-            OrbAction.Generate -> scope.launch { controller.send(generateNew = true) }
-            OrbAction.SendCurrent -> scope.launch { controller.send(generateNew = false) }
+            // The composer point is a fraction of the page's viewport: the keyboard must be gone before it is used.
+            OrbAction.Generate -> scope.launch { settleViewport(); controller.send(generateNew = true) }
+            OrbAction.SendCurrent -> scope.launch { settleViewport(); controller.send(generateNew = false) }
             // Every time the text area opens it shows a new premise (generated, never sent).
             OrbAction.Prompt -> if (addingChunk) { addingChunk = false } else { orb.openDialog(); scope.launch { controller.generateSelected(controller.workspace.session()) } }
             OrbAction.NewPrompt -> scope.launch { controller.generateSelected(controller.workspace.session()) }

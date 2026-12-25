@@ -27,7 +27,7 @@ Az (2026-12-08): nothing currently in the Android UI may survive into the next r
 - [ ] 3. Acts: declare Open provider, Confirm sign-in, Generate & send, Send current prompt as conveyance Acts; port `toOfferPhase()`. Lock = Gate + escort, not `enabled = false`. Acts call the existing `PromptController.send` / `Workspace` paths; nothing new may reach the provider (AGENTS.md invariants).
 - [x] 4. Orb: delete `FloatingOverlay.kt`; port the ideaz orb (`Orb.kt`, `OrbActions.kt`, `OrbPlacement.kt`) and the pertinent-actions table below.
 - [x] 5. Move favorites, downloads, mechanism, model and study out of the one scroll into places reached from the orb.
-- [x] 6. Tests: extend `LaunchTest` (WebView present, orb present at launch, panel/actions present, locked state escorts, no send until probe); add adapter mapping test.
+- [ ] 6. Tests: extend `LaunchTest` (WebView present, orb present at launch, no send until probe: done). Not done: locked-state escorts (step 3 was never built) and an adapter mapping test.
 - [x] 7. Docs: `docs/ANDROID.md` layout and file table, `docs/STATUS.md`, `tasks/lessons.md`.
 - [ ] 8. Verify: this container has no Android SDK, so compile and tests run only in CI. Draft PR, read CI, report what ran. Not seen on a device until Az sees it.
 
@@ -49,3 +49,15 @@ Pertinent actions (proposal):
 ## Review (2026-12-08)
 
 Steps 1, 2, 4-7 written; 3 (conveyance Acts, Gate/escort) is NOT done: the lock is the action table, not an escort. Step 8: nothing compiled or run here (no Android SDK; Maven Central 429 earlier). CI is the first build. Not seen on a device.
+
+## Audit remediation (2026-12-25)
+
+130 findings across this repository and HereLiesAz/otherwise. Fixes land on `claude/magical-brahmagupta-rra0el` in both.
+
+- [x] Web client and extension composer (with tests)
+- [x] Android, shared, desktop (with tests)
+- [x] creativity/, build scripts, model pipeline
+- [x] Documentation and STATUS
+- [ ] otherwise: engines (Python, JS, Kotlin)
+- [ ] otherwise: data, release, docs (licensing excluded by Az)
+- [ ] Items needing the owner: central workflow triggers, registry credentials, branch protection, device verification

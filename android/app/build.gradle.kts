@@ -65,8 +65,8 @@ dependencies {
     implementation("androidx.compose.ui:ui")
     implementation("androidx.compose.material3:material3")
     implementation("androidx.compose.material:material-icons-extended:1.7.8")
-    // The design system and the action model. Pins are the ones HereLiesAz/ideaz uses (its gradle/libs.versions.toml).
-    implementation("com.github.HereLiesAz.convey:convey:d11cc9d6ab5f419b1a5fd4a0e09e9cb3d0f2d1e2")
+    // The design system and the action model. conveyance-core is the pin HereLiesAz/ideaz uses; convey is its release tag.
+    implementation("com.github.HereLiesAz.convey:convey:0.8.16")
     implementation("com.github.HereLiesAz.Conveyance:conveyance-core:4a02b42")
     implementation("androidx.activity:activity-compose:1.11.0")
     implementation("androidx.lifecycle:lifecycle-runtime-ktx:2.9.4")
@@ -120,3 +120,11 @@ val syncGraph by tasks.registering(Sync::class) {
 }
 android.sourceSets.getByName("main").assets.srcDir(graphOut.get().asFile)
 tasks.matching { it.name == "preBuild" }.configureEach { dependsOn(syncWeb, syncGraph, syncGecko) }
+
+/**
+ * A signed (publishable) release is built only after the tests, LaunchTest included: the release workflow lives in the
+ * central controller and runs no tests of its own. Unsigned smoke builds are not slowed down.
+ */
+if (System.getenv("KEYSTORE_FILE")?.isNotBlank() == true) {
+    tasks.matching { it.name == "assembleRelease" || it.name == "bundleRelease" }.configureEach { dependsOn("testDebugUnitTest") }
+}

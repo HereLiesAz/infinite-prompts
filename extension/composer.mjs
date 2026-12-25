@@ -55,22 +55,16 @@ export async function fillAndMaybeSubmit(adapter,prompt,submit,probe=false,targe
   if(location.protocol!=='https:'||!adapter.hosts.includes(location.hostname)||!input.isConnected||!writable(input)||value(input).trim()!==prompt.trim())return {state:'stop',reason:'Composer did not retain the exact prompt.'};
   if(!submit)return {state:'filled'};
   const usable=e=>visible(e)&&!e.disabled&&e.getAttribute('aria-disabled')!=='true';
-  const scope=input.closest('form')||input.closest('rich-textarea')?.parentElement||document;
+  // Never click an unrelated page-wide button: require a unique recognized submit control in the
+  // composer's own container, stopping before a container that also holds another writable field.
   let button;
-  if(target!==null){
-    // A manually identified field may not be the provider's usual composer. Never click an
-    // unrelated page-wide button: require a unique recognized submit control in its own container.
-    for(let container=input.parentElement;container&&container!==document.body&&container!==document.documentElement;container=container.parentElement){
-      const fields=[...container.querySelectorAll([...adapter.inputs,editableSelector].join(','))].filter(selectable);
-      if(fields.some(e=>e!==input&&!input.contains(e)&&!e.contains(input)))break;
-      const candidates=[...container.querySelectorAll('button')].filter(e=>usable(e)&&
-        (adapter.buttons.some(selector=>e.matches(selector))||adapter.labels.includes((e.innerText||'').trim().toLowerCase())));
-      if(candidates.length>1)break;
-      if(candidates.length===1){button=candidates[0];break;}
-    }
-  }else{
-    button=unique(adapter.buttons,usable);
-    if(!button){const candidates=[...scope.querySelectorAll('button')].filter(e=>usable(e)&&adapter.labels.includes((e.innerText||'').trim().toLowerCase()));if(candidates.length===1)button=candidates[0];}
+  for(let container=input.parentElement;container&&container!==document.body&&container!==document.documentElement;container=container.parentElement){
+    const fields=[...container.querySelectorAll([...adapter.inputs,editableSelector].join(','))].filter(selectable);
+    if(fields.some(e=>e!==input&&!input.contains(e)&&!e.contains(input)))break;
+    const candidates=[...container.querySelectorAll('button')].filter(e=>usable(e)&&
+      (adapter.buttons.some(selector=>e.matches(selector))||adapter.labels.includes((e.innerText||'').trim().toLowerCase())));
+    if(candidates.length>1)break;
+    if(candidates.length===1){button=candidates[0];break;}
   }
   if(!button)return {state:'filled',reason:'Recognized submit control not found; submit manually.'};
   button.click();return {state:'clicked'};

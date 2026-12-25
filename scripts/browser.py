@@ -19,15 +19,23 @@ def replace_once(source, old, new):
     return source.replace(old, new, 1)
 
 
+def composer_expression(composer):
+    """The send function alone, as a plain function expression for Runtime.evaluate."""
+    marker = "export async function fillAndMaybeSubmit"
+    if composer.count(marker) != 1:
+        raise ValueError("Shared composer implementation changed")
+    start = composer.index(marker)
+    # Only the top-level closing brace sits in column zero; later exports must not leak in.
+    end = composer.index("\n}\n", start) + 2
+    return composer[start:end].replace("export ", "", 1)
+
+
 def patch_guest(source):
     """Add only the parent-validated fixed composer protocol to the pinned VM."""
     target = source / "src" / "vm"
     composer = (ROOT / "extension" / "composer.mjs").read_text()
-    marker = "export async function fillAndMaybeSubmit"
-    if composer.count(marker) != 1:
-        raise ValueError("Shared composer implementation changed")
     # Serialize the original function, not a bundler's rewritten closure.
-    expression = composer[composer.index(marker):].replace("export ", "", 1).strip()
+    expression = composer_expression(composer)
     (target / "infinite-composer.mjs").write_text(composer)
     (target / "infinite-providers.mjs").write_text((ROOT / "app" / "providers.mjs").read_text())
     for name in ("guest-downloads.mjs", "download-evidence.mjs", "grammar.mjs", "feedback.mjs", "providers.mjs"):

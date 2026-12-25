@@ -93,7 +93,7 @@ object LocalPrompt {
     private val QUOTES = Regex("^[\"“]|[\"”]$")
     private val NEWLINE_OR_ANGLE = Regex("[\\r\\n<>]")
     private val LISTY = Regex("^[$WS]*(?:\\d+[.)]|[-*]|prompt:|here (?:is|are))", RegexOption.IGNORE_CASE)
-    private val MANIFEST = Regex("\\b(?:shape|appearance|depict|personify|visual metaphor|silhouett\\w*|monochromatic|lighting|composition)\\b", RegexOption.IGNORE_CASE)
+    private val MANIFEST = Regex("\\b(?:shap(?:es?|ed|ing)|appearances?|depict\\w*|personif\\w*|visual metaphors?|silhouett\\w*|monochrom\\w*|lighting|compositions?)\\b", RegexOption.IGNORE_CASE)
 
     /** Reject mechanically obvious failures. Returns the cleaned premise, or null. */
     fun cleanPremise(raw: String?, avoid: List<String> = emptyList()): String? {
@@ -103,7 +103,8 @@ object LocalPrompt {
         text = JsText.trim(text.replace(QUOTES, ""))
         if (text.length < 15 || text.length > 360 || NEWLINE_OR_ANGLE.containsMatchIn(text) || LISTY.containsMatchIn(text) || MANIFEST.containsMatchIn(text)) return null
         if (!text.last().let { it == '.' || it == '!' || it == '?' }) text += "."
-        if (avoid.any { JsText.trim(it).lowercase() == text.lowercase() }) return null
+        // The precedents shown to the model are never original output.
+        if ((EXAMPLES + avoid).any { JsText.trim(it).lowercase() == text.lowercase() }) return null
         return text
     }
 

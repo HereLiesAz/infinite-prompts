@@ -86,7 +86,7 @@ test('compiled association index reproduces the bundled SWOW graph and feeds rem
   const plain=rankAssociations(rows,[]).map(x=>x.split('\t'));
   const weighted=rankAssociations(rows,[],[],costs,0.25).map(x=>x.split('\t'));
   assert.deepEqual(plain.map(x=>x[6]),['','']);assert.ok(weighted.every(x=>Number(x[6])>0));
-  for(const p of plain)assert.ok(weighted.find(w=>w[1]===p[1])[2]>=p[2]);
+  for(const p of plain)assert.ok(Number(weighted.find(w=>w[1]===p[1])[2])>=Number(p[2]));
   assert.ok(weighted.some(w=>Number(w[2])>Number(plain.find(p=>p[1]===w[1])[2])),'remoteness must raise at least one score');
 });
 

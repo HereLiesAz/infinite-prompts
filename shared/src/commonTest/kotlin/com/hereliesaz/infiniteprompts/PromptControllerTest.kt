@@ -53,6 +53,23 @@ class PromptControllerTest {
         assertEquals(0, r.fake.sent.size)
     }
 
+    @Test fun aPastedBackSuffixIsNeverDoubled() = runTest {
+        val r = Rig(this)
+        r.authorize("flux")
+        r.c.setPremise("A quiet harbor. ${Grammar.SUFFIX} ${Grammar.SUFFIX}")
+        assertEquals("A quiet harbor.", r.c.state.value.core)
+        r.c.setSuffix("noir")
+        r.c.setPremise("A film noir") // the user's own words, not a pasted suffix
+        assertEquals("A film noir", r.c.state.value.core)
+        r.c.setPremise("A quiet harbor. noir")
+        val sending = async { r.c.send(generateNew = false) }
+        runCurrent()
+        val (id, _, prompt) = r.fake.sent.single()
+        assertEquals("A quiet harbor. noir", prompt)
+        r.c.workspace.onEvent(WorkspaceEvent.Result(id, true, "clicked", "ok"))
+        sending.await()
+    }
+
     @Test fun anEditedSuffixIsSentPersistedAndKeptWithItsDispatch() = runTest {
         val r = Rig(this)
         r.authorize("flux")
@@ -135,7 +152,7 @@ class PromptControllerTest {
         val prompt = "Liked by download. ${Grammar.SUFFIX}"
         store.put(DownloadEvidence.KEY, """{"dispatches":[{"id":"d1","provider":"flux","prompt":"$prompt"}],"downloads":[{"id":"x1","filename":"a.png","bytes":5,"attribution":{"id":"d1","provider":"flux","prompt":"$prompt"}}]}""")
         val loaded = PromptController(backgroundScope, Fake(), { "x" }, store, { 0.5 })
-        assertEquals(listOf(Rating("Liked by download.", 1), Rating("Old rejection.", -1)), loaded.learningRatings())
+        assertEquals(listOf(Rating("Old rejection.", -1), Rating("Liked by download.", 1)), loaded.learningRatings())
         loaded.setPremise("Liked by download."); loaded.vote(-1)
         assertEquals(-1, loaded.learningRatings().first { it.core == "Liked by download." }.vote)
         loaded.attribute("x1", null)
