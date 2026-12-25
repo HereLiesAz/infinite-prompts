@@ -1,6 +1,8 @@
 # Releasing the Android app
 
-Nothing here publishes by itself. A release (GitHub prerelease or Play) happens only when Az says so.
+**Pushes to `main` currently publish automatically.** `android-github-release.yml` runs on any push to `main` touching `android/`, `shared/`, `app/`, `creativity/`, `vendor/` or `version.properties`, and publishes a signed APK prerelease without waiting for CI. Treat every such merge as a release. This contradicts the rule in [AGENTS.md](../AGENTS.md) (no release before the launch is walked through on a device).
+
+The trigger lives in `HereLiesAz/workflows` (`registry/<repository-id>/`), so editing the tracker here changes nothing: there it must either require this repository's CI to pass or drop the push trigger. The only in-repo guard is that a signed `assembleRelease`/`bundleRelease` runs the unit tests first; whether the central workflow builds through those tasks has not been checked. Play and desktop releases were not observed to publish on their own.
 
 ## Who does what
 
@@ -8,7 +10,7 @@ Nothing here publishes by itself. A release (GitHub prerelease or Play) happens 
 | --- | --- |
 | Build, version and signing wiring | this repository: `android/app/build.gradle.kts`, `version.properties` |
 | Release automation (build, sign, publish) | `HereLiesAz/workflows`: `android-github-release.yml`, `android-play-release.yml`; requested in `.github/workflow-request.yml` |
-| Release profile (what to build, where the outputs are) | staged in `HereLiesAz/workflows` at `release-requests/pending/infinite-prompts-android-*.json`; copied to the live path only on approval |
+| Release profile (what to build, where the outputs are) | in `HereLiesAz/workflows`; the Play profile was staged at `release-requests/pending/`. The GitHub prerelease profile is evidently live (18 releases), which was not checked in the controller |
 
 ## Contract with the central workflows
 
@@ -28,7 +30,7 @@ Nothing here publishes by itself. A release (GitHub prerelease or Play) happens 
 
 # Releasing the desktop app
 
-Nothing here publishes by itself. A release happens only when Az says so.
+A desktop release is meant to happen only when Az says so. The gate added for Android does not cover it.
 
 | Piece | Where |
 | --- | --- |

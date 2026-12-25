@@ -6,18 +6,17 @@
 npm test
 node --check app/app.mjs
 node --check app/model-worker.mjs
-node --check app/android-workspace.mjs
 node --check app/sw.js
 node --check extension/background.mjs
 ```
 
-Android shell (JDK 17 or 21, Android SDK 36): `cd android && ./gradlew :app:testDebugUnitTest :app:assembleDebug`. The Android JVM tests cover the composer script, the model store (verified install and resume) and path safety; provider host matching and the model manifest are tested in the shared module (next paragraph); tests/android-shell.test.mjs fails if the native provider URLs or the model revision, weight size and digest drift from the web ones (provider hosts are checked only by the JVM tests, which `npm test` and CI do not run). On-device behavior is covered only by the checklist in [ANDROID.md](ANDROID.md).
+Android shell (JDK 17 or 21, Android SDK 36): `cd android && ./gradlew :app:testDebugUnitTest :app:assembleDebug`. The Android JVM tests cover launch (`LaunchTest`, `DefaultHostLaunchTest`; see [ANDROID.md](ANDROID.md)), the orb action table, the model store, the Gecko manifest, image saving and bookmark icons. CI runs them (`android-test`). Provider host matching and the model manifest are tested in the shared module; `tests/android-shell.test.mjs` fails if native provider URLs, per-provider flags or the model revision, size and digest drift from the web ones. On-device behavior is covered only by the checklist in [ANDROID.md](ANDROID.md). Desktop: `./android/gradlew -p desktop test`.
 
 Shared module (JDK 17 or 21): `gradle -p shared jvmTest compileKotlinWasmJs` (CI runs it with the Android wrapper: `android/gradlew -p shared --no-daemon jvmTest compileKotlinWasmJs`). `ProvidersCommonTest` covers navigation rules, exact host matching and the prompt rule; `ProvidersDriftTest` fails if `app/providers.mjs`, `extension/providers.mjs` or the composer adapter hosts differ from the shared table. The former Android `ProvidersTest` and `ModelManifestTest` moved here; `ModelManifestTest` parses the committed `vendor/lfm3/manifest.json` and rejects wrong revision, file set, weights, chunk names and malformed input with `IllegalArgumentException`.
 
 `FeedbackTest` and `GrammarTest` port `feedback.test.mjs` and `grammar.test.mjs`; `GrammarParityTest` replays the seeded runs and scores committed in [tests/fixtures/grammar-golden.json](../tests/fixtures/grammar-golden.json) and requires identical premises, families and bit-identical scores. [grammar-golden.test.mjs](../tests/grammar-golden.test.mjs) fails if the fixture no longer matches the JavaScript; regenerate deliberately with `UPDATE_GOLDEN=1 node --test tests/grammar-golden.test.mjs` and review the diff.
 
-The target [CI workflow](../.github/workflows/ci.yml) uses Node 22 and Python 3.12 and runs these commands with no model download. The original source baseline contains eight Node tests and two Python tests, counted from the four test files.
+The target [CI workflow](../.github/workflows/ci.yml) uses Node 22 and Python 3.12 and runs `npm test` with no model download (72 Node and 24 Python tests at `ef453cf`).
 
 | Test file | Coverage |
 | --- | --- |
@@ -29,12 +28,13 @@ The target [CI workflow](../.github/workflows/ci.yml) uses Node 22 and Python 3.
 | [feedback-ui.test.mjs](../tests/feedback-ui.test.mjs) | Actual application handlers, persistence, independent bookmarks and selection after editing/restoring/reload |
 | [bridge.test.mjs](../tests/bridge.test.mjs) | Retired extension rejects dispatch and has no website permissions |
 | [browser-workspace.test.mjs](../tests/browser-workspace.test.mjs) | Relay and frame validation, source checks, mandatory overlay visibility, login acknowledgment, composer probe, single submit request, stale session rejection and no alternative entry point |
-| [android-workspace.test.mjs](../tests/android-workspace.test.mjs) | Android overlay contract through a fake native bridge: locked until ready plus probe, stale provider events, single send, rejection locking, close and leave invalidation, download filtering, formatted-length limit |
-| [android-workspace-regression.test.mjs](../tests/android-workspace-regression.test.mjs) | Android overlay edge cases: 75 s request and probe timeouts, malformed and replayed native events, stale session numbers after relock, reopen/close races, panel toggle and re-expand on lock, download-unavailable, bridge detection, blob-to-share-sheet interception |
+| [injected-composer.test.mjs](../tests/injected-composer.test.mjs) | The expression the WASM guest build injects parses and runs |
+| [service-worker.test.mjs](../tests/service-worker.test.mjs) | Network-first app code and graph data with offline fallback; cache-first model assets |
 | [branding.test.mjs](../tests/branding.test.mjs) | Public title, installed name, unchanged manifest ID, extension and package names; added with branding correction |
-| [test_model.py](../tests/test_model.py) | Chunk reconstruction, tampering, preservation of previous output, wrong weight manifest |
+| [test_model.py](../tests/test_model.py) | Chunk reconstruction, tampering, truncated downloads, pinned revision, file set and digests, the site size guard |
+| [test_output_guard.py](../tests/test_output_guard.py) | Build output never replaces a source directory |
 
-The initial [GitHub CI run](https://github.com/HereLiesAz/infinite-prompts/actions/runs/47061989875) completed successfully. These tests do not exercise actual browser inference, service worker caching, the full vendoring/build pipeline or authenticated provider DOM interactions.
+The initial [GitHub CI run](https://github.com/HereLiesAz/infinite-prompts/actions/runs/47061989875) completed successfully. These tests do not exercise actual browser inference, service worker behaviour in a real browser, the full vendoring/build pipeline or authenticated provider DOM interactions.
 
 ## Manual acceptance
 

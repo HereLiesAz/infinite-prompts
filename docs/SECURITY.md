@@ -8,9 +8,11 @@ Provider dispatch intentionally transfers the current prompt to the live third-p
 
 The legacy extension is retired and has no website permissions. Guest protocol 3 requires a visible guest window, user sign-in acknowledgment and successful read-only composer probe before sending. No credentials are captured. The user acknowledges login; the probe is not account authentication. The guest validates the destination and exact composer text again before a single submit click. Failed and ambiguous requests are never retried automatically.
 
+The web and desktop/Android send paths click only a recognized submit control in the composer's own container. The Android app asks GitHub for newer releases of this repository on startup; no prompt or account data is sent. Android saves images itself and sends each redirect hop only that address's cookies.
+
 ## Supply chain and publication
 
-The model revision and external weight checksum are pinned; remaining model assets are verified against the generated manifest. This detects corruption, not a malicious but correctly pinned upstream model or compromised manifest/source together. Review the license and origin before committing model assets. The npm direct dependency is pinned; transitive dependencies remain unlocked. The application has no formal independent security audit.
+The model revision and every file's size and digest are pinned in `scripts/model.py`, and truncated downloads are rejected. This detects corruption and manifest tampering, not a malicious but correctly pinned upstream model or compromised source. Review the license and origin before committing model assets. The npm direct dependency is pinned; transitive dependencies remain unlocked. The application has no formal independent security audit.
 
 The repository is public at the documentation baseline. Public Git history can retain large assets even if removed later. GitHub Pages does not provide private access merely because the user intends personal use. Confirm visibility and license terms before deployment. Do not place secrets or prompt histories in the repository or site. The proposed deployment workflow must remain target-local and avoid inheriting central credentials. The site size guard is a publication constraint, not a security sandbox.
 

@@ -1,37 +1,31 @@
 # Android app
 
-A native Kotlin shell (`android/`, application ID `com.hereliesaz.infiniteprompts`) that keeps the product invariant: the app is a prompt overlay on a visible, live image-provider browser. There is no relay and no separate control page: the provider site loads in the device's own WebView, you sign in normally, and the prompt panel floats over it. (The WASM Chromium guest and Wisp relay are a PWA-only workaround for a web page's inability to embed another site.)
+A native Kotlin shell (`android/`, application ID `com.hereliesaz.infiniteprompts`) that keeps the product invariant: the app is a prompt overlay on a visible, live image-provider browser. There is no relay and no separate control page. The provider site loads in GeckoView (the device WebView is the fallback), you sign in normally, and a floating orb is the whole prompt interface. (The WASM Chromium guest and Wisp relay are a PWA-only workaround for a web page's inability to embed another site.)
 
 ## Layout
 
-The provider page fills the window under a slim provider bar, and the prompt panel floats over it:
-
 ~~~text
 +-----------------------------+
-| provider bar (Compose)      |  provider picker, Open/Close, "I have signed in", Hide/Show prompts, status
+| guidance strip              |  what to do now; a stable height, never covering the page
 +-----------------------------+
-| provider WebView            |  the real site, full height; persistent sign-in; only a message-only result listener
-|                             |
-|  +-----------------------+  |
-|  | prompt panel          |  |  Compose bottom sheet floating over the page, after the console sheet and orb of HereLiesAz/ideaz (`PanelSheet.kt`): half height from launch, handle taps or drags between peek, half and full, hide leaves a draggable orb that restores it; send controls disabled until sign-in is confirmed
-|  | (Compose)             |  |  and the composer probe passes; "Hide prompts" removes it and exposes the whole site
-|  +-----------------------+  |
+| provider page               |  the real site; persistent sign-in; results come back over a message-only channel
+|                      (orb)  |  the orb: actions and the premise dialog; draggable
 +-----------------------------+
 ~~~
 
-Compose and the WebView are siblings in one window, so touches outside the panel reach the site. There is no second WebView, no bundled web client and no native bridge object for any page.
+There is no provider bar, bottom sheet or panel: locked or unusable actions are not offered (see the conflict with AGENTS.md recorded in [status](STATUS.md)). No web client is bundled and no page gets a native object with any capability. Before a send or a generate-and-send, the keyboard is dismissed and the viewport left to settle, because the composer target is a fraction of the page's viewport.
 
 ## What runs where
 
 | Piece | Responsibility |
 | --- | --- |
-| [shared/](../shared/) `Workspace`, `WorkspaceTransport`, `WorkspaceEvent` | The one state machine: lock, confirm, send, 75 s timeout, session invalidation. Ported from `app/android-workspace.mjs` (still guarding the web client until it moves) |
+| [shared/](../shared/) `Workspace`, `WorkspaceTransport`, `WorkspaceEvent` | The one state machine: lock, confirm, send, 75 s timeout, session invalidation. First ported from a JavaScript Android overlay that has since been deleted; the web client has its own machine in `app/browser-workspace.mjs` |
 | [shared/](../shared/) `PromptController` | Everything the panel does: generation, favorites, reversible votes, download attribution, the single dispatch path; persists under the PWA's `otherwise.*` keys |
 | [shared/](../shared/) `DownloadEvidence`, `EvaluationStudy`, `Grammar`, `Feedback` | Ported pure logic with golden parity against the JavaScript |
 | `PromptScreen.kt` | The Compose UI over `PromptController.state`; no logic of its own. The page and convey's orb (`compose.conveyance.orb`, lifted from IDEaz): the orb is a menu and a dialog and is the whole interface; its face is the app icon. The dialog (`OrbDialogContent.kt`, convey's `OrbDialog`) holds a premise text area, which opens on a freshly generated premise (never sent), and, under it, chips of saved suffix chunks (tap one to put it in the suffix or take it out; the standard suffix is pre-split into four; press + beside the chips to temporarily reuse the premise field for a new chunk; the check saves it (blank cancels), restoring the untouched premise; hold a chip to enter management, then use each x to delete or drag horizontally to reorder, and press the check to finish; saved chip order persists separately from the authored suffix) above a suffix text area (the style suffix added to every premise, persisted; blank means the standard `Grammar.SUFFIX`; each dispatch keeps the suffix it was sent with, so download evidence still ties an image to its exact prompt); tapping the text area swaps the orb's buttons for prompt generation. A caption (`guidance`) says what to do when the page is blank, loading, waiting on sign-in, or reviewing images. It occupies a stable measured strip above the provider viewport rather than covering website controls; changing sign-in state does not resize the viewport used by the composer target |
 | `OrbActions.kt` | The pertinent-actions table: `orbActions(OrbContext)` returns only what applies now, Hero first. Anything unusable at the moment is not offered (Back with no history, Send current without a premise, model actions without a model, Run study when locked). The star opens the places: one button per linked image generator (its cached favicon, falling back to a monogram), then the user's saved pages (`Bookmarks`, https only, browse-only: no composer, nothing is ever sent to them), then Save this page. There is no Close button; tapping the orb closes the menu. While the text area has focus the orb offers `generationActions`: Another premise, Send current, Keep/Like/Dislike, source, mechanism, model, downloads, study. Downloads are Link (newest download to newest sent prompt) and Remove; the study is Run (defaults, current provider, version `unspecified`) and two exports. Unit-tested without a screen |
 | `Theme.kt` | The IDEaz palette and the one `ConveySystem` |
-| `ProviderHost.kt` | The provider WebView and the `WorkspaceTransport`: navigation policy (HTTPS only), sign-in pop-up windows, blank-page detection, composer probe loop, send, download observation |
+| `GeckoProviderHost.kt`, `ProviderHost.kt` | The page host (GeckoView by default, WebView as fallback) and the `WorkspaceTransport`: navigation policy (HTTPS only), sign-in pop-ups, blank-page and load-failure detection, composer probe, send, downloads through `ImageSaver` |
 | `MainActivity.kt` | Wires host, controller and screen; back navigation; the share sheet for exports |
 | `ComposerScript.kt` | Builds the page script from `extension/composer.mjs` (bundled as `composer.js`); the prompt is a quoted literal |
 | [shared/](../shared/) `Providers` | Fixed provider ids, URLs, hosts and prompt rule. Native code owns destinations; the UI names only an id |
@@ -40,16 +34,16 @@ Compose and the WebView are siblings in one window, so touches outside the panel
 
 ## Flow
 
-1. The app opens the selected provider at launch (**Open provider** reopens it after Close or a provider change). The real site loads full-screen under the provider bar, with the orb already on it; locked, it offers only Open provider, I have signed in and Places. Sign in there.
+1. The app opens the selected provider at launch. The page loads with the orb on it; locked, the orb offers only what can be done now, such as Open provider, I'm signed in and Places. Sign in there.
 2. Drag the orb inside the provider's empty prompt input after signing in, tap the orb, then **I'm signed in**. The read-only probe uses the circle's center (not the check button or menu) to hit-test the live browser viewport, including a user-selected editable text field when the fixed provider selectors no longer match. The HTTPS host and an empty, visible, writable field are still required; no other field is substituted. Only then does the orb offer Generate, Prompt and Send. The selected point and the probe's page/element identity are rechecked before a send; if the composer moves away or changes, reposition the orb and confirm again.
 3. The orb's **Generate and send** or **Send current prompt** is one user action: native code re-checks the host, inserts the prompt, requires the composer to retain it (compared trimmed), and attempts one recognized submit click in the selected field's own container. If that control cannot be identified unambiguously, the text is left for manual submission and the overlay relocks. There is no retry. A click is not evidence of an accepted generation.
-4. Closing the browser, changing provider, a probe or send failure, or the page leaving the provider's site locks the overlay and discards the session.
+4. Changing provider, a probe or send failure, or the page leaving the provider's site locks the overlay and discards the session. After leaving the site, loading a page back on it offers sign-in confirmation again.
 
-Page-to-native results arrive through `WebViewCompat.addWebMessageListener`, restricted to the four provider origins, main frame only, and matched to the request in flight. The listener is the one object injected into provider pages. It has no capabilities, but the page can see it and the request id, so a hostile page could forge a probe or send result; the composer logic also runs in the page, so its answers are self-reported (as in the retired WASM guest). Forgery can mislead the overlay about that site only; it grants nothing else. A security review of this boundary is still owed (see AGENTS.md).
+Page-to-native results arrive, on the default GeckoView host, through the built-in extension's native messaging (`infiniteHost`), and on the WebView fallback through `WebViewCompat.addWebMessageListener` (`__infiniteHost`); both are restricted to the four provider origins, main frame only, and matched to the request in flight. Neither channel has any capability beyond carrying a result. The composer logic runs with the page, so its answers are self-reported, and a hostile page could mislead the overlay about that site only. A security review of both boundaries is still owed (see AGENTS.md).
 
 ## Local model
 
-Source "Patterns" (grammar) needs nothing. Source "On-device model" generates a premise with the pinned LFM3 q4f16 checkpoint on native ONNX Runtime (pinned 1.30.0). The user installs the model explicitly (about 900 MB, per-chunk and whole-file SHA-256, resumable; mind mobile data), then `LocalModelHost` loads it off the main thread behind the shared `InferenceEngine`. Without an installed model the on-device source fails visibly; it never falls back to patterns or a remote service. `OrtDecoder.kt` carries the per-layer conv and KV state between steps (fp16 in and out). Graph-guided modes return later and need the creativity engine on the JVM. ARM execution, speed and memory are unverified: only the x86 spike has run this graph.
+Source "Patterns" (grammar) needs nothing. Source "On-device model" generates a premise with the pinned LFM3 q4f16 checkpoint on native ONNX Runtime (pinned 1.30.0). The user installs the model explicitly (about 900 MB, per-chunk and whole-file SHA-256, resumable; mind mobile data), then `LocalModelHost` loads it off the main thread behind the shared `InferenceEngine`. Install and Load are offered in every source mode, and model and study progress and failures are shown as toasts. Without an installed model the on-device source fails visibly; it never falls back to patterns or a remote service. `OrtDecoder.kt` carries the per-layer conv and KV state between steps (fp16 in and out). Graph-guided modes return later and need the creativity engine on the JVM. ARM execution, speed and memory are unverified: only the x86 spike has run this graph.
 
 ## Build
 
@@ -62,29 +56,29 @@ cd android
 ./gradlew :app:assembleRelease :app:bundleRelease   # unsigned unless the release workflow injects the key
 ~~~
 
-The only web asset packaged is `extension/composer.mjs` as `composer.js`. Versions come from the repository's `version.properties` (`a.b.c.d`); the central release workflows pass `-PversionCodeOverride` and `-PversionNameOverride`, and signing is injected through `KEYSTORE_FILE`, `KEYSTORE_PASSWORD`, `KEY_ALIAS` and `KEY_PASSWORD`. The repository root carries a `gradlew` shim that delegates to `android/gradlew`: the central workflows run `chmod +x gradlew` at the root before the profile's own `cd android && ./gradlew ...` build, and the first release run (workflows run 47769368757) failed there for want of that file.
+The web assets packaged are `extension/composer.mjs` (as `composer.js`, and inside the Gecko extension); the concept catalog from `creativity/data/graph` is packaged too. Versions come from the repository's `version.properties` (`a.b.c.d`); the central release workflows pass `-PversionCodeOverride` and `-PversionNameOverride`, and signing is injected through `KEYSTORE_FILE`, `KEYSTORE_PASSWORD`, `KEY_ALIAS` and `KEY_PASSWORD`. When `KEYSTORE_FILE` is set, `assembleRelease` and `bundleRelease` first run the unit tests, `LaunchTest` included. The repository root carries a `gradlew` shim that delegates to `android/gradlew`: the central workflows run `chmod +x gradlew` at the root before the profile's own `cd android && ./gradlew ...` build, and the first release run (workflows run 47769368757) failed there for want of that file.
 
 ## Pop-ups and blank pages
 
-- The page may open windows (`setSupportMultipleWindows`, `javaScriptCanOpenWindowsAutomatically`, third-party cookies on). `onCreateWindow` hosts the pop-up in a second WebView above the page ("Sign in", with Close); `window.close()` (`onCloseWindow`) or Back closes it. The pop-up is HTTPS-only, has the page's cookies, and has no native listener, so it can message nothing. One pop-up at a time.
+- On the WebView fallback the page may open windows (`setSupportMultipleWindows`, third-party cookies on). `onCreateWindow` hosts the pop-up in a second WebView above the page ("Sign in", with Close); `window.close()` or Back closes it. The pop-up is HTTPS-only, has the page's cookies, and has no native listener. One pop-up at a time.
 - A plain-http redirect (common in sign-in chains) is reloaded as https, not dropped; other non-https schemes are refused. The page's file picker (`onShowFileChooser`) opens the system chooser, and cookies are flushed after every page so sign-in survives the process.
 - The workspace's status and failures reach the user as a system toast (the orb has no text area); the orb-only rewrite had left them invisible. `X-Requested-With` is suppressed (empty allow-list) so Google sign-in is less likely to refuse the embedded view; unverified on a device.
-- Page host: `GeckoProviderHost` (GeckoView, Firefox's engine) is the default; `ProviderHost` (system WebView) is the fallback if the engine fails to start and the host under test. Both implement `PageHost`. Gecko gives passkeys (needs Google Play Services), Google sign-in, pop-ups, redirects and service workers.
+- Page host: `GeckoProviderHost` (GeckoView, Firefox's engine) is the default; `ProviderHost` (system WebView) is the fallback if the engine fails to start. Both implement `PageHost`. If the built-in composer extension fails to install, the site still loads, locked, and Retry installs it again.
 - Composer in Gecko: a built-in WebExtension (`android/app/gecko-ext`, assembled with `extension/composer.mjs` by `syncGecko`) runs the adapters as a content script on the provider origins and talks to the host over native messaging (`infiniteHost`). `GeckoExtensionTest` pins the manifest to `Providers.allOrigins`.
 - Size: the APK ships arm64-v8a and x86_64 only; GeckoView adds roughly 100 MB per ABI.
 - Not verified: nothing here has run on a device. WebView limits: WebAuthn is off and PWA install, standalone display and web push are unavailable.
 - The user agent drops the `; wv` and `Version/x.x` markers, which Google sign-in and bot checks use to refuse or blank embedded WebViews.
-- A page is reported blank when the main frame errors, the renderer dies, or (12 s and 30 s after load starts) it has no visible text and almost no elements. The workspace locks and says: "The page is blank. Close the app completely, then open it again. Or try Retry." Retry opens the provider again in a fresh WebView. Close also builds a fresh WebView (reusing one after `about:blank` is the suspected cause of the blank page on reopen; unconfirmed on a device).
+- A page is reported blank when the main frame fails to load, the renderer dies, the composer extension is still unconnected 30 s after the load starts (Gecko), or the page has no visible content (WebView). The workspace locks and offers Retry.
 
 ## Limits
 
 - Unverified on a device or emulator: no Android runtime was available when this was written. Run the checks below before relying on it.
 - Google sign-in refuses embedded WebViews, which can block Gemini. Other providers' sign-in flows are unverified.
 - Provider DOMs change; the composer adapters fail closed rather than falling back to a generator. Midjourney prohibits automated interaction; this does not bypass login, CAPTCHAs or limits.
-- Only image downloads from HTTPS URLs during a confirmed session are saved (Android's DownloadManager, public Downloads folder, with the page's cookies); everything else, including `blob:` downloads, is refused and reported as unobservable. Third-party cookies are enabled in the provider view because sign-in redirects need them.
+- Only HTTPS images are saved, during a confirmed session: the name needs an image extension, and any stated type must be an image (`DownloadRules`, shared with desktop). Both hosts save through `ImageSaver` to Downloads (app-private Downloads below API 29); a failed copy is removed, and each redirect gets only its own cookies. There is no `DownloadManager` notification. `blob:` downloads are refused and reported as unobservable.
 - Prompts are limited to 8000 characters after provider formatting; refusals are reported at once rather than timing out.
 - A 900 MB model on low-memory devices remains a hazard once native inference lands.
-- Release automation must follow `.github/WORKFLOW_POLICY.md`: the release workflows live in HereLiesAz/workflows and are requested in `.github/workflow-request.yml`; nothing is published without Az's go-ahead.
+- Release automation follows `.github/WORKFLOW_POLICY.md`. **A push to `main` that touches the app currently publishes a signed APK prerelease automatically** (see [releasing](RELEASE.md)).
 
 ## Device acceptance checklist
 
@@ -97,11 +91,11 @@ The only web asset packaged is `extension/composer.mjs` as `composer.js`. Versio
 
 ## Launch test
 
-`LaunchTest` (Robolectric, API 34, part of `:app:testDebugUnitTest` in CI) starts the real `MainActivity` and fails on a blank launch: one WebView in the window, the provider bar and the prompt panel present, the provider opened without a tap, send controls disabled while locked, and the panel shrinking to a peek, hiding to the orb and coming back. It cannot prove that a site renders or that sign-in works; that needs a device.
+`LaunchTest` (Robolectric, API 34, part of `:app:testDebugUnitTest` in CI) starts the real `MainActivity` with the WebView host substituted, because GeckoView's native libraries do not load there. It checks that the page area and orb are present with exactly one WebView, the provider URL is loaded without a tap, nothing sendable is offered while locked, the guidance strip does not cover the page, and Places lists the other providers. `DefaultHostLaunchTest` launches with the shipped host factory and checks the page area and guidance exist. Neither shows that GeckoView renders a site; that needs a device.
 
 ## Startup
 
-`MainActivity` draws a plain View screen ("Starting…") before anything else, then starts the WebView, the controller and the Compose UI after the first frame. If that startup throws, the screen shows the exception instead of going black. ONNX Runtime's `TelemetryInitializer` provider is removed in the manifest (it loaded the native library and started a telemetry HTTP client at process start); the app's own theme opts out of forced dark. R8 is off until a release build has been launched on a device.
+`MainActivity` draws a plain View screen ("Starting…") before anything else, then starts the page host, the controller and the Compose UI after the first frame, and then the update check against this repository's GitHub releases (`AzUpdateChecker`), which cannot block or crash startup. If that startup throws, the screen shows the exception instead of going black. ONNX Runtime's `TelemetryInitializer` provider is removed in the manifest (it loaded the native library and started a telemetry HTTP client at process start); the app's own theme opts out of forced dark. R8 is off until a release build has been launched on a device.
 
 0.1.2 showed a fully black window (pixels exactly 0,0,0, not the app's #191919). The cause was never confirmed; these are the removals of every suspect that could be removed without a device.
 
