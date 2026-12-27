@@ -3,8 +3,8 @@ import java.util.Properties
 import org.jetbrains.compose.desktop.application.dsl.TargetFormat
 
 plugins {
-    kotlin("jvm") version "2.2.20"
-    kotlin("plugin.compose") version "2.2.20"
+    kotlin("jvm") version "2.5.0"
+    kotlin("plugin.compose") version "2.5.0"
     id("org.jetbrains.compose") version "1.13.0"
 }
 

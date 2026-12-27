@@ -2,7 +2,7 @@ import java.util.Properties
 import org.jetbrains.kotlin.gradle.ExperimentalWasmDsl
 
 plugins {
-    kotlin("multiplatform") version "2.2.20"
+    kotlin("multiplatform") version "2.5.0"
 }
 
 group = "com.hereliesaz.infiniteprompts"
@@ -22,7 +22,7 @@ kotlin {
     sourceSets {
         commonMain.dependencies {
             // The creativity engine (ranking, synthesis prompts) is HereLiesAz/otherwise; the web client's JS/Wasm build still uses creativity/.
-            implementation("com.github.HereLiesAz.otherwise:otherwise:v0.6.0")
+            implementation("com.github.HereLiesAz.otherwise:otherwise:v0.7.5")
             api("org.jetbrains.kotlinx:kotlinx-serialization-json:1.9.0")
             api("org.jetbrains.kotlinx:kotlinx-coroutines-core:1.10.2")
         }
