@@ -56,7 +56,16 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.graphics.drawable.toBitmap
+import com.hereliesaz.conveyance.Act
+import com.hereliesaz.conveyance.ActEmphasis
+import com.hereliesaz.conveyance.ActState
+import com.hereliesaz.conveyance.ElementId
+import com.hereliesaz.conveyance.Gate
+import com.hereliesaz.conveyance.Outcome
+import com.hereliesaz.conveyance.SubjectId
 import compose.conveyance.foundation.ConveyChip
+import compose.conveyance.foundation.LocalConveyEscortRegistry
+import compose.conveyance.foundation.conveyGateLocation
 import compose.conveyance.orb.OrbBounds
 import compose.conveyance.orb.OrbDefaults
 import compose.conveyance.orb.OrbDialog
@@ -88,6 +97,7 @@ fun PromptScreen(controller: PromptController, model: LocalModelHost, study: Stu
     val focusManager = LocalFocusManager.current
     val keyboard = LocalSoftwareKeyboardController.current
     val orb = remember { OrbState() }
+    val escortRegistry = LocalConveyEscortRegistry.current
     val providerView by host.views.collectAsState()
     val popup by host.popup.collectAsState()
     // History is not observable; read it when the panel opens or the page reports something.
@@ -219,6 +229,29 @@ fun PromptScreen(controller: PromptController, model: LocalModelHost, study: Stu
         delay(200) // the page reflows to the full viewport
     }
 
+    suspend fun sendThroughAct(generateNew: Boolean) {
+        val composer = ElementId("provider.composer")
+        val act = Act.send(
+            id = if (generateNew) "prompt.generate-and-send" else "prompt.send-current",
+            subject = SubjectId(if (generateNew) "generated-prompt" else "current-prompt"),
+            to = composer,
+            requires = listOf(
+                Gate("provider.confirmed", livesAt = composer) {
+                    controller.workspace.state.value.authorized
+                },
+            ),
+            emphasis = ActEmphasis.Heroic,
+            perform = {
+                controller.send(generateNew = generateNew)
+                Outcome.Done
+            },
+        )
+        when (val state = act.engage()) {
+            is ActState.Blocked -> escortRegistry.escortTo(state.gate.livesAt.value)
+            else -> Unit
+        }
+    }
+
     fun perform(entry: OrbEntry) {
         when (entry.action) {
             OrbAction.OpenProvider, OrbAction.Retry -> runCatching { controller.workspace.open(prompt.provider) }.onFailure { controller.workspace.closeBrowser() }
@@ -229,8 +262,8 @@ fun PromptScreen(controller: PromptController, model: LocalModelHost, study: Stu
                 }
             }
             // The composer point is a fraction of the page's viewport: the keyboard must be gone before it is used.
-            OrbAction.Generate -> scope.launch { settleViewport(); controller.send(generateNew = true) }
-            OrbAction.SendCurrent -> scope.launch { settleViewport(); controller.send(generateNew = false) }
+            OrbAction.Generate -> scope.launch { settleViewport(); sendThroughAct(generateNew = true) }
+            OrbAction.SendCurrent -> scope.launch { settleViewport(); sendThroughAct(generateNew = false) }
             // Every time the text area opens it shows a new premise (generated, never sent).
             OrbAction.Prompt -> if (addingChunk) { addingChunk = false } else { orb.openDialog(); scope.launch { controller.generateSelected(controller.workspace.session()) } }
             OrbAction.NewPrompt -> scope.launch { controller.generateSelected(controller.workspace.session()) }
@@ -415,7 +448,8 @@ private fun ProviderPage(view: View, orb: OrbState, onTouch: () -> Unit) {
         factory = { view },
         update = { it.setOnTouchListener { _, e -> if (e.actionMasked == MotionEvent.ACTION_DOWN) { onTouch(); orb.appTouched() }; false } },
         modifier = Modifier.fillMaxSize().testTag("provider-web")
-            .orbBackdrop(orb, OrbIcon.Vector(Icons.Filled.Language)),
+            .orbBackdrop(orb, OrbIcon.Vector(Icons.Filled.Language))
+            .conveyGateLocation(ElementId("provider.composer")),
     )
 }
 
