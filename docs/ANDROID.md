@@ -19,7 +19,7 @@ There is no provider bar, bottom sheet or panel: locked or unusable actions are 
 
 The Android shell pins **convey 0.10.1** and **conveyance-core 0.7.0** from JitPack. The former supplies the orb renderer; the latter supplies the semantic `Act` and `Gate` model. These exact versions are also the versions used together by convey 0.10.1 itself.
 
-The orb uses the 0.10.1 icon pipeline: state changes morph between semantic icons, custom provider/bookmark artwork uses stable keyed `OrbIcon.Draw` identities, and the live provider surface registers a language icon through `Modifier.orbBackdrop`. The fill is set to 0.88 opacity without thinning the rim or action icons. Provider entry, sign-in confirmation, Generate & send, and Send current are declared as Conveyance Acts. Dispatch and confirmation carry a `provider.composer` Gate; a stale or missing composer target is refused and escorted to that resolver instead of silently sending.
+The orb uses the 0.10.1 icon pipeline: state changes morph between semantic icons, custom provider/bookmark artwork uses stable keyed `OrbIcon.Draw` identities, and the live provider surface registers a language icon through `Modifier.orbBackdrop`. The fill is set to 0.88 opacity without thinning the rim or action icons. Provider entry, sign-in confirmation, Generate & send, and Send current are declared as Conveyance Acts. Dispatch and confirmation carry a `provider.page` Gate; a stale or missing composer target is refused and escorted to that resolver instead of silently sending.
 
 ## What runs where
 
