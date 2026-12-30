@@ -17,6 +17,11 @@ class OrbActionsTest {
     private fun acts(c: OrbContext) = orbActions(c).map { it.action }
     private fun gen(c: OrbContext) = generationActions(c).map { it.action }
 
+    @Test fun customSiteIconsHaveStableIdentityAcrossRecomposition() {
+        val entry = OrbEntry(OrbAction.SwitchProvider, "provider-id", "Switch provider")
+        assertEquals(entry.toButton().icon, entry.toButton().icon)
+    }
+
     @Test fun noProviderOffersOpenFirst() = assertEquals(listOf(OrbAction.OpenProvider, OrbAction.Places), acts(ctx(open = false)))
     @Test fun blankPageOffersRetryFirst() = assertEquals(OrbAction.Retry, acts(ctx(blank = true)).first())
     @Test fun signedOutOffersTheConfirmOnceItCanBePressed() {
