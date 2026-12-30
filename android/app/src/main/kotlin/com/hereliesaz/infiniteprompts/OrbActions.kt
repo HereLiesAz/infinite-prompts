@@ -101,7 +101,7 @@ data class OrbEntry(val action: OrbAction, val arg: String? = null, val label: S
                     OrbAction.SwitchProvider -> (Providers.get(arg.orEmpty())?.name ?: "?").take(1)
                     else -> bookmarkLabel(arg.orEmpty()).take(1).uppercase()
                 }
-                OrbIcon.Draw { ink ->
+                OrbIcon.Draw.keyed(siteIcon ?: id) { ink ->
                     if (siteIcon != null) {
                         Image(siteIcon.asImageBitmap(), contentDescription = null, modifier = Modifier.size(26.dp))
                     } else Box(Modifier.size(26.dp).border(1.5.dp, ink, CircleShape), contentAlignment = Alignment.Center) {
