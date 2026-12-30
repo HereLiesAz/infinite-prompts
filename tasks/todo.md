@@ -26,7 +26,7 @@ Az (2026-12-08): nothing currently in the Android UI may survive into the next r
 
 - [x] 1. Wire dependencies: JitPack repository (content-filtered to `com.github.HereLiesAz`) in `android/settings.gradle.kts`; `convey:0.6.0` and `conveyance-core:4a02b42` in `android/app/build.gradle.kts`.
 - [x] 2. Theme: replace Ink/Paper with the ideaz palette; `ConveySystem` at the root in `MainActivity`/`PromptScreen`.
-- [x] 3. Acts: Open provider, Confirm sign-in, Generate & send, and Send current prompt are declared as Conveyance Acts. Confirm and dispatch use the `provider.composer` Gate and the Convey escort registry; dispatch still calls the existing `PromptController.send` path. `ConveyOfferPhase` is not used for orb buttons: `OrbShell` owns its own icon/action lifecycle.
+- [x] 3. Acts: Open provider, Confirm sign-in, Generate & send, and Send current prompt are declared as Conveyance Acts. Confirm and dispatch use the `provider.page` Gate and the Convey escort registry; dispatch still calls the existing `PromptController.send` path. `ConveyOfferPhase` is not used for orb buttons: `OrbShell` owns its own icon/action lifecycle.
 - [x] 4. Orb: delete `FloatingOverlay.kt`; port the ideaz orb (`Orb.kt`, `OrbActions.kt`, `OrbPlacement.kt`) and the pertinent-actions table below.
 - [x] 5. Move favorites, downloads, mechanism, model and study out of the one scroll into places reached from the orb.
 - [ ] 6. Tests: `LaunchTest` already covers the live WebView/orb and no-send-before-probe contract. Added tests for Act gate blocking, core-to-Convey gate identity, and stable custom-icon identity. Still needed: a UI-level escort test on the Android provider host.
@@ -73,6 +73,6 @@ Steps 1, 2, 4-7 written; 3 (conveyance Acts, Gate/escort) is NOT done: the lock 
 - [x] Use the 0.10.1 state-driven icon pipeline for provider state; the library performs the liquid morph between icon silhouettes.
 - [x] Give provider/bookmark custom icons stable `OrbIcon.Draw.keyed` identities so recomposition does not restart the morph.
 - [x] Register the live provider page as an orb backdrop and tune fill opacity independently of the rim.
-- [x] Model provider entry, sign-in confirmation, Generate & send, and Send current as Conveyance Acts. The composer Gate points to `provider.composer`; blocked attempts escort there and never invoke the send operation.
+- [x] Model provider entry, sign-in confirmation, Generate & send, and Send current as Conveyance Acts. The composer Gate points to `provider.page`; blocked attempts escort there and never invoke the send operation.
 - [x] Add regression coverage for gate blocking/resolution, Convey's Gate bridge, and custom icon identity.
 - [ ] Run Android unit tests, assemble Debug/Release, inspect CI, and perform device acceptance. No local Android SDK/device build has been run in this session.
