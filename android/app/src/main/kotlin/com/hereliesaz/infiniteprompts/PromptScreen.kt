@@ -23,6 +23,11 @@ import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.AutoAwesome
+import androidx.compose.material.icons.filled.Feedback
+import androidx.compose.material.icons.filled.HourglassTop
+import androidx.compose.material.icons.filled.Language
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -55,6 +60,8 @@ import compose.conveyance.foundation.ConveyChip
 import compose.conveyance.orb.OrbBounds
 import compose.conveyance.orb.OrbDefaults
 import compose.conveyance.orb.OrbDialog
+import compose.conveyance.orb.OrbIcon
+import compose.conveyance.orb.orbBackdrop
 import compose.conveyance.orb.OrbShell
 import compose.conveyance.orb.OrbState
 import kotlinx.coroutines.coroutineScope
@@ -298,6 +305,14 @@ fun PromptScreen(controller: PromptController, model: LocalModelHost, study: Stu
                     entry.toButton(BookmarkIcons.origin(url)?.let(siteIcons::get))
                 },
                 face = { _ -> AppIcon() },
+                // The library morphs between semantic states; the translucent fill keeps the live page legible.
+                icon = OrbIcon.Vector(when {
+                    imageDigest != null -> Icons.Filled.Feedback
+                    prompt.sending -> Icons.Filled.HourglassTop
+                    ws.blank || ws.provider == null -> Icons.Filled.Language
+                    else -> Icons.Filled.AutoAwesome
+                }),
+                fillOpacity = 0.88f,
                 dialog = dialog,
                 onAction = { button ->
                     val entry = OrbEntry.of(button)
@@ -399,7 +414,8 @@ private fun ProviderPage(view: View, orb: OrbState, onTouch: () -> Unit) {
     AndroidView(
         factory = { view },
         update = { it.setOnTouchListener { _, e -> if (e.actionMasked == MotionEvent.ACTION_DOWN) { onTouch(); orb.appTouched() }; false } },
-        modifier = Modifier.fillMaxSize().testTag("provider-web"),
+        modifier = Modifier.fillMaxSize().testTag("provider-web")
+            .orbBackdrop(orb, OrbIcon.Vector(Icons.Filled.Language)),
     )
 }
 
