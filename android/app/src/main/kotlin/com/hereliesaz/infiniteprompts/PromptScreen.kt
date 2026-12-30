@@ -62,6 +62,8 @@ import com.hereliesaz.conveyance.ActState
 import com.hereliesaz.conveyance.ElementId
 import com.hereliesaz.conveyance.Gate
 import com.hereliesaz.conveyance.Outcome
+import com.hereliesaz.conveyance.Place
+import com.hereliesaz.conveyance.Refusal
 import com.hereliesaz.conveyance.SubjectId
 import compose.conveyance.foundation.ConveyChip
 import compose.conveyance.foundation.LocalConveyEscortRegistry
@@ -229,6 +231,48 @@ fun PromptScreen(controller: PromptController, model: LocalModelHost, study: Stu
         delay(200) // the page reflows to the full viewport
     }
 
+    suspend fun openProviderThroughAct() {
+        val act = Act.enter(
+            id = "provider.open",
+            place = Place.root("provider:${prompt.provider}"),
+            emphasis = ActEmphasis.Heroic,
+            perform = {
+                controller.workspace.open(prompt.provider)
+                Outcome.Done
+            },
+        )
+        act.engage()
+    }
+
+    suspend fun confirmThroughAct() {
+        val composer = ElementId("provider.composer")
+        val act = Act.alter(
+            id = "provider.confirm-sign-in",
+            subject = SubjectId("provider.session"),
+            property = "authorized",
+            target = composer,
+            requires = listOf(
+                Gate("composer.target", livesAt = composer) {
+                    controller.workspace.state.value.confirmEnabled && orbTarget() != null
+                },
+            ),
+            emphasis = ActEmphasis.Heroic,
+            perform = {
+                val target = orbTarget()
+                if (target == null) Outcome.Failed(Refusal.Invalid)
+                else {
+                    host.selectComposerTarget(target)
+                    controller.workspace.confirm()
+                    Outcome.Done
+                }
+            },
+        )
+        when (val state = act.engage()) {
+            is ActState.Blocked -> escortRegistry.escortTo(state.gate.livesAt.value)
+            else -> Unit
+        }
+    }
+
     suspend fun sendThroughAct(generateNew: Boolean) {
         val composer = ElementId("provider.composer")
         val act = Act.send(
@@ -254,13 +298,9 @@ fun PromptScreen(controller: PromptController, model: LocalModelHost, study: Stu
 
     fun perform(entry: OrbEntry) {
         when (entry.action) {
-            OrbAction.OpenProvider, OrbAction.Retry -> runCatching { controller.workspace.open(prompt.provider) }.onFailure { controller.workspace.closeBrowser() }
-            OrbAction.SignedIn -> if (ws.confirmEnabled) {
-                orbTarget()?.let { target ->
-                    host.selectComposerTarget(target)
-                    scope.launch { controller.workspace.confirm() }
-                }
-            }
+            OrbAction.OpenProvider -> scope.launch { openProviderThroughAct() }
+            OrbAction.Retry -> runCatching { controller.workspace.open(prompt.provider) }.onFailure { controller.workspace.closeBrowser() }
+            OrbAction.SignedIn -> scope.launch { confirmThroughAct() }
             // The composer point is a fraction of the page's viewport: the keyboard must be gone before it is used.
             OrbAction.Generate -> scope.launch { settleViewport(); sendThroughAct(generateNew = true) }
             OrbAction.SendCurrent -> scope.launch { settleViewport(); sendThroughAct(generateNew = false) }
