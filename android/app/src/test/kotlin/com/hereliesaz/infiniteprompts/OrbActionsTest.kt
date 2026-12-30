@@ -32,7 +32,7 @@ class OrbActionsTest {
     }
 
     @Test fun sendActBlocksUntilTheComposerGateIsSatisfiedAndKeepsItsEscortAddress() = runBlocking {
-        val composer = ElementId("provider.composer")
+        val composer = ElementId("provider.page")
         var confirmed = false
         var sent = false
         val gate = Gate("provider.confirmed", composer) { confirmed }
@@ -45,7 +45,7 @@ class OrbActionsTest {
             perform = { sent = true; Outcome.Done },
         )
         val conveyedGate = gate.toConveyGate()
-        assertEquals("provider.composer", conveyedGate.identity)
+        assertEquals("provider.page", conveyedGate.identity)
         assertFalse(conveyedGate.isSatisfied())
         assertTrue(act.engage() is ActState.Blocked)
         assertFalse(sent)
