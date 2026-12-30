@@ -245,7 +245,7 @@ fun PromptScreen(controller: PromptController, model: LocalModelHost, study: Stu
     }
 
     suspend fun confirmThroughAct() {
-        val composer = ElementId("provider.composer")
+        val composer = ElementId("provider.page")
         val act = Act.alter(
             id = "provider.confirm-sign-in",
             subject = SubjectId("provider.session"),
@@ -274,7 +274,7 @@ fun PromptScreen(controller: PromptController, model: LocalModelHost, study: Stu
     }
 
     suspend fun sendThroughAct(generateNew: Boolean) {
-        val composer = ElementId("provider.composer")
+        val composer = ElementId("provider.page")
         val act = Act.send(
             id = if (generateNew) "prompt.generate-and-send" else "prompt.send-current",
             subject = SubjectId(if (generateNew) "generated-prompt" else "current-prompt"),
@@ -489,7 +489,7 @@ private fun ProviderPage(view: View, orb: OrbState, onTouch: () -> Unit) {
         update = { it.setOnTouchListener { _, e -> if (e.actionMasked == MotionEvent.ACTION_DOWN) { onTouch(); orb.appTouched() }; false } },
         modifier = Modifier.fillMaxSize().testTag("provider-web")
             .orbBackdrop(orb, OrbIcon.Vector(Icons.Filled.Language))
-            .conveyGateLocation(ElementId("provider.composer")),
+            .conveyGateLocation(ElementId("provider.page")),
     )
 }
 
