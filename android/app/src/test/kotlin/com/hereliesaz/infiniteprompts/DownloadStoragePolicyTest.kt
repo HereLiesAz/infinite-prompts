@@ -33,5 +33,16 @@ class DownloadStoragePolicyTest {
         assertTrue(gecko.contains("android.desktopMode.") && webView.contains("android.desktopMode."))
     }
 
+    @Test fun automationObserverDoesNotReadFormValuesPageTextOrResourceUrls() {
+        val source = File("gecko-ext/automation.js").readText()
+        for (forbidden in listOf(".value", "textContent", "innerText", ".href", ".src", "eval(", "fetch(")) {
+            assertFalse("Automation must not read or execute $forbidden", source.contains(forbidden))
+        }
+        assertTrue(source.contains("event.isTrusted"))
+        assertTrue(source.contains("inspect-at-point"))
+        assertTrue(source.contains("activate-image") && source.contains("activate-download") && source.contains("activate-return"))
+        assertFalse(source.contains('command === "activate"'))
+    }
+
     private fun assertTrue(value: Boolean) = org.junit.Assert.assertTrue(value)
 }
