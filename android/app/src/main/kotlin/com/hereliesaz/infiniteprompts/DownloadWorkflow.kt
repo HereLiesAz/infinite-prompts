@@ -92,7 +92,7 @@ object DownloadWorkflowInference {
                     val left = a.target ?: return WorkflowInference.Rejected("An interaction target is missing.")
                     val right = b.target ?: return WorkflowInference.Rejected("An interaction target is missing.")
                     if (left.isImageChoice() && right.isImageChoice() &&
-                        left.stableShape() == right.stableShape() && left != right
+                        left.stableShape() == right.stableShape()
                     ) {
                         variableImageIndices += index
                         steps += WorkflowStep(WorkflowStepKind.SELECT_IMAGE, left)
