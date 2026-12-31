@@ -112,3 +112,12 @@ Audit basis: current `main` at `2484b2b`, Convey release `0.10.1` (published 202
 - Changed files are limited to `OrbActions.kt`, `PromptScreen.kt`, `OrbActionsTest.kt`, `docs/ANDROID.md`, `docs/STATUS.md`, `tasks/lessons.md`, and this plan. No dependency, workflow, release, model, provider, or dispatch implementation was changed.
 - Regression coverage now checks the long-press action mapping, workflow icon precedence, and `OrbState.Saver` placement round-trip.
 - GitHub CI was admitted for the PR; the latest observed check state was queued/in progress on the preceding code head. Android test/package results are not yet verified. No local Android SDK is available in the recorded environment. The repository has no GLEE runner and no connected GLEE tool was available, so that cold audit remains unrun. Device acceptance remains outstanding.
+
+## Prompt editor action semantics (2026-12-31)
+
+- [ ] Make the open premise editor select its own action state immediately, not only after a text field receives focus.
+- [ ] Promote **Send prompt** to the Hero action while the editor is open; it must call the existing `PromptController.send(generateNew = false)` path and preserve the edited premise.
+- [ ] Keep **Another premise** available only as a secondary, explicitly regenerating action.
+- [ ] Add action-matrix regression tests for editor-open-before-focus and focused editor states; assert no Generate-and-send action leaks into the editor.
+- [ ] Update Android flow documentation to make the distinction explicit.
+- [ ] Verify CI and inspect the final PR diff.
