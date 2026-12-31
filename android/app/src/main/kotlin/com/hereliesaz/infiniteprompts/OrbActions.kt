@@ -84,7 +84,7 @@ enum class OrbAction(val label: String, val weight: ConveyWeight, val icon: Imag
     LinkDownload("Link the latest download to the last prompt sent", ConveyWeight.Secondary, Icons.Filled.Link),
     RemoveDownload("Remove the latest download record", ConveyWeight.Secondary, Icons.Filled.Delete, destructive = true),
     LearnDownloader("Learn this site's downloader", ConveyWeight.Secondary, Icons.Filled.Download),
-    CancelLearning("Cancel downloader learning", ConveyWeight.Secondary, Icons.Filled.Close, destructive = true),
+    CancelLearning("Cancel downloader learning", ConveyWeight.Secondary, Icons.Filled.Delete, destructive = true),
     RunStudy("Run the artistic quality study", ConveyWeight.Secondary, Icons.Filled.PlayArrow),
     ExportBlind("Export the study's blind packet", ConveyWeight.Secondary, Icons.Filled.FileDownload),
     ExportKey("Export the study's private key", ConveyWeight.Secondary, Icons.Filled.Key),
