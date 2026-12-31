@@ -71,4 +71,10 @@ class DownloadWorkflowTest {
         val unsafe = sample("a.png").copy(providerOrigin = "https://user:secret@example.com")
         assertTrue(DownloadWorkflowInference.infer(unsafe, unsafe) is WorkflowInference.Rejected)
     }
+    @Test fun acceptsStableImageLocatorWhenTheSelectedImageChangesBehindIt() {
+        val first = sample("image thumbnail")
+        val second = sample("image thumbnail")
+        assertTrue(DownloadWorkflowInference.infer(first, second) is WorkflowInference.Success)
+    }
+
 }
