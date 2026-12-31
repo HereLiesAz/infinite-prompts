@@ -7,7 +7,11 @@ import com.hereliesaz.conveyance.ElementId
 import com.hereliesaz.conveyance.Gate
 import com.hereliesaz.conveyance.Outcome
 import com.hereliesaz.conveyance.SubjectId
+import androidx.compose.runtime.saveable.SaverScope
+import androidx.compose.ui.geometry.Offset
 import compose.conveyance.ConveyWeight
+import compose.conveyance.orb.OrbBounds
+import compose.conveyance.orb.OrbState
 import compose.conveyance.toConveyGate
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
@@ -25,6 +29,26 @@ class OrbActionsTest {
 
     private fun acts(c: OrbContext) = orbActions(c).map { it.action }
     private fun gen(c: OrbContext) = generationActions(c).map { it.action }
+
+    @Test fun workflowIconStatePrioritizesTheMostSpecificActiveTask() {
+        assertEquals("provider", orbWorkflowIconKey(imageReviewActive = false, feedbackReviewActive = false, dialogOpen = false))
+        assertEquals("premise-editor", orbWorkflowIconKey(imageReviewActive = false, feedbackReviewActive = false, dialogOpen = true))
+        assertEquals("feedback-review", orbWorkflowIconKey(imageReviewActive = false, feedbackReviewActive = true, dialogOpen = true))
+        assertEquals("image-review", orbWorkflowIconKey(imageReviewActive = true, feedbackReviewActive = true, dialogOpen = true))
+    }
+
+    @Test fun orbSaverRestoresTheDroppedPosition() {
+        val orb = OrbState()
+        val bounds = OrbBounds(widthPx = 500f, heightPx = 800f, orbPx = 56f, marginPx = 16f, bottomClearancePx = 0f)
+        orb.dragBy(Offset(120f, -80f), bounds)
+        val expected = orb.dropPoint
+        val scope = object : SaverScope {
+            override fun canBeSaved(value: Any): Boolean = true
+        }
+        val saved = with(scope) { OrbState.Saver.save(orb) }
+        val restored = saved?.let { OrbState.Saver.restore(it) }
+        assertEquals(expected, restored?.dropPoint)
+    }
 
     @Test fun generateHeroLongPressOffersPreviewWithoutChangingTheNormalSendAction() {
         val hero = OrbEntry(OrbAction.Generate).toButton()
