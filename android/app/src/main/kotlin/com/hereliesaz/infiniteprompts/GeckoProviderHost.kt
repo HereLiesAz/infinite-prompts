@@ -713,17 +713,13 @@ class GeckoProviderHost(
                 val target = step.target ?: return failAutomationRun(run, "A required navigation control was missing.")
                 val command = if (step.kind == WorkflowStepKind.NAVIGATE) "activate-navigation" else "activate-menu"
                 val nextWait = (index + 1 until steps.size).firstOrNull { steps[it].kind == WorkflowStepKind.WAIT_FOR_PAGE }
-                if (nextWait == index + 1) {
-                    val expected = steps[nextWait].expectedState
-                        ?: return failAutomationRun(run, "A navigation state was incomplete.")
-                    activateAndWait(run, command, target, expected) {
-                        executePreparationSteps(run, steps, nextWait + 1, onComplete)
-                    }
-                } else {
-                    sendAutomationCommand(run, command, target) { ok ->
-                        if (!ok) failAutomationRun(run, "The site's navigation control could not be activated.")
-                        else executePreparationSteps(run, steps, index + 1, onComplete)
-                    }
+                if (nextWait != index + 1) {
+                    return failAutomationRun(run, "A navigation or menu action has no immediate state check.")
+                }
+                val expected = steps[nextWait].expectedState
+                    ?: return failAutomationRun(run, "A navigation state was incomplete.")
+                activateAndWait(run, command, target, expected) {
+                    executePreparationSteps(run, steps, nextWait + 1, onComplete)
                 }
             }
             else -> failAutomationRun(run, "The inferred workflow contains an unsupported preparation step.")
