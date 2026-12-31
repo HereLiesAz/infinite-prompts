@@ -381,7 +381,7 @@ class GeckoProviderHost(
                 val target = if (ok) parseSemanticTarget(data.optJSONObject("target")) else null
                 val accepted = target?.takeIf {
                     (targetType == "image" && it.isImageChoice()) ||
-                        (targetType == "control" && (it.tag in setOf("button", "a") || it.role in setOf("button", "link")))
+                        (targetType == "control" && !it.isImageChoice() && it.isInteractiveControl())
                 }
                 val label = accepted?.let { it.accessibleName ?: it.imageAlt ?: it.testId ?: it.tag }
                 val currentStatus = _downloadLearning.value
