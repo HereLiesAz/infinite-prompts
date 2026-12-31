@@ -52,7 +52,7 @@ import compose.conveyance.foundation.ConveyChip
 
 /**
  * The body of the orb's dialog: a text area holding the premise and one for the style suffix. It opens on a freshly generated one; tapping it swaps the
- * orb's buttons for prompt generation (see [generationActions]). Nothing here sends: that is the orb's Send, an explicit press.
+ * orb's Hero is Send prompt and regeneration is a separate secondary action (see [generationActions]). Nothing here sends: that is the orb's explicit Send prompt press.
  *
  * The whole editor scrolls when the orb has only a short vertical side available.
  * @param onFocus whether the premise or suffix text area has focus.
