@@ -28,6 +28,7 @@ import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.Feedback
 import androidx.compose.material.icons.filled.HourglassTop
 import androidx.compose.material.icons.filled.Language
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -112,6 +113,13 @@ fun PromptScreen(controller: PromptController, model: LocalModelHost, study: Stu
     var saved by remember { mutableStateOf(bookmarks.all()) }
     val iconCache = remember(context) { BookmarkIcons(context.applicationContext) }
     val siteIcons by iconCache.icons.collectAsState()
+    val providerIcon = BookmarkIcons.origin(Providers.get(prompt.provider)?.url)?.let(siteIcons::get)
+    val providerBackdropIcon = remember(prompt.provider, providerIcon) {
+        OrbIcon.Draw.keyed("provider:${prompt.provider}") { ink ->
+            if (providerIcon != null) Image(providerIcon.asImageBitmap(), contentDescription = null, modifier = Modifier.size(26.dp))
+            else Icon(Icons.Filled.Language, contentDescription = null, tint = ink)
+        }
+    }
     val iconLoad by host.iconLoads.collectAsState()
     val knownPages = Providers.all.values.map { it.url } + saved
     // Cache misses are fetched once when Places first opens. A successful main-page load refreshes only its own origin.
@@ -368,7 +376,7 @@ fun PromptScreen(controller: PromptController, model: LocalModelHost, study: Stu
     Column(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).safeDrawingPadding()) {
         Guidance(guidance(ws, prompt.provider), prompt.provider)
         Box(Modifier.weight(1f).fillMaxWidth()) {
-            key(providerView) { ProviderPage(providerView, orb) { if (imageDigest != null) closeImageReview() else dropSequence++ } }
+            key(providerView) { ProviderPage(providerView, orb, providerBackdropIcon) { if (imageDigest != null) closeImageReview() else dropSequence++ } }
             OrbShell(
                 state = orb,
                 sheetClearance = 0.dp,
@@ -487,12 +495,12 @@ private fun AppIcon() {
 /** The page under the orb. Any touch on it fades the orb (a double tap on the orb brings it back); the touch is never consumed. */
 @SuppressLint("ClickableViewAccessibility")
 @Composable
-private fun ProviderPage(view: View, orb: OrbState, onTouch: () -> Unit) {
+private fun ProviderPage(view: View, orb: OrbState, backdropIcon: OrbIcon, onTouch: () -> Unit) {
     AndroidView(
         factory = { view },
         update = { it.setOnTouchListener { _, e -> if (e.actionMasked == MotionEvent.ACTION_DOWN) { onTouch(); orb.appTouched() }; false } },
         modifier = Modifier.fillMaxSize().testTag("provider-web")
-            .orbBackdrop(orb, OrbIcon.Vector(Icons.Filled.Language))
+            .orbBackdrop(orb, backdropIcon)
             .conveyGateLocation(ElementId("provider.page")),
     )
 }
