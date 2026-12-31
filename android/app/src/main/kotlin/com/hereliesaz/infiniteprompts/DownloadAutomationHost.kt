@@ -34,4 +34,5 @@ interface DownloadAutomationHost {
     fun runBatch(): Boolean
     fun retryFailedBatchItem(): Boolean
     fun skipFailedBatchItem(): Boolean
+    fun cancelBatchRun()
 }
