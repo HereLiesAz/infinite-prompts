@@ -183,6 +183,7 @@ fun PromptScreen(controller: PromptController, model: LocalModelHost, study: Stu
         reviewingFeedback = reviewingFeedback, hasFeedback = prompt.ratings.isNotEmpty() || evidence.photos.isNotEmpty() || prompt.canUndoFeedback,
         reviewingImage = imageDigest != null, imageVote = imageVote,
         learningDownloader = downloadLearning.phase == DownloadLearningStatus.Phase.CAPTURING_FIRST || downloadLearning.phase == DownloadLearningStatus.Phase.CAPTURING_SECOND,
+        desktopMode = host.isDesktopMode(),
     )
     val entries = orbActions(ctx)
     // Without a text area on the screen, the workspace's status and failures ("composer unavailable", "page is blank", a
@@ -386,6 +387,7 @@ fun PromptScreen(controller: PromptController, model: LocalModelHost, study: Stu
                 }
             }
             OrbAction.CancelLearning -> (host as? DownloadAutomationHost)?.cancelDownloadLearning()
+            OrbAction.DesktopView -> if (!host.setDesktopMode(!host.isDesktopMode())) Toast.makeText(context, "Desktop view is unavailable for this page host.", Toast.LENGTH_LONG).show()
             OrbAction.RunStudy -> scope.launch { study.start("5", "481", "17,47,89,131", Providers.get(prompt.provider)?.name ?: prompt.provider, "unspecified", "{}") }
             OrbAction.ExportBlind -> study.blindText()?.let { onShare("blind.json", it)?.let(controller::report) }
             OrbAction.ExportKey -> study.keyText()?.let { onShare("key.json", it)?.let(controller::report) }
