@@ -85,8 +85,8 @@ object DownloadWorkflowInference {
 
     /**
      * Infer only when both successful samples have the same action shape, exactly one replaceable
-     * image-choice target is isolated, and both expose the same explicit download control. The image
-     * locator may be stable while the underlying image changes. Any ambiguity fails closed.
+     * image-choice target is isolated, and one user-activated control is tied to the native download event.
+     * The image locator may be stable while the underlying image changes. Any ambiguity fails closed.
      */
     fun infer(first: DownloadSample, second: DownloadSample): WorkflowInference {
         if (first.providerOrigin != second.providerOrigin ||
