@@ -18,7 +18,7 @@ data class SemanticTarget(
         (containsImage || tag.equals("img", ignoreCase = true) || role.equals("img", ignoreCase = true))
 
     fun isBackControl(): Boolean = listOf(accessibleName, testId).any { value ->
-        value.orEmpty().matches(Regex("(?i).*(back|close|return).*"))
+        value.orEmpty().matches(Regex("(?i).*\\b(back|close|return)\\b.*"))
     }
 
     fun isDownloadControl(): Boolean =
@@ -91,20 +91,26 @@ object DownloadWorkflowInference {
                 ObservationKind.ACTIVATE -> {
                     val left = a.target ?: return WorkflowInference.Rejected("An interaction target is missing.")
                     val right = b.target ?: return WorkflowInference.Rejected("An interaction target is missing.")
-                    if (left.isImageChoice() && right.isImageChoice() &&
-                        left.stableShape() == right.stableShape()
-                    ) {
-                        variableImageIndices += index
-                        steps += WorkflowStep(WorkflowStepKind.SELECT_IMAGE, left)
-                    } else {
-                        if (left != right) return WorkflowInference.Rejected("A non-image control changed between samples.")
-                        if (left.isDownloadControl()) sawDownloadControl = true
-                        steps += WorkflowStep(WorkflowStepKind.ACTIVATE_CONTROL, left)
+                    if (left != right && !(left.isImageChoice() && right.isImageChoice() && left.stableShape() == right.stableShape())) {
+                        return WorkflowInference.Rejected("A non-image control changed between samples.")
+                    }
+                    when {
+                        left.isBackControl() -> steps += WorkflowStep(WorkflowStepKind.RETURN_TO_LIST, left)
+                        left.isImageChoice() && right.isImageChoice() && left.stableShape() == right.stableShape() -> {
+                            variableImageIndices += index
+                            steps += WorkflowStep(WorkflowStepKind.SELECT_IMAGE, left)
+                        }
+                        else -> {
+                            if (left.isDownloadControl()) sawDownloadControl = true
+                            steps += WorkflowStep(WorkflowStepKind.ACTIVATE_CONTROL, left)
+                        }
                     }
                 }
                 ObservationKind.BACK -> {
                     if (a.target != null || b.target != null) return WorkflowInference.Rejected("Back observations cannot carry page targets.")
-                    steps += WorkflowStep(WorkflowStepKind.RETURN_TO_LIST)
+                    if (steps.lastOrNull()?.let { it.kind == WorkflowStepKind.RETURN_TO_LIST && it.target != null } != true) {
+                        steps += WorkflowStep(WorkflowStepKind.RETURN_TO_LIST)
+                    }
                 }
                 ObservationKind.PAGE_STATE -> {
                     if (a.pageState == null || a.pageState != b.pageState) return WorkflowInference.Rejected("Page-state transitions differ.")
@@ -121,8 +127,9 @@ object DownloadWorkflowInference {
 
         if (variableImageIndices.size != 1) return WorkflowInference.Rejected("Could not isolate exactly one replaceable image selection.")
         if (!sawDownloadControl) return WorkflowInference.Rejected("No stable, explicitly named download control was observed.")
-        val completionIndex = first.observations.indexOfLast { it.kind == ObservationKind.DOWNLOAD_COMPLETED }
-        if (completionIndex < 0 || first.observations.drop(completionIndex + 1).none { it.kind == ObservationKind.BACK }) {
+        val completionIndices = first.observations.indices.filter { first.observations[it].kind == ObservationKind.DOWNLOAD_COMPLETED }
+        val completionIndex = completionIndices.singleOrNull()
+        if (completionIndex == null || first.observations.drop(completionIndex + 1).none { it.kind == ObservationKind.BACK }) {
             return WorkflowInference.Rejected("Each sample must include verified download completion and the return from the image-focused view.")
         }
         return WorkflowInference.Success(InferredDownloadWorkflow(first.providerOrigin, steps))
