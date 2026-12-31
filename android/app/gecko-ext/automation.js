@@ -82,8 +82,12 @@
       ready: document.readyState === "complete" || document.readyState === "interactive",
       dialogPresent: !!document.querySelector('[role="dialog"],dialog[open]'),
       historyAvailable: history.length > 1,
-      singleImageView: document.querySelectorAll("img").length === 1 &&
-        !document.querySelector("a[href],button,[role='button']")
+      singleImageView: (() => {
+        const images = document.querySelectorAll("img");
+        if (images.length !== 1) return false;
+        const rect = images[0].getBoundingClientRect();
+        return rect.width >= innerWidth * 0.5 && rect.height >= innerHeight * 0.4;
+      })()
     };
   }
 
