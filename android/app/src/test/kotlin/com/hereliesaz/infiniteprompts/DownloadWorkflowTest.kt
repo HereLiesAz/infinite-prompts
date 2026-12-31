@@ -183,4 +183,11 @@ class DownloadWorkflowTest {
         assertTrue(DownloadWorkflowPlanner.create(statesCollapsed) is DownloadPlanResult.Rejected)
     }
 
+    @Test fun retainsBothLearningImagesSoTheyCannotBeReusedForCalibrationOrBatch() {
+        val workflow = (DownloadWorkflowInference.infer(sample("first.png"), sample("second.png")) as WorkflowInference.Success).workflow
+        assertEquals(2, workflow.sampleImageTargets.size)
+        assertTrue(workflow.sampleImageTargets.any { it.imageAlt == "first.png" })
+        assertTrue(workflow.sampleImageTargets.any { it.imageAlt == "second.png" })
+    }
+
 }
