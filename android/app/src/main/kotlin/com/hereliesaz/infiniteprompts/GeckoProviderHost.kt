@@ -307,17 +307,17 @@ class GeckoProviderHost(
                     data.opt("targetingId") != targetRequestId || data.opt("requestId") != targetRequestId
                 ) return
                 val ok = data.opt("ok") as? Boolean ?: false
+                val targetType = data.opt("targetType") as? String
                 val target = if (ok) parseSemanticTarget(data.optJSONObject("target")) else null
                 val accepted = target?.takeIf {
-                    it.isImageChoice() || it.tag in setOf("button", "a") || it.role in setOf("button", "link")
+                    (targetType == "image" && it.isImageChoice()) ||
+                        (targetType == "control" && (it.tag in setOf("button", "a") || it.role in setOf("button", "link")))
                 }
-                if (accepted != null) {
-                    val label = accepted.accessibleName ?: accepted.imageAlt ?: accepted.testId ?: accepted.tag
-                    _downloadLearning.value = _downloadLearning.value.copy(
-                        targetedElement = accepted,
-                        message = "Orb targeted: $label",
-                    )
-                }
+                val label = accepted?.let { it.accessibleName ?: it.imageAlt ?: it.testId ?: it.tag }
+                _downloadLearning.value = _downloadLearning.value.copy(
+                    targetedElement = accepted,
+                    message = if (label != null) "Orb targeted: $label" else "The Orb could not identify one unique semantic page element.",
+                )
                 val callback = targetReply
                 targetReply = null
                 targetRequestId = null
@@ -342,7 +342,7 @@ class GeckoProviderHost(
         val tag = value.opt("tag") as? String ?: return null
         val role = value.opt("role") as? String ?: return null
         val tags = setOf("a", "button", "img", "div", "span", "main", "section", "li", "ul", "article", "figure", "nav")
-        val roles = tags + setOf("group", "list", "listitem", "region", "dialog", "navigation", "presentation", "generic")
+        val roles = tags + setOf("group", "list", "listitem", "region", "dialog", "navigation", "presentation", "generic", "menuitem", "gridcell", "option", "tab", "checkbox", "radio", "switch", "heading", "none")
         if (tag !in tags || role !in roles) return null
         fun safe(key: String, max: Int): String? {
             val raw = value.opt(key) as? String ?: return null
