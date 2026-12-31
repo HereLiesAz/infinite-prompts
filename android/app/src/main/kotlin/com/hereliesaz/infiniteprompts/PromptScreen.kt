@@ -123,7 +123,14 @@ fun PromptScreen(controller: PromptController, model: LocalModelHost, study: Stu
                 context.contentResolver.takePersistableUriPermission(uri, flags)
                 downloadFolderPreferences.put("android.downloadFolderUri", uri.toString())
                 if (previous != null && previous != uri) {
-                    runCatching { context.contentResolver.releasePersistableUriPermission(previous, flags) }
+                    val oldGrant = context.contentResolver.persistedUriPermissions.firstOrNull { it.uri == previous }
+                    if (oldGrant != null) {
+                        val oldFlags = (if (oldGrant.isReadPermission) Intent.FLAG_GRANT_READ_URI_PERMISSION else 0) or
+                            (if (oldGrant.isWritePermission) Intent.FLAG_GRANT_WRITE_URI_PERMISSION else 0)
+                        if (oldFlags != 0) runCatching {
+                            context.contentResolver.releasePersistableUriPermission(previous, oldFlags)
+                        }
+                    }
                 }
             }.onSuccess {
                 Toast.makeText(context, "Download folder selected.", Toast.LENGTH_SHORT).show()
