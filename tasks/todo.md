@@ -173,15 +173,11 @@ Desktop/mobile mode is an Android page-host preference, not a provider switch. I
 **Authorization received (2026-12-31):** Az approved a separate, narrowly typed, native-initiated WebExtension automation channel and its security review. Proceed with a second native-messaging application name and separate delegate/port, provider-origin and active-session binding, strict message schemas, fixed semantic operations only, no arbitrary script payloads, no form-value access, and fail-closed behavior. Keep the existing composer port and message schema unchanged. Treat synthetic DOM activation as a compatibility risk: calibration must prove the site's actual download action completes, and the executor must stop rather than fall back to direct URL fetching or pretend a click succeeded.
 
 
-### Results review (2026-12-31, implementation in progress)
+### Historical results review (2026-12-31, pre-batch checkpoint)
 
-- Added `DownloadWorkflow.kt` and focused tests. The inference model accepts two bounded, completed traces from the same HTTPS origin, isolates exactly one image selection, requires a stable explicitly named download control, checks matching coarse page state, and requires the return/back transition after download completion.
-- Added `android/app/gecko-ext/automation.js`, registered it in the built-in extension, and updated `syncGecko` to package it. It connects through the separate `infiniteAutomation` native-messaging app name. The original `infiniteHost` composer port and its request/result schema are unchanged.
-- `GeckoProviderHost` now validates the separate port's main-frame provider origin, bounds and sanitizes observations, keeps capture in memory, handles user back/close transitions, waits for native-confirmed image download completion, and resumes observation after same-origin full-document navigation. The orb exposes **Learn this site's downloader** and **Cancel downloader learning**. This is passive learning, not a manual record button.
-- Added per-provider desktop/mobile settings. GeckoView sets both `USER_AGENT_MODE_*` and `VIEWPORT_MODE_*`; WebView sets a desktop Chrome UA and wide viewport. Switching reloads the current URL and emits a lock event so the composer must be confirmed again.
-- Added SAF folder selection and persisted tree URI support in `ImageSaver`; no media or all-files permission was added. Existing single-image download flow remains in place.
-- Still not complete: gallery candidate selection, third-image calibration, semantic macro replay, per-image progress/retry/skip, complete threat-model review, host-level tests, and CI/device verification. Do not describe this branch as having a working batch downloader yet.
-- The observer currently depends on accessible semantic labels for controls; sites with unlabeled controls or download flows requiring trusted user activation will fail closed. Synthetic DOM activation is never accepted as proof of download completion.
+- Added the initial bounded inference model, separate `infiniteAutomation` GeckoView extension port, session/origin checks, passive in-memory capture, and same-origin reconnect handling. The existing `infiniteHost` composer channel remains unchanged.
+- Added per-provider desktop/mobile settings and SAF folder selection in the earlier merged implementation. No media or all-files permission was added.
+- At this checkpoint, the Orb semantic target hit-test existed but calibration, replay and batch execution were not yet implemented. That status was superseded by the 2027-01-01 results review below.
 
 
 ## Continue Android native-site batch downloader (2027-01-01)
