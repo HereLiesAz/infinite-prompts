@@ -224,10 +224,8 @@ fun orbActions(c: OrbContext): List<OrbEntry> {
             } else if (c.confirmEnabled) add(e(OrbAction.SignedIn))
             if (c.canGoBack) add(e(OrbAction.Back))
             add(e(OrbAction.Reload))
-            if (c.authorized) {
-                add(e(OrbAction.LearnDownloader))
-                add(e(OrbAction.DesktopView, if (c.desktopMode) "Switch to mobile view" else "Switch to desktop view"))
-            }
+            if (c.authorized) add(e(OrbAction.LearnDownloader))
+            add(e(OrbAction.DesktopView, if (c.desktopMode) "Switch to mobile view" else "Switch to desktop view"))
             add(e(OrbAction.Places))
             if (c.hasFeedback || c.hasDispatch || c.hasPremise) add(e(OrbAction.ReviewFeedback))
         }
