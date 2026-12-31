@@ -210,7 +210,7 @@
         port.postMessage({ type: "target-result", targetingId, requestId, ok: false });
         return;
       }
-      const candidates = document.querySelectorAll("button,a,[role='button'],[role='link'],img");
+      const candidates = document.querySelectorAll("button,a,[role='button'],[role='link'],img,[role='img']");
       let matchesCount = 0;
       for (const candidate of candidates) if (matches(candidate, target)) matchesCount++;
       if (matchesCount !== 1) {
