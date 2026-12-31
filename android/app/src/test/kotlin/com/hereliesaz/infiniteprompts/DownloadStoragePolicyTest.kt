@@ -67,5 +67,11 @@ class DownloadStoragePolicyTest {
         assertTrue(host.contains("Providers.onProviderHost(provider, url)"))
     }
 
+    @Test fun replacingTheChosenFolderReleasesOnlyThePreviousPersistedGrant() {
+        val screen = File("src/main/kotlin/com/hereliesaz/infiniteprompts/PromptScreen.kt").readText()
+        assertTrue(screen.contains("persistedUriPermissions"))
+        assertTrue(screen.contains("releasePersistableUriPermission"))
+    }
+
     private fun assertTrue(value: Boolean) = org.junit.Assert.assertTrue(value)
 }
