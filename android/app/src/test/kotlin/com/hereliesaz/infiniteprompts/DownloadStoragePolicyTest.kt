@@ -24,5 +24,14 @@ class DownloadStoragePolicyTest {
         assertTrue(source.contains("MediaStore.Downloads.EXTERNAL_CONTENT_URI"))
     }
 
+    @Test fun desktopModeChangesUserAgentAndViewportAndInvalidatesAuthorization() {
+        val gecko = File("src/main/kotlin/com/hereliesaz/infiniteprompts/GeckoProviderHost.kt").readText()
+        val webView = File("src/main/kotlin/com/hereliesaz/infiniteprompts/ProviderHost.kt").readText()
+        assertTrue(gecko.contains("userAgentMode(") && gecko.contains("viewportMode("))
+        assertTrue(webView.contains("useWideViewPort = desktop") && webView.contains("loadWithOverviewMode = desktop"))
+        assertTrue(gecko.contains("emit(WorkspaceEvent.Left)") && webView.contains("emit(WorkspaceEvent.Left)"))
+        assertTrue(gecko.contains("android.desktopMode.") && webView.contains("android.desktopMode."))
+    }
+
     private fun assertTrue(value: Boolean) = org.junit.Assert.assertTrue(value)
 }
