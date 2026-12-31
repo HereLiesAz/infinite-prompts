@@ -47,6 +47,7 @@ class DownloadStoragePolicyTest {
         assertTrue(source.contains("activate-navigation") && source.contains("activate-menu"))
         assertTrue(source.contains("wait-for-page-state") && source.contains("page-state-result"))
         assertTrue(source.contains("scheduleSettledPageState") && source.contains("lastPageStateKey"))
+        assertTrue(source.contains("matchesCount !== 1") && source.contains("ambiguous: true"))
         assertFalse(source.contains("command === \"activate\""))
     }
 
