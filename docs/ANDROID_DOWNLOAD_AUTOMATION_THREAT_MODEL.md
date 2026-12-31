@@ -26,7 +26,7 @@ Ephemeral semantic target descriptor only:
 - HTML tag and normalized role from a fixed allowlist.
 - Bounded accessible name, image alt and stable data-testid values, after length/control-character checks.
 - A short bounded semantic ancestry chain containing only the same fields.
-- Coarse page-state booleans (ready, dialog present, history available).
+- Coarse page-state booleans (ready, dialog present, history available, and whether the page presents one large image).
 - Monotonic sequence number and random capture/run ID.
 
 A normalized orb-drop point may be sent only as a one-shot hit-test input. It must not be included in observations, logs, persisted workflow state, or replay commands.
