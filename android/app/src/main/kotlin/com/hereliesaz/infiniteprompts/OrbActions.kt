@@ -57,10 +57,10 @@ enum class OrbAction(val label: String, val weight: ConveyWeight, val icon: Imag
     SignedIn("I'm signed in", ConveyWeight.Heroic, Icons.Filled.Check),
     Generate("Generate and send", ConveyWeight.Heroic, Icons.Filled.AutoAwesome),
     Sending("Sending", ConveyWeight.Heroic, Icons.Filled.HourglassTop),
-    /** A fresh premise in the text box. Never sends. */
-    NewPrompt("Another premise", ConveyWeight.Heroic, Icons.Filled.Casino),
+    /** A fresh premise in the text box. Never sends; secondary while the editor is open. */
+    NewPrompt("Another premise", ConveyWeight.Secondary, Icons.Filled.Casino),
     Prompt("Write a prompt", ConveyWeight.Primary, Icons.Filled.Chat),
-    SendCurrent("Send current prompt", ConveyWeight.Primary, Icons.AutoMirrored.Filled.Send),
+    SendCurrent("Send prompt", ConveyWeight.Heroic, Icons.AutoMirrored.Filled.Send),
     Back("Back", ConveyWeight.Secondary, Icons.AutoMirrored.Filled.ArrowBack),
     Reload("Refresh the page", ConveyWeight.Secondary, Icons.Filled.Refresh),
     Places("Saved places", ConveyWeight.Secondary, Icons.Filled.Star),
@@ -83,6 +83,10 @@ enum class OrbAction(val label: String, val weight: ConveyWeight, val icon: Imag
     LoadModel("Load the on-device model", ConveyWeight.Secondary, Icons.Filled.Download),
     LinkDownload("Link the latest download to the last prompt sent", ConveyWeight.Secondary, Icons.Filled.Link),
     RemoveDownload("Remove the latest download record", ConveyWeight.Secondary, Icons.Filled.Delete, destructive = true),
+    LearnDownloader("Learn this site's downloader", ConveyWeight.Secondary, Icons.Filled.Download),
+    CancelLearning("Cancel downloader learning", ConveyWeight.Secondary, Icons.Filled.Delete, destructive = true),
+    DesktopView("Switch to desktop view", ConveyWeight.Secondary, Icons.Filled.Language),
+    ChooseDownloadFolder("Choose download folder", ConveyWeight.Secondary, Icons.Filled.Download),
     RunStudy("Run the artistic quality study", ConveyWeight.Secondary, Icons.Filled.PlayArrow),
     ExportBlind("Export the study's blind packet", ConveyWeight.Secondary, Icons.Filled.FileDownload),
     ExportKey("Export the study's private key", ConveyWeight.Secondary, Icons.Filled.Key),
@@ -112,7 +116,15 @@ data class OrbEntry(val action: OrbAction, val arg: String? = null, val label: S
             else -> OrbIcon.Vector(action.icon)
         }
         // The hero says in words what it does: a bare icon (a check, say) does not.
-        return OrbButton(id, label, action.weight, icon, destructive = action.destructive, caption = if (action.weight == ConveyWeight.Heroic) label else null)
+        // A long press on the send hero is an explicit, non-dispatching preview. The ordinary press still sends.
+        val longPress = if (action == OrbAction.Generate) OrbButton(
+            id = OrbAction.NewPrompt.name,
+            label = "Generate a premise only",
+            weight = ConveyWeight.Primary,
+            icon = OrbIcon.Vector(Icons.Filled.Casino),
+        ) else null
+        return OrbButton(id, label, action.weight, icon, longPress = longPress, destructive = action.destructive,
+            caption = if (action.weight == ConveyWeight.Heroic) label else null)
     }
 
     companion object {
@@ -150,8 +162,6 @@ data class OrbContext(
     val bookmarks: List<String> = emptyList(),
     /** The orb's dialog is open. */
     val dialogOpen: Boolean = false,
-    /** The user tapped the dialog's text area: the orb offers prompt generation instead of navigation. */
-    val editing: Boolean = false,
     /** The premise field is temporarily being used to add a saved suffix chunk. */
     val addingChunk: Boolean = false,
     /** Local review never grants generation or submission authorization. */
@@ -159,7 +169,17 @@ data class OrbContext(
     val hasFeedback: Boolean = false,
     val reviewingImage: Boolean = false,
     val imageVote: Int? = null,
+    val learningDownloader: Boolean = false,
+    val desktopMode: Boolean = false,
 )
+
+/** Stable visual state for the orb's 0.10.1 morph pipeline, ordered from most specific task to its host. */
+fun orbWorkflowIconKey(imageReviewActive: Boolean, feedbackReviewActive: Boolean, dialogOpen: Boolean): String = when {
+    imageReviewActive -> "image-review"
+    feedbackReviewActive -> "feedback-review"
+    dialogOpen -> "premise-editor"
+    else -> "provider"
+}
 
 /** The grammar always; the model's modes only once a model is loaded. */
 fun sourceModes(modelLoaded: Boolean): List<String> = if (modelLoaded) listOf("pattern", "lfm", "hybrid", "adaptive") else listOf("pattern")
@@ -176,20 +196,25 @@ fun sourceName(mode: String) = when (mode) { "lfm" -> "graph and model"; "hybrid
 fun orbActions(c: OrbContext): List<OrbEntry> {
     fun e(a: OrbAction, label: String = a.label) = OrbEntry(a, label = label)
     return when {
+        c.learningDownloader -> listOf(e(OrbAction.CancelLearning))
         c.reviewingImage && c.authorized && !c.sending -> listOf(
             e(OrbAction.LikeImage, if (c.imageVote == 1) "Liked image; save review" else "Like selected image"),
             e(OrbAction.DislikeImage, if (c.imageVote == -1) "Disliked image; save review" else "Dislike selected image"),
             e(OrbAction.LinkImage), e(OrbAction.CloseImageReview),
         )
+        c.dialogOpen && c.sending -> listOf(e(OrbAction.Sending))
         c.dialogOpen && c.reviewingFeedback -> listOf(e(OrbAction.ReviewFeedback, "Close feedback"))
         c.dialogOpen && c.addingChunk -> listOf(e(OrbAction.Prompt, "Return to premise"))
-        c.dialogOpen && c.editing -> generationActions(c)
+        // The editor owns the orb action state as soon as it opens, before Compose reports text-field focus.
+        // This prevents the background Generate-and-send action from replacing the user's edited premise.
+        c.dialogOpen -> generationActions(c)
         c.placesOpen -> buildList {
             // Each image generator the app links into (but the one already open), then the user's saved pages, then the save button.
             for (p in Providers.all.values) if (p.id != c.provider) add(OrbEntry(OrbAction.SwitchProvider, p.id, "Switch to ${p.name}"))
             if (c.providerOpen) {
                 for (u in c.bookmarks) add(OrbEntry(OrbAction.OpenBookmark, u, "Open ${bookmarkLabel(u)}"))
                 add(e(OrbAction.SaveBookmark))
+                add(e(OrbAction.ChooseDownloadFolder))
             }
         }
         c.sending -> listOf(e(OrbAction.Sending))
@@ -200,22 +225,27 @@ fun orbActions(c: OrbContext): List<OrbEntry> {
                 add(e(OrbAction.Generate)); if (!c.dialogOpen) add(e(OrbAction.Prompt))
             } else if (c.confirmEnabled) add(e(OrbAction.SignedIn))
             if (c.canGoBack) add(e(OrbAction.Back))
-            add(e(OrbAction.Reload)); add(e(OrbAction.Places))
+            add(e(OrbAction.Reload))
+            if (c.authorized) add(e(OrbAction.LearnDownloader))
+            add(e(OrbAction.DesktopView, if (c.desktopMode) "Switch to mobile view" else "Switch to desktop view"))
+            add(e(OrbAction.Places))
             if (c.hasFeedback || c.hasDispatch || c.hasPremise) add(e(OrbAction.ReviewFeedback))
         }
     }
 }
 
 /**
- * What the orb offers while the user is in the dialog's text area: prompt generation and what goes with it, in place of
- * the navigation buttons. Hidden when unusable, like everything else here.
+ * What the orb offers while the premise editor is open: send the current edited premise as the Hero, with
+ * regeneration as a distinct secondary action, in place of the navigation buttons. Hidden when unusable.
  */
 fun generationActions(c: OrbContext): List<OrbEntry> {
     fun e(a: OrbAction, label: String = a.label) = OrbEntry(a, label = label)
     return buildList {
-        add(e(OrbAction.NewPrompt))
         if (c.authorized && c.hasPremise) {
             add(e(OrbAction.SendCurrent))
+        }
+        add(e(OrbAction.NewPrompt))
+        if (c.authorized && c.hasPremise) {
             add(e(OrbAction.Keep, if (c.favorited) "Unkeep this prompt" else "Keep this prompt"))
             add(e(OrbAction.Like, if (c.vote == 1) "Withdraw the like" else "Like this prompt"))
             add(e(OrbAction.Dislike, if (c.vote == -1) "Withdraw the dislike" else "Dislike this prompt"))

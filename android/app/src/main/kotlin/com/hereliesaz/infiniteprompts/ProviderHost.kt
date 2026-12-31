@@ -91,8 +91,24 @@ class ProviderHost(
 
     override fun closePopup() { _popup.value?.let { it.stopLoading(); main.post { it.destroy() } }; _popup.value = null }
 
-    /** Chrome-like user agent: a stock WebView's `; wv` and `Version/x.x` markers get it refused or blanked by Google sign-in and bot checks. */
+    /** Chrome-like mobile agent: remove WebView embedded-app markers. */
     private fun browserAgent(raw: String) = PageHealth.browserAgent(raw)
+    private val preferences by lazy { PreferencesStore(context) }
+    private fun desktopKey(provider: String) = "android.desktopMode.$provider"
+    override fun isDesktopMode(): Boolean = current?.id?.let { preferences.get(desktopKey(it)) == "true" } == true
+
+    private fun desktopAgent(raw: String): String {
+        val chrome = Regex("Chrome/([0-9.]+)").find(raw)?.groupValues?.get(1) ?: return browserAgent(raw)
+        return "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/" + chrome + " Safari/537.36"
+    }
+
+    private fun applyBrowserMode(target: WebView) {
+        val desktop = isDesktopMode()
+        val raw = WebSettings.getDefaultUserAgent(context)
+        target.settings.userAgentString = if (desktop) desktopAgent(raw) else browserAgent(raw)
+        target.settings.useWideViewPort = desktop
+        target.settings.loadWithOverviewMode = desktop
+    }
 
     private fun emit(event: WorkspaceEvent) { main.post { events(event) } }
 
@@ -108,6 +124,7 @@ class ProviderHost(
             javaScriptCanOpenWindowsAutomatically = true
             userAgentString = browserAgent(userAgentString)
         }
+        applyBrowserMode(view)
         hideRequestedWith(view.settings)
         CookieManager.getInstance().setAcceptCookie(true)
         // Third-party cookies are required by the identity providers' sign-in redirects (OAuth, SSO).
@@ -160,7 +177,7 @@ class ProviderHost(
                 // Fetched here rather than by DownloadManager, which replays a fixed Cookie header to every redirect target.
                 val bytes = runCatching {
                     val connection = ImageSaver.open(url, agent) { CookieManager.getInstance().getCookie(it) }
-                    try { connection.inputStream.use { ImageSaver.save(context, name, mime, it) } } finally { connection.disconnect() }
+                    try { connection.inputStream.use { ImageSaver.save(context, name, mime, it, preferences.get("android.downloadFolderUri")?.let(Uri::parse)) } } finally { connection.disconnect() }
                 }.getOrNull()
                 emit(if (bytes == null) WorkspaceEvent.DownloadUnavailable else WorkspaceEvent.Download(DownloadRecord("wv-${System.nanoTime()}", name, bytes)))
             }
@@ -227,6 +244,7 @@ class ProviderHost(
             javaScriptCanOpenWindowsAutomatically = true
             userAgentString = browserAgent(userAgentString)
         }
+        applyBrowserMode(popup)
         hideRequestedWith(popup.settings)
         CookieManager.getInstance().setAcceptThirdPartyCookies(popup, true)
         popup.webChromeClient = object : WebChromeClient() { override fun onCloseWindow(window: WebView) { closePopup() } }
@@ -266,6 +284,22 @@ class ProviderHost(
     override fun goBack(): Boolean = if (current != null && view.canGoBack()) { view.goBack(); true } else false
 
     override fun reload() { view.reload() }
+    override fun setDesktopMode(enabled: Boolean): Boolean {
+        val provider = current ?: return false
+        if (!Providers.onProviderHost(provider, view.url)) return false
+        if (isDesktopMode() == enabled) return true
+        preferences.put(desktopKey(provider.id), enabled.toString())
+        authorized = false
+        pendingId = null
+        composerTarget = null
+        epoch++
+        emit(WorkspaceEvent.Left)
+        readySent = false
+        leftSite = false
+        applyBrowserMode(view)
+        view.reload()
+        return true
+    }
     override fun currentUrl(): String? = view.url
     override fun loadUrl(url: String) { if (url.startsWith("https://")) view.loadUrl(url) }
 
@@ -275,6 +309,7 @@ class ProviderHost(
         val p = Providers.get(provider) ?: return
         current = p; readySent = false; leftSite = false; authorized = false; pendingId = null; composerTarget = null; epoch++
         if (rebuildOnNextOpen) { rebuildOnNextOpen = false; rebuild() }
+        applyBrowserMode(view)
         // Never a white page: without the listener the site still loads, but the overlay stays locked.
         if (!listenerSupported) { readySent = true; emit(WorkspaceEvent.Ready(provider, false)) }
         view.loadUrl(p.url)

@@ -8,7 +8,7 @@ Az's instruction (previous session, not followed): build the UI with **convey** 
 
 - No convey, no conveyance. `android/app/build.gradle.kts` has neither dependency; `android/settings.gradle.kts` resolves only google() and mavenCentral().
 - `PromptScreen.kt` and `FloatingOverlay.kt` are stock Material 3: `Button`, `OutlinedButton`, `TextButton`, `OutlinedTextField`, `DropdownMenu`, all with text labels ("Hide", "More", "Less", "Retry", "Generate & send").
-- Locked controls use `enabled = false`. Convey has no disabled controls: a blocked action escorts the person to what blocks it.
+- Locked controls use `enabled = false`. Convey has no disabled controls: a blocked action escorts the person to what's blocking it.
 - One 262-line scroll holds the composer, mechanism, model, favorites, downloads and the study form.
 - Palette is a private Ink/Paper pair, not ideaz's.
 - Only the outline of ideaz was copied (a draggable card that hides to an orb). The orb itself, its Hero/Primary/Secondary hierarchy, icon-only actions, "only what is pertinent now" and fade were not.
@@ -83,3 +83,102 @@ Steps 1, 2, 4-7 written; 3 (conveyance Acts, Gate/escort) is NOT done: the lock 
 - [x] Trace the seven `:app:testDebugUnitTest` failures to the common `UnsupportedClassVersionError`: the Android test runner used JDK 17 while pinned Conveyance 0.7.0 bytecode requires a newer JVM. The six Robolectric launch assertions were secondary failures after app startup aborted.
 - [x] Change every JDK setup in the CI workflow to 21 (all six jobs); retain Java 17 source/target compatibility.
 - [ ] Verify the Android unit-test and release-smoke jobs on GitHub CI.
+
+## Convey 0.10.1 orb userflow integration (2026-12-31)
+
+Audit basis: current `main` at `2484b2b`, Convey release `0.10.1` (published 2026-12-30), current app dependency already pinned to `0.10.1` with `conveyance-core:0.7.0`. This is a capability integration, not a dependency bump.
+
+- [x] Read `tasks/lessons.md`, `AGENTS.md`, app architecture/design/status docs, current orb/action/screen implementation, and the 0.10.1 release notes/source.
+- [x] Use `rememberOrbState()` so the user's orb placement survives recreation and process restoration.
+- [x] Use the new arbitrary-icon/liquid-morph path for app-specific workflow state while preserving the provider favicon backdrop and launcher face.
+- [x] Add a deliberate long-press on the ready-state Hero: generate a premise for preview without dispatching it. A normal press remains the only Generate & send action.
+- [x] Keep every dispatch behind the existing Conveyance Gate, composer probe, and sole `PromptController.send` path; do not add retries or implicit submission.
+- [x] Add independent regression tests for long-press mapping, morph identity/state selection, and restored orb placement where the API permits.
+- [x] Update Android flow documentation and status to describe the new interaction.
+- [ ] Run Android unit tests, Debug/Release packaging, inspect the resulting GitHub checks, and report device-only acceptance separately.
+- [x] Review the final diff against `main`; ensure no unrelated files or release automation are changed.
+
+## Scope and invariants
+
+- Android only. The PWA and desktop userflows remain unchanged.
+- Do not change dependency versions: `0.10.1` is the latest published Convey release as of this audit, and the app already consumes it.
+- The normal Hero press continues to be an explicit Generate & send action. Long-press is a distinct, non-dispatching preview action.
+- Preserve the provider-origin/main-frame message boundary, empty-composer probe, selected composer identity revalidation, one recognized submit control, and no automatic retry.
+- Do not modify licensing, attribution, model assets, provider data, or release triggers.
+
+## Results review
+
+- Implementation is on draft [PR #57](https://github.com/HereLiesAz/infinite-prompts/pull/57), based directly on current `main` (`2484b2b`; branch is 10 commits ahead, 0 behind at the latest comparison).
+- Changed files are limited to `OrbActions.kt`, `PromptScreen.kt`, `OrbActionsTest.kt`, `docs/ANDROID.md`, `docs/STATUS.md`, `tasks/lessons.md`, and this plan. No dependency, workflow, release, model, provider, or dispatch implementation was changed.
+- Regression coverage now checks the long-press action mapping, workflow icon precedence, and `OrbState.Saver` placement round-trip.
+- GitHub CI was admitted for the PR; the latest observed check state was queued/in progress on the preceding code head. Android test/package results are not yet verified. No local Android SDK is available in the recorded environment. The repository has no GLEE runner and no connected GLEE tool was available, so that cold audit remains unrun. Device acceptance remains outstanding.
+
+## Prompt editor action semantics (2026-12-31)
+
+- [x] Make the open premise editor select its own action state immediately, not only after a text field receives focus.
+- [x] Promote **Send prompt** to the Hero action while the editor is open; it calls the existing `PromptController.send(generateNew = false)` path and preserves the edited premise.
+- [x] Keep **Another premise** available only as a secondary, explicitly regenerating action.
+- [x] Add action-matrix regression tests for editor-open-before-focus and focused editor states; assert no Generate-and-send action leaks into the editor.
+- [x] Update Android flow documentation to make the distinction explicit.
+- [ ] Verify CI and inspect the final PR diff.
+
+### Results review
+
+- The root cause was the action table keying editor actions off text-field focus. Between opening the dialog and the first focus event, the page-level `Generate and send` action remained available. Pressing it correctly regenerated by design, but contradicted the user's intent to send the edited text.
+- The action table now switches to editor actions as soon as `dialogOpen` becomes true (after the feedback/chunk submodes). `Send prompt` is the Hero and maps to existing `SendCurrent` -> `sendThroughAct(generateNew = false)`; `Another premise` is secondary and only regenerates into the editor. Removed the obsolete text-field focus flag and callback entirely, so the action table has no focus-timing dependency.
+- Regression tests assert the editor action ID/order/label/weight, ensure `Generate` is absent, and verify the in-flight editor offers only `Sending`. The obsolete text-field focus state/callback was removed.
+- Android docs and composable KDoc now describe the explicit distinction. No dispatch implementation or authorization checks were changed.
+- CI verification is pending; no local Android build is claimed.
+
+- Existing `PromptControllerTest` coverage verifies `send(generateNew = false)` dispatches the authored premise and suffix, while `generateNew = true` is a separate generate-and-send path.
+
+
+## Android native-site image batch workflow and desktop mode (approved 2026-12-31)
+
+### Scope and invariants
+
+Implement Android-only batch downloading that reuses each provider site's own visible download UI. The user performs two ordinary single-image downloads; the app passively captures only the interaction/state evidence needed to infer a repeatable semantic workflow. There is no record button. No coordinate-based replay, automatic sign-in, CAPTCHA handling, hidden downloads, arbitrary script execution surface, or provider-page capability bridge. Preserve the existing result-only composer channel and the sole PromptController.send dispatch path. Do not request MANAGE_EXTERNAL_STORAGE or broad media permissions; use Storage Access Framework folder selection for a user-chosen destination where the native download capture pipeline can support it. Preserve existing individual downloads and their validation/evidence behavior.
+
+Desktop/mobile mode is an Android page-host preference, not a provider switch. It must preserve cookies/session, reload deliberately, and invalidate composer authorization on reload so the normal read-only probe is required again. UA override alone is not sufficient; account for viewport/layout behavior and fail visibly when an engine cannot provide a reliable mode switch.
+
+### Plan and verification
+
+- [x] 1. Map current download interception, redirect/cookie handling, page lifecycle, Gecko/WebView scripting and user-agent APIs. GeckoView's separate built-in WebExtension channel is the supported page-interaction mechanism; the existing composer port remains isolated.
+- [x] 2. Define the bounded passive interaction model and pure inference. Unit tests cover same-origin/two-sample agreement, replaceable image targets, explicit download controls, page-state mismatches, return navigation, unsafe origins, incomplete downloads and trace bounds.
+- [ ] 3. Capture infrastructure is implemented through the separate native-initiated `infiniteAutomation` WebExtension port with provider-origin/top-frame checks, capture IDs, bounded sequence validation, fixed commands and no arbitrary code. Remaining: complete replay commands, review the threat model, and add host-level security tests. The existing composer port is unchanged.
+- [ ] 4. Two-user-download capture and inference are wired to the orb, including return from a focused image page and same-origin full-page reconnect. Remaining: image candidate gallery, third-image calibration, semantic replay, per-image completion correlation, retry/skip/cancel and safe recovery.
+- [x] 5. Add SAF destination selection and persist only the granted tree URI. Existing Downloads remains the default; selected-folder copies clean up partial files. Add revoked-grant and duplicate-name verification.
+- [x] 6. Add per-provider desktop/mobile preference to PageHost, GeckoView and WebView. GeckoView changes UA and viewport modes; WebView changes UA and wide viewport. Both reload the same page and invalidate composer authorization. Add engine tests for mode application and state invalidation.
+- [ ] 7. Focused inference and extension tests plus docs are added. Remaining: host-level tests, update lessons after verification, run Android unit tests and debug/release packaging on JDK 21, inspect CI, and state device-only acceptance gaps.
+
+### Acceptance criteria
+
+- No record button; capture begins only during an explicitly entered, visibly indicated setup window and ends after two successful user-performed downloads or user cancellation/timeout.
+- Capture contains no typed values, credentials, form contents, raw page text dumps, image pixels or persistent browsing history. It is origin-scoped, bounded, memory-only until inference succeeds, and discarded on provider change, navigation outside the provider, app background timeout, or cancellation.
+- A reusable workflow is generated only when two samples agree on semantic actions and state transitions; otherwise explain that the site workflow could not be inferred.
+- Batch runs the site's visible native download control for each selected image, never substitutes direct URL fetching as the site's download mechanism, and never advances blindly after an unexpected state.
+- Existing individual image download behavior and attribution remain intact.
+- Folder access is user-granted via SAF; no all-files/media permission is added without a separately proven need.
+- Desktop/mobile switching is explicit, per-provider, session-preserving, and forces a fresh composer confirmation after reload.
+- No changes to PWA, desktop client, provider registry, composer dispatch protocol, or PR merge/readiness state.
+
+
+### Architecture gate result (2026-12-31)
+
+- [x] 1. Inspected both page hosts, the existing download handlers, the Gecko built-in extension and its native messaging protocol.
+- [ ] 3. **Blocked pending an explicit architecture/security decision.** The default GeckoView host has no supported embedder API for evaluating scripts or observing semantic DOM interactions directly. Mozilla documents the built-in WebExtension as the supported page-access mechanism: https://gecko-docs.mozilla.org.s3.amazonaws.com/mobile/android/geckoview/contributor/junit.html. The existing extension port is deliberately restricted to health/image/composer results; its content script explicitly does not navigate, click or fill by itself. Making passive capture and semantic replay work on GeckoView would therefore require a new native-controlled automation protocol in the extension (or a privileged accessibility mechanism). Either changes the current security boundary and requires a dedicated threat model and review. The WebView fallback's evaluateJavascript does not solve the default GeckoView path and would create engine-dependent behavior. No bridge or permission was widened.
+- The batch feature is not implemented. Do not mark steps 2–7 complete or claim batch support until the architecture gate is resolved. Existing single-image downloads remain unchanged.
+- Desktop/mobile switching and SAF destination selection are also deferred rather than shipping partial UI that cannot be validated alongside the approved end-to-end workflow.
+
+**Authorization received (2026-12-31):** Az approved a separate, narrowly typed, native-initiated WebExtension automation channel and its security review. Proceed with a second native-messaging application name and separate delegate/port, provider-origin and active-session binding, strict message schemas, fixed semantic operations only, no arbitrary script payloads, no form-value access, and fail-closed behavior. Keep the existing composer port and message schema unchanged. Treat synthetic DOM activation as a compatibility risk: calibration must prove the site's actual download action completes, and the executor must stop rather than fall back to direct URL fetching or pretend a click succeeded.
+
+
+### Results review (2026-12-31, implementation in progress)
+
+- Added `DownloadWorkflow.kt` and focused tests. The inference model accepts two bounded, completed traces from the same HTTPS origin, isolates exactly one image selection, requires a stable explicitly named download control, checks matching coarse page state, and requires the return/back transition after download completion.
+- Added `android/app/gecko-ext/automation.js`, registered it in the built-in extension, and updated `syncGecko` to package it. It connects through the separate `infiniteAutomation` native-messaging app name. The original `infiniteHost` composer port and its request/result schema are unchanged.
+- `GeckoProviderHost` now validates the separate port's main-frame provider origin, bounds and sanitizes observations, keeps capture in memory, handles user back/close transitions, waits for native-confirmed image download completion, and resumes observation after same-origin full-document navigation. The orb exposes **Learn this site's downloader** and **Cancel downloader learning**. This is passive learning, not a manual record button.
+- Added per-provider desktop/mobile settings. GeckoView sets both `USER_AGENT_MODE_*` and `VIEWPORT_MODE_*`; WebView sets a desktop Chrome UA and wide viewport. Switching reloads the current URL and emits a lock event so the composer must be confirmed again.
+- Added SAF folder selection and persisted tree URI support in `ImageSaver`; no media or all-files permission was added. Existing single-image download flow remains in place.
+- Still not complete: gallery candidate selection, third-image calibration, semantic macro replay, per-image progress/retry/skip, complete threat-model review, host-level tests, and CI/device verification. Do not describe this branch as having a working batch downloader yet.
+- The observer currently depends on accessible semantic labels for controls; sites with unlabeled controls or download flows requiring trusted user activation will fail closed. Synthetic DOM activation is never accepted as proof of download completion.

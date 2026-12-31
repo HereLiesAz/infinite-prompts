@@ -5,6 +5,8 @@ import android.content.Context
 import android.os.Build
 import android.os.Environment
 import android.provider.MediaStore
+import android.provider.DocumentsContract
+import android.net.Uri
 import java.io.File
 import java.io.IOException
 import java.io.InputStream
@@ -16,7 +18,26 @@ object ImageSaver {
     private const val MAX_REDIRECTS = 5
 
     /** Returns the bytes written. A failed copy removes its partial file and throws. */
-    fun save(context: Context, name: String, mime: String?, input: InputStream): Long {
+    fun save(context: Context, name: String, mime: String?, input: InputStream, destinationTree: Uri? = null): Long {
+        if (destinationTree != null) {
+            val resolver = context.contentResolver
+            val parent = DocumentsContract.buildDocumentUriUsingTree(
+                destinationTree,
+                DocumentsContract.getTreeDocumentId(destinationTree),
+            )
+            val target = DocumentsContract.createDocument(
+                resolver,
+                parent,
+                mime ?: "application/octet-stream",
+                name,
+            ) ?: throw IOException("selected download folder did not create a file")
+            return try {
+                (resolver.openOutputStream(target) ?: throw IOException("no stream")).use { input.copyTo(it) }
+            } catch (e: Exception) {
+                runCatching { DocumentsContract.deleteDocument(resolver, target) }
+                throw e
+            }
+        }
         if (Build.VERSION.SDK_INT >= 29) {
             val values = ContentValues().apply {
                 put(MediaStore.Downloads.DISPLAY_NAME, name)

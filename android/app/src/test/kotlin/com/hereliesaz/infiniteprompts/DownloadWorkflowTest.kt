@@ -1,0 +1,109 @@
+package com.hereliesaz.infiniteprompts
+
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class DownloadWorkflowTest {
+    private val origin = "https://www.example.com"
+
+    private fun sample(alt: String, completed: Boolean = true) = DownloadSample(
+        providerOrigin = origin,
+        completed = completed,
+        observations = listOf(
+            WorkflowObservation(ObservationKind.ACTIVATE, SemanticTarget("button", "button", "Gallery", null, null, false)),
+            WorkflowObservation(ObservationKind.ACTIVATE, SemanticTarget("a", "link", null, null, alt, true)),
+            WorkflowObservation(ObservationKind.PAGE_STATE, pageState = PageState(true, true, true)),
+            WorkflowObservation(ObservationKind.ACTIVATE, SemanticTarget("button", "button", "Download image", null, null, false)),
+            WorkflowObservation(ObservationKind.DOWNLOAD_COMPLETED),
+            WorkflowObservation(ObservationKind.BACK),
+        ),
+    )
+
+    @Test fun infersOneReplaceableImageAndStableNativeDownloadFlow() {
+        val result = DownloadWorkflowInference.infer(sample("first.png"), sample("second.png"))
+        assertTrue(result is WorkflowInference.Success)
+        val workflow = (result as WorkflowInference.Success).workflow
+        assertEquals(origin, workflow.providerOrigin)
+        assertEquals(WorkflowStepKind.SELECT_IMAGE, workflow.steps[1].kind)
+        assertEquals(WorkflowStepKind.ACTIVATE_CONTROL, workflow.steps[3].kind)
+        assertEquals(WorkflowStepKind.WAIT_FOR_DOWNLOAD, workflow.steps[4].kind)
+        assertEquals(WorkflowStepKind.RETURN_TO_LIST, workflow.steps.last().kind)
+    }
+
+    @Test fun rejectsDifferentProviderOrigins() {
+        val result = DownloadWorkflowInference.infer(sample("a.png"), sample("b.png").copy(providerOrigin = "https://other.example"))
+        assertTrue(result is WorkflowInference.Rejected)
+    }
+
+    @Test fun rejectsUnverifiedDownloads() {
+        val result = DownloadWorkflowInference.infer(sample("a.png"), sample("b.png", completed = false))
+        assertTrue(result is WorkflowInference.Rejected)
+    }
+
+    @Test fun rejectsChangingNonImageControl() {
+        val second = sample("b.png").copy(observations = sample("b.png").observations.toMutableList().also {
+            it[0] = WorkflowObservation(ObservationKind.ACTIVATE, SemanticTarget("button", "button", "Other", null, null, false))
+        })
+        assertTrue(DownloadWorkflowInference.infer(sample("a.png"), second) is WorkflowInference.Rejected)
+    }
+
+    @Test fun rejectsAmbiguousImageSelections() {
+        val second = sample("b.png").copy(observations = sample("b.png").observations.toMutableList().also {
+            it.add(2, WorkflowObservation(ObservationKind.ACTIVATE, SemanticTarget("img", "img", null, null, "different.png", true)))
+        })
+        assertTrue(DownloadWorkflowInference.infer(sample("a.png"), second) is WorkflowInference.Rejected)
+    }
+
+    @Test fun rejectsSamplesWithoutExplicitDownloadControl() {
+        fun withoutDownload(alt: String) = sample(alt).copy(observations = sample(alt).observations.toMutableList().also {
+            it[3] = WorkflowObservation(ObservationKind.ACTIVATE, SemanticTarget("button", "button", "Save", null, null, false))
+        })
+        assertTrue(DownloadWorkflowInference.infer(withoutDownload("a.png"), withoutDownload("b.png")) is WorkflowInference.Rejected)
+    }
+
+    @Test fun boundsObservationCount() {
+        val many = sample("a.png").copy(observations = List(81) { WorkflowObservation(ObservationKind.BACK) })
+        assertTrue(DownloadWorkflowInference.infer(many, many) is WorkflowInference.Rejected)
+    }
+
+    @Test fun rejectsNonHttpsOrCredentialBearingOrigin() {
+        val unsafe = sample("a.png").copy(providerOrigin = "https://user:secret@example.com")
+        assertTrue(DownloadWorkflowInference.infer(unsafe, unsafe) is WorkflowInference.Rejected)
+    }
+    @Test fun acceptsStableImageLocatorWhenTheSelectedImageChangesBehindIt() {
+        val first = sample("image thumbnail")
+        val second = sample("image thumbnail")
+        assertTrue(DownloadWorkflowInference.infer(first, second) is WorkflowInference.Success)
+    }
+
+    @Test fun rejectsDifferentPageStateTransitions() {
+        val second = sample("b.png").copy(observations = sample("b.png").observations.toMutableList().also {
+            it[2] = WorkflowObservation(ObservationKind.PAGE_STATE, pageState = PageState(true, false, true))
+        })
+        assertTrue(DownloadWorkflowInference.infer(sample("a.png"), second) is WorkflowInference.Rejected)
+    }
+
+    @Test fun rejectsACompletedDownloadWithoutReturningFromTheFocusedView() {
+        val first = sample("a.png").copy(observations = sample("a.png").observations.dropLast(1))
+        val second = sample("b.png").copy(observations = sample("b.png").observations.dropLast(1))
+        assertTrue(DownloadWorkflowInference.infer(first, second) is WorkflowInference.Rejected)
+    }
+    @Test fun mapsARecordedCloseControlToOneReturnStep() {
+        val first = sample("a.png").copy(observations = sample("a.png").observations.toMutableList().also {
+            it[it.lastIndex] = WorkflowObservation(ObservationKind.ACTIVATE, SemanticTarget("button", "button", "Close image", null, null, false))
+            it.add(WorkflowObservation(ObservationKind.BACK))
+        })
+        val second = sample("b.png").copy(observations = sample("b.png").observations.toMutableList().also {
+            it[it.lastIndex] = WorkflowObservation(ObservationKind.ACTIVATE, SemanticTarget("button", "button", "Close image", null, null, false))
+            it.add(WorkflowObservation(ObservationKind.BACK))
+        })
+        val result = DownloadWorkflowInference.infer(first, second) as WorkflowInference.Success
+        assertEquals(1, result.workflow.steps.count { it.kind == WorkflowStepKind.RETURN_TO_LIST })
+    }
+
+    @Test fun doesNotTreatFeedbackAsABackControl() {
+        val target = SemanticTarget("button", "button", "Feedback", null, null, false)
+        assertTrue(!target.isBackControl())
+    }
+}

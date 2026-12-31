@@ -45,24 +45,22 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.unit.dp
 import compose.conveyance.conveyLongPress
 import compose.conveyance.foundation.ConveyChip
 
 /**
- * The body of the orb's dialog: a text area holding the premise and one for the style suffix. It opens on a freshly generated one; tapping it swaps the
- * orb's buttons for prompt generation (see [generationActions]). Nothing here sends: that is the orb's Send, an explicit press.
+ * The body of the orb's dialog: a text area holding the premise and one for the style suffix. It opens on a freshly generated premise.
+ * While it is open, the orb's Hero is Send prompt and regeneration is a separate secondary action (see [generationActions]).
+ * Nothing here sends: that is the orb's explicit Send prompt press.
  *
  * The whole editor scrolls when the orb has only a short vertical side available.
- * @param onFocus whether the premise or suffix text area has focus.
  * @param addingChunk temporarily reuse the premise editor for a new saved chunk.
  * @param onAddingChunk request entering or leaving that mode.
  */
 @Composable
 fun PromptDialogContent(
     controller: PromptController,
-    onFocus: (Boolean) -> Unit,
     addingChunk: Boolean = false,
     onAddingChunk: (Boolean) -> Unit = {},
 ) {
@@ -78,12 +76,6 @@ fun PromptDialogContent(
         var managing by remember { mutableStateOf(false) }
         var chunkError by remember { mutableStateOf(false) }
         val focus = remember { FocusRequester() }
-        var premiseFocused by remember { mutableStateOf(false) }
-        var suffixFocused by remember { mutableStateOf(false) }
-        // Switching the purpose of a focused field must also restore the generation controls.
-        LaunchedEffect(addingChunk, premiseFocused, suffixFocused) {
-            onFocus(!addingChunk && (premiseFocused || suffixFocused))
-        }
         LaunchedEffect(addingChunk) {
             if (addingChunk) focus.requestFocus()
             else { newChunk = ""; chunkError = false }
@@ -99,7 +91,7 @@ fun PromptDialogContent(
                 if (addingChunk) { newChunk = it; chunkError = false } else controller.setPremise(it)
             },
             modifier = Modifier.fillMaxWidth().heightIn(min = 72.dp, max = 200.dp)
-                .focusRequester(focus).onFocusChanged { premiseFocused = it.isFocused },
+                .focusRequester(focus),
             placeholder = { Text(if (addingChunk) "Type a chunk" else "Premise") },
             isError = addingChunk && chunkError,
             supportingText = if (addingChunk && chunkError) ({ Text("Use a unique chunk of at most ${SuffixChunks.MAX_LENGTH} characters.") }) else null,
@@ -140,7 +132,7 @@ fun PromptDialogContent(
             OutlinedTextField(
                 value = prompt.suffix,
                 onValueChange = controller::setSuffix,
-                modifier = Modifier.fillMaxWidth().onFocusChanged { suffixFocused = it.isFocused },
+                modifier = Modifier.fillMaxWidth(),
                 label = { Text("Suffix, added to every premise") },
                 maxLines = 3,
             )

@@ -7,7 +7,11 @@ import com.hereliesaz.conveyance.ElementId
 import com.hereliesaz.conveyance.Gate
 import com.hereliesaz.conveyance.Outcome
 import com.hereliesaz.conveyance.SubjectId
+import androidx.compose.runtime.saveable.SaverScope
+import androidx.compose.ui.geometry.Offset
 import compose.conveyance.ConveyWeight
+import compose.conveyance.orb.OrbBounds
+import compose.conveyance.orb.OrbState
 import compose.conveyance.toConveyGate
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
@@ -25,6 +29,35 @@ class OrbActionsTest {
 
     private fun acts(c: OrbContext) = orbActions(c).map { it.action }
     private fun gen(c: OrbContext) = generationActions(c).map { it.action }
+
+    @Test fun workflowIconStatePrioritizesTheMostSpecificActiveTask() {
+        assertEquals("provider", orbWorkflowIconKey(imageReviewActive = false, feedbackReviewActive = false, dialogOpen = false))
+        assertEquals("premise-editor", orbWorkflowIconKey(imageReviewActive = false, feedbackReviewActive = false, dialogOpen = true))
+        assertEquals("feedback-review", orbWorkflowIconKey(imageReviewActive = false, feedbackReviewActive = true, dialogOpen = true))
+        assertEquals("image-review", orbWorkflowIconKey(imageReviewActive = true, feedbackReviewActive = true, dialogOpen = true))
+    }
+
+    @Test fun orbSaverRestoresTheDroppedPosition() {
+        val orb = OrbState()
+        val bounds = OrbBounds(widthPx = 500f, heightPx = 800f, orbPx = 56f, marginPx = 16f, bottomClearancePx = 0f)
+        orb.dragBy(Offset(120f, -80f), bounds)
+        val expected = orb.dropPoint
+        val scope = object : SaverScope {
+            override fun canBeSaved(value: Any): Boolean = true
+        }
+        val saved = with(OrbState.Saver) { scope.save(orb) }
+        val restored = saved?.let { OrbState.Saver.restore(it) }
+        assertEquals(expected, restored?.dropPoint)
+    }
+
+    @Test fun generateHeroLongPressOffersPreviewWithoutChangingTheNormalSendAction() {
+        val hero = OrbEntry(OrbAction.Generate).toButton()
+        val preview = requireNotNull(hero.longPress)
+        assertEquals(OrbAction.Generate, OrbEntry.of(hero).action)
+        assertEquals(OrbAction.NewPrompt, OrbEntry.of(preview).action)
+        assertEquals("Generate a premise only", preview.label)
+        assertEquals(ConveyWeight.Primary, preview.weight)
+    }
 
     @Test fun customSiteIconsHaveStableIdentityAcrossRecomposition() {
         val entry = OrbEntry(OrbAction.SwitchProvider, "provider-id", "Switch provider")
@@ -63,8 +96,17 @@ class OrbActionsTest {
         assertTrue(OrbAction.SignedIn !in acts(ctx(confirm = false)))
     }
     @Test fun unlockedOffersGenerateThenThePrompt() {
-        assertEquals(listOf(OrbAction.Generate, OrbAction.Prompt, OrbAction.Reload, OrbAction.Places), acts(ctx(auth = true)))
+        assertEquals(listOf(OrbAction.Generate, OrbAction.Prompt, OrbAction.Reload, OrbAction.LearnDownloader, OrbAction.DesktopView, OrbAction.Places), acts(ctx(auth = true)))
     }
+    @Test fun downloaderLearningAndDesktopModeAreExplicitProviderActions() {
+        val normal = orbActions(ctx(auth = true))
+        assertEquals("Learn this site's downloader", normal.single { it.action == OrbAction.LearnDownloader }.label)
+        assertEquals("Switch to desktop view", normal.single { it.action == OrbAction.DesktopView }.label)
+        val desktop = orbActions(ctx(auth = true).copy(desktopMode = true))
+        assertEquals("Switch to mobile view", desktop.single { it.action == OrbAction.DesktopView }.label)
+        assertEquals(listOf(OrbAction.CancelLearning), acts(ctx(auth = true).copy(learningDownloader = true)))
+    }
+
     @Test fun backIsHiddenUntilThereIsSomewhereToGo() {
         assertFalse(OrbAction.Back in acts(ctx(auth = true)))
         assertTrue(OrbAction.Back in acts(ctx(auth = true, back = true)))
@@ -96,19 +138,30 @@ class OrbActionsTest {
     @Test fun savedPagesAndTheSaveButtonFollowTheFavorites() {
         val c = ctx(places = true).copy(bookmarks = listOf("https://example.com/art"))
         val e = orbActions(c)
-        assertEquals(OrbAction.SaveBookmark, e.last().action)
+        assertEquals(OrbAction.ChooseDownloadFolder, e.last().action)
+        assertTrue(e.indexOfLast { it.action == OrbAction.SaveBookmark } < e.lastIndex)
         assertEquals("https://example.com/art", e.single { it.action == OrbAction.OpenBookmark }.arg)
         assertTrue(e.indexOfFirst { it.action == OrbAction.OpenBookmark } > e.indexOfLast { it.action == OrbAction.SwitchProvider })
         // Nothing to bookmark without a page open.
         assertFalse(OrbAction.SaveBookmark in acts(ctx(open = false, places = true)))
     }
-    @Test fun theTextAreaSwapsNavigationForPromptGeneration() {
-        val c = ctx(auth = true, premise = true).copy(dialogOpen = true, editing = true)
-        assertEquals(OrbAction.NewPrompt, acts(c).first())
-        for (nav in listOf(OrbAction.Back, OrbAction.Reload, OrbAction.Places, OrbAction.OpenProvider)) assertFalse(nav in acts(c))
-        // Not editing: the usual buttons, but no second way to open the dialog already open.
-        assertFalse(OrbAction.Prompt in acts(c.copy(editing = false)))
-        assertTrue(OrbAction.Reload in acts(c.copy(editing = false)))
+    @Test fun openingThePremiseEditorImmediatelyMakesSendCurrentTheHero() {
+        // Editor state is keyed to the open dialog, not an asynchronous text-field focus callback.
+        val entries = orbActions(ctx(auth = true, premise = true).copy(dialogOpen = true))
+        assertEquals(listOf(OrbAction.SendCurrent, OrbAction.NewPrompt), entries.take(2).map { it.action })
+        assertEquals("Send prompt", entries.first().label)
+        assertEquals(ConveyWeight.Heroic, entries.first().action.weight)
+        assertEquals("Send prompt", entries.first().toButton().caption)
+        assertEquals(ConveyWeight.Secondary, entries[1].action.weight)
+        assertFalse(OrbAction.Generate in entries.map { it.action })
+        for (nav in listOf(OrbAction.Back, OrbAction.Reload, OrbAction.Places, OrbAction.OpenProvider))
+            assertFalse(nav in entries.map { it.action })
+
+        // Keep the edited premise visible after dispatch; while a send is in flight expose progress only.
+        assertEquals(
+            listOf(OrbAction.Sending),
+            acts(ctx(auth = true, premise = true, sending = true).copy(dialogOpen = true)),
+        )
     }
     @Test fun theHeroIsCaptionedInWordsAndNothingElseIs() {
         assertEquals("I'm signed in", OrbEntry(OrbAction.SignedIn).toButton().caption)
@@ -131,15 +184,15 @@ class OrbActionsTest {
             assertTrue(orbActions(ctx(open, blank, confirm, auth, sending, places)).count { it.action.weight == ConveyWeight.Heroic } <= 1)
     }
     @Test fun chunkEntryCannotExposeGenerationOrSend() {
-        val entries = orbActions(ctx(auth = true, premise = true).copy(dialogOpen = true, editing = true, addingChunk = true))
+        val entries = orbActions(ctx(auth = true, premise = true).copy(dialogOpen = true, addingChunk = true))
         assertEquals(listOf(OrbAction.Prompt), entries.map { it.action })
         assertEquals("Return to premise", entries.single().label)
     }
     @Test fun savedFeedbackCanBeReviewedWhileLockedButCannotExposeGeneration() {
         val locked = ctx().copy(hasFeedback = true)
         assertTrue(OrbAction.ReviewFeedback in acts(locked))
-        assertEquals(listOf(OrbAction.ReviewFeedback), acts(locked.copy(dialogOpen = true, reviewingFeedback = true, editing = true)))
-        val unlocked = ctx(auth = true, premise = true).copy(dialogOpen = true, reviewingFeedback = true, editing = true)
+        assertEquals(listOf(OrbAction.ReviewFeedback), acts(locked.copy(dialogOpen = true, reviewingFeedback = true)))
+        val unlocked = ctx(auth = true, premise = true).copy(dialogOpen = true, reviewingFeedback = true)
         assertEquals(listOf(OrbAction.ReviewFeedback), acts(unlocked))
         assertTrue(OrbAction.ReviewFeedback in gen(ctx(auth = true, premise = true)))
     }

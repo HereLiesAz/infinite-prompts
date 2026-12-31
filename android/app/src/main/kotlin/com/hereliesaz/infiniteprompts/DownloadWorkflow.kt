@@ -1,0 +1,138 @@
+package com.hereliesaz.infiniteprompts
+
+/**
+ * Bounded, value-free observations used to infer a site's visible image-download workflow.
+ *
+ * This model deliberately stores semantic labels and structure only. It has no URL, text-field value,
+ * credential, page source, CSS selector, script, or coordinate field.
+ */
+data class SemanticTarget(
+    val tag: String,
+    val role: String,
+    val accessibleName: String?,
+    val testId: String?,
+    val imageAlt: String?,
+    val containsImage: Boolean,
+) {
+    fun isImageChoice(): Boolean = !isDownloadControl() && !isBackControl() &&
+        (containsImage || tag.equals("img", ignoreCase = true) || role.equals("img", ignoreCase = true))
+
+    fun isBackControl(): Boolean = listOf(accessibleName, testId).any { value ->
+        value.orEmpty().matches(Regex("(?i).*\\b(back|close|return)\\b.*"))
+    }
+
+    fun isDownloadControl(): Boolean =
+        accessibleName.orEmpty().contains("download", ignoreCase = true) ||
+            testId.orEmpty().contains("download", ignoreCase = true)
+
+    fun stableShape(): List<String> = listOf(tag.lowercase(), role.lowercase())
+}
+
+enum class ObservationKind { ACTIVATE, BACK, PAGE_STATE, DOWNLOAD_COMPLETED }
+
+/** Only coarse page-state facts are allowed. Never add URLs, titles, text, or form state here. */
+data class PageState(val ready: Boolean, val dialogPresent: Boolean, val historyAvailable: Boolean)
+
+data class WorkflowObservation(
+    val kind: ObservationKind,
+    val target: SemanticTarget? = null,
+    val pageState: PageState? = null,
+)
+
+data class DownloadSample(
+    val providerOrigin: String,
+    val observations: List<WorkflowObservation>,
+    val completed: Boolean,
+)
+
+enum class WorkflowStepKind { SELECT_IMAGE, ACTIVATE_CONTROL, RETURN_TO_LIST, WAIT_FOR_PAGE, WAIT_FOR_DOWNLOAD }
+
+data class WorkflowStep(
+    val kind: WorkflowStepKind,
+    val target: SemanticTarget? = null,
+    val expectedState: PageState? = null,
+)
+
+data class InferredDownloadWorkflow(
+    val providerOrigin: String,
+    val steps: List<WorkflowStep>,
+)
+
+sealed interface WorkflowInference {
+    data class Success(val workflow: InferredDownloadWorkflow) : WorkflowInference
+    data class Rejected(val reason: String) : WorkflowInference
+}
+
+object DownloadWorkflowInference {
+    const val MAX_OBSERVATIONS = 80
+
+    /**
+     * Infer only when both successful samples have the same action shape, exactly one replaceable
+     * image-choice target is isolated, and both expose the same explicit download control. The image
+     * locator may be stable while the underlying image changes. Any ambiguity fails closed.
+     */
+    fun infer(first: DownloadSample, second: DownloadSample): WorkflowInference {
+        if (first.providerOrigin != second.providerOrigin ||
+            !first.providerOrigin.matches(Regex("^https://[A-Za-z0-9.-]+$"))
+        ) return WorkflowInference.Rejected("Samples must belong to the same HTTPS provider origin.")
+        if (!first.completed || !second.completed) return WorkflowInference.Rejected("Both user-performed downloads must complete.")
+        if (first.observations.isEmpty() || first.observations.size != second.observations.size ||
+            first.observations.size > MAX_OBSERVATIONS
+        ) return WorkflowInference.Rejected("The two interaction sequences do not have a bounded matching shape.")
+
+        val variableImageIndices = mutableListOf<Int>()
+        var sawDownloadControl = false
+        val steps = mutableListOf<WorkflowStep>()
+
+        first.observations.indices.forEach { index ->
+            val a = first.observations[index]
+            val b = second.observations[index]
+            if (a.kind != b.kind) return WorkflowInference.Rejected("The two interaction sequences differ.")
+            when (a.kind) {
+                ObservationKind.ACTIVATE -> {
+                    val left = a.target ?: return WorkflowInference.Rejected("An interaction target is missing.")
+                    val right = b.target ?: return WorkflowInference.Rejected("An interaction target is missing.")
+                    if (left != right && !(left.isImageChoice() && right.isImageChoice() && left.stableShape() == right.stableShape())) {
+                        return WorkflowInference.Rejected("A non-image control changed between samples.")
+                    }
+                    when {
+                        left.isBackControl() -> steps += WorkflowStep(WorkflowStepKind.RETURN_TO_LIST, left)
+                        left.isImageChoice() && right.isImageChoice() && left.stableShape() == right.stableShape() -> {
+                            variableImageIndices += index
+                            steps += WorkflowStep(WorkflowStepKind.SELECT_IMAGE, left)
+                        }
+                        else -> {
+                            if (left.isDownloadControl()) sawDownloadControl = true
+                            steps += WorkflowStep(WorkflowStepKind.ACTIVATE_CONTROL, left)
+                        }
+                    }
+                }
+                ObservationKind.BACK -> {
+                    if (a.target != null || b.target != null) return WorkflowInference.Rejected("Back observations cannot carry page targets.")
+                    if (steps.lastOrNull()?.let { it.kind == WorkflowStepKind.RETURN_TO_LIST && it.target != null } != true) {
+                        steps += WorkflowStep(WorkflowStepKind.RETURN_TO_LIST)
+                    }
+                }
+                ObservationKind.PAGE_STATE -> {
+                    if (a.pageState == null || a.pageState != b.pageState) return WorkflowInference.Rejected("Page-state transitions differ.")
+                    steps += WorkflowStep(WorkflowStepKind.WAIT_FOR_PAGE, expectedState = a.pageState)
+                }
+                ObservationKind.DOWNLOAD_COMPLETED -> {
+                    if (a.target != null || b.target != null) {
+                        return WorkflowInference.Rejected("Download completion cannot carry a page target.")
+                    }
+                    steps += WorkflowStep(WorkflowStepKind.WAIT_FOR_DOWNLOAD)
+                }
+            }
+        }
+
+        if (variableImageIndices.size != 1) return WorkflowInference.Rejected("Could not isolate exactly one replaceable image selection.")
+        if (!sawDownloadControl) return WorkflowInference.Rejected("No stable, explicitly named download control was observed.")
+        val completionIndices = first.observations.indices.filter { first.observations[it].kind == ObservationKind.DOWNLOAD_COMPLETED }
+        val completionIndex = completionIndices.singleOrNull()
+        if (completionIndex == null || first.observations.drop(completionIndex + 1).none { it.kind == ObservationKind.BACK }) {
+            return WorkflowInference.Rejected("Each sample must include verified download completion and the return from the image-focused view.")
+        }
+        return WorkflowInference.Success(InferredDownloadWorkflow(first.providerOrigin, steps))
+    }
+}

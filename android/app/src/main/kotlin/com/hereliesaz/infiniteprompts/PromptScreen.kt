@@ -6,7 +6,9 @@ import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableStateFlow
 import android.annotation.SuppressLint
+import android.content.Intent
 import android.view.MotionEvent
 import android.widget.Toast
 import android.view.View
@@ -24,11 +26,16 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.AutoAwesome
+import androidx.compose.material.icons.filled.Feedback
+import androidx.compose.material.icons.filled.ImageSearch
 import androidx.compose.material.icons.filled.Language
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -73,6 +80,7 @@ import compose.conveyance.orb.OrbIcon
 import compose.conveyance.orb.orbBackdrop
 import compose.conveyance.orb.OrbShell
 import compose.conveyance.orb.OrbState
+import compose.conveyance.orb.rememberOrbState
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.launch
 
@@ -96,14 +104,30 @@ fun PromptScreen(controller: PromptController, model: LocalModelHost, study: Stu
     val rootView = LocalView.current
     val focusManager = LocalFocusManager.current
     val keyboard = LocalSoftwareKeyboardController.current
-    val orb = remember { OrbState() }
+    val orb = rememberOrbState()
     val escortRegistry = LocalConveyEscortRegistry.current
     val providerView by host.views.collectAsState()
     val popup by host.popup.collectAsState()
+    val downloadLearningFlow = remember(host) { (host as? DownloadAutomationHost)?.downloadLearning ?: MutableStateFlow(DownloadLearningStatus()) }
+    val downloadLearning by downloadLearningFlow.collectAsState()
     // History is not observable; read it when the panel opens or the page reports something.
     val canGoBack = remember(orb.expanded, ws.message, ws.provider, popup) { popup != null || host.canGoBack() }
     val evidence = prompt.evidence
     val context = LocalContext.current
+    val downloadFolderPreferences = remember(context) { PreferencesStore(context) }
+    val downloadFolderPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri ->
+        if (uri != null) {
+            val flags = Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION
+            runCatching {
+                context.contentResolver.takePersistableUriPermission(uri, flags)
+                downloadFolderPreferences.put("android.downloadFolderUri", uri.toString())
+            }.onSuccess {
+                Toast.makeText(context, "Download folder selected.", Toast.LENGTH_SHORT).show()
+            }.onFailure {
+                Toast.makeText(context, "The selected folder permission could not be saved: ${it.message ?: "permission denied"}", Toast.LENGTH_LONG).show()
+            }
+        }
+    }
     val density = LocalDensity.current
     val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
     val bookmarks = remember { Bookmarks(PreferencesStore(context)) }
@@ -111,12 +135,6 @@ fun PromptScreen(controller: PromptController, model: LocalModelHost, study: Stu
     val iconCache = remember(context) { BookmarkIcons(context.applicationContext) }
     val siteIcons by iconCache.icons.collectAsState()
     val providerIcon = BookmarkIcons.origin(Providers.get(prompt.provider)?.url)?.let(siteIcons::get)
-    val providerBackdropIcon = remember(prompt.provider, providerIcon) {
-        OrbIcon.Draw.keyed("provider:${prompt.provider}:${providerIcon?.let { System.identityHashCode(it) } ?: 0}") { ink ->
-            if (providerIcon != null) Image(providerIcon.asImageBitmap(), contentDescription = null, modifier = Modifier.size(26.dp))
-            else Icon(Icons.Filled.Language, contentDescription = null, tint = ink)
-        }
-    }
     val iconLoad by host.iconLoads.collectAsState()
     val knownPages = Providers.all.values.map { it.url } + saved
     // Cache misses are fetched once when Places first opens. A successful main-page load refreshes only its own origin.
@@ -136,7 +154,6 @@ fun PromptScreen(controller: PromptController, model: LocalModelHost, study: Stu
             iconCache.load(loaded.url, refresh = true, browserIcon = loaded.icon, loadSequence = loaded.sequence)
         }
     }
-    var editing by remember { mutableStateOf(false) }
     var addingChunk by remember { mutableStateOf(false) }
     var reviewingFeedback by remember { mutableStateOf(false) }
     var imageDigest by remember { mutableStateOf<String?>(null) }
@@ -145,13 +162,33 @@ fun PromptScreen(controller: PromptController, model: LocalModelHost, study: Stu
     var imageReview by remember { mutableStateOf("") }
     var dropSequence by remember { mutableStateOf(0L) }
     var choosingImagePrompt by remember { mutableStateOf(false) }
+    // The orb's center follows the active task: provider, premise editing, feedback, or image review.
+    // Convey 0.10.1 morphs between these keyed arbitrary icons; the app icon remains its separate face.
+    val workflowIconKey = orbWorkflowIconKey(
+        imageReviewActive = imageDigest != null,
+        feedbackReviewActive = reviewingFeedback,
+        dialogOpen = orb.dialogOpen,
+    )
+    val providerIconIdentity = if (workflowIconKey == "provider") providerIcon?.let { System.identityHashCode(it) } ?: 0 else 0
+    val workflowIcon = remember(workflowIconKey, prompt.provider, providerIcon) {
+        OrbIcon.Draw.keyed("workflow:$workflowIconKey:${prompt.provider}:$providerIconIdentity") { ink ->
+            when (workflowIconKey) {
+                "image-review" -> Icon(Icons.Filled.ImageSearch, contentDescription = null, tint = ink)
+                "feedback-review" -> Icon(Icons.Filled.Feedback, contentDescription = null, tint = ink)
+                "premise-editor" -> Icon(Icons.Filled.AutoAwesome, contentDescription = null, tint = ink)
+                else -> if (providerIcon != null) {
+                    Image(providerIcon.asImageBitmap(), contentDescription = null, modifier = Modifier.size(26.dp))
+                } else Icon(Icons.Filled.Language, contentDescription = null, tint = ink)
+            }
+        }
+    }
     fun closeImageReview() {
         dropSequence++
         imageDigest = null; imageDispatch = null; imageVote = null; imageReview = ""; choosingImagePrompt = false
         orb.collapse()
     }
     LaunchedEffect(orb.expanded) { if (!orb.expanded && imageDigest != null) closeImageReview() }
-    LaunchedEffect(orb.dialogOpen) { if (!orb.dialogOpen) { editing = false; addingChunk = false; reviewingFeedback = false } }
+    LaunchedEffect(orb.dialogOpen) { if (!orb.dialogOpen) { addingChunk = false; reviewingFeedback = false } }
     val ctx = OrbContext(
         providerOpen = ws.provider != null, blank = ws.blank, confirmEnabled = ws.confirmEnabled, authorized = ws.authorized,
         sending = prompt.sending, placesOpen = orb.placesOpen, canGoBack = canGoBack, provider = prompt.provider,
@@ -159,13 +196,18 @@ fun PromptScreen(controller: PromptController, model: LocalModelHost, study: Stu
         modelInstalled = installed, modelLoaded = loaded, modelBusy = busy,
         hasUnlinkedDownload = evidence.downloads.any { it.attribution == null }, hasDispatch = evidence.dispatches.isNotEmpty(), hasDownload = evidence.downloads.isNotEmpty(),
         studyRunning = studyUi.running, hasBlind = studyUi.blind != null, hasKey = studyUi.key != null,
-        bookmarks = saved, dialogOpen = orb.dialogOpen, editing = editing, addingChunk = addingChunk,
+        bookmarks = saved, dialogOpen = orb.dialogOpen, addingChunk = addingChunk,
         reviewingFeedback = reviewingFeedback, hasFeedback = prompt.ratings.isNotEmpty() || evidence.photos.isNotEmpty() || prompt.canUndoFeedback,
         reviewingImage = imageDigest != null, imageVote = imageVote,
+        learningDownloader = downloadLearning.phase == DownloadLearningStatus.Phase.CAPTURING_FIRST || downloadLearning.phase == DownloadLearningStatus.Phase.CAPTURING_SECOND,
+        desktopMode = host.isDesktopMode(),
     )
     val entries = orbActions(ctx)
     // Without a text area on the screen, the workspace's status and failures ("composer unavailable", "page is blank", a
     // download that could not start) surface as a system toast. Without this a failed confirm or send is silent.
+    LaunchedEffect(downloadLearning.phase, downloadLearning.completedSamples, downloadLearning.message) {
+        if (downloadLearning.message.isNotBlank()) Toast.makeText(context, downloadLearning.message, Toast.LENGTH_LONG).show()
+    }
     LaunchedEffect(ws.message) {
         if (ws.message.isNotBlank() && ws.message != WorkspaceState().message) Toast.makeText(context, ws.message, Toast.LENGTH_LONG).show()
     }
@@ -316,7 +358,11 @@ fun PromptScreen(controller: PromptController, model: LocalModelHost, study: Stu
             OrbAction.SendCurrent -> scope.launch { settleViewport(); sendThroughAct(generateNew = false) }
             // Every time the text area opens it shows a new premise (generated, never sent).
             OrbAction.Prompt -> if (addingChunk) { addingChunk = false } else { orb.openDialog(); scope.launch { controller.generateSelected(controller.workspace.session()) } }
-            OrbAction.NewPrompt -> scope.launch { controller.generateSelected(controller.workspace.session()) }
+            OrbAction.NewPrompt -> {
+                // The long-press preview must put its result somewhere visible; it never dispatches.
+                if (!orb.dialogOpen) orb.openDialog()
+                scope.launch { controller.generateSelected(controller.workspace.session()) }
+            }
             OrbAction.Places -> orb.openPlaces()
             // The page's own history, never a send. A sign-in pop-up closes first.
             OrbAction.Back -> if (popup != null) host.closePopup() else host.goBack()
@@ -331,7 +377,7 @@ fun PromptScreen(controller: PromptController, model: LocalModelHost, study: Stu
             OrbAction.CloseImageReview -> closeImageReview()
             OrbAction.ReviewFeedback -> {
                 if (reviewingFeedback) { reviewingFeedback = false; orb.collapse() }
-                else { addingChunk = false; editing = false; reviewingFeedback = true; orb.openDialog() }
+                else { addingChunk = false; reviewingFeedback = true; orb.openDialog() }
             }
             OrbAction.SwitchProvider -> entry.arg?.let(controller::setProvider)
             OrbAction.OpenBookmark -> entry.arg?.let(host::loadUrl)
@@ -351,6 +397,15 @@ fun PromptScreen(controller: PromptController, model: LocalModelHost, study: Stu
                 if (d != null && p != null) controller.attribute(d.id, p.id)
             }
             OrbAction.RemoveDownload -> evidence.downloads.firstOrNull()?.let { controller.removeDownload(it.id) }
+            OrbAction.LearnDownloader -> {
+                val automation = host as? DownloadAutomationHost
+                if (automation == null || !automation.beginDownloadLearning()) {
+                    Toast.makeText(context, "Site downloader learning is unavailable until the provider session is confirmed and the Gecko automation channel is ready.", Toast.LENGTH_LONG).show()
+                }
+            }
+            OrbAction.CancelLearning -> (host as? DownloadAutomationHost)?.cancelDownloadLearning()
+            OrbAction.DesktopView -> if (!host.setDesktopMode(!host.isDesktopMode())) Toast.makeText(context, "Desktop view is unavailable for this page host.", Toast.LENGTH_LONG).show()
+            OrbAction.ChooseDownloadFolder -> downloadFolderPicker.launch(null)
             OrbAction.RunStudy -> scope.launch { study.start("5", "481", "17,47,89,131", Providers.get(prompt.provider)?.name ?: prompt.provider, "unspecified", "{}") }
             OrbAction.ExportBlind -> study.blindText()?.let { onShare("blind.json", it)?.let(controller::report) }
             OrbAction.ExportKey -> study.keyText()?.let { onShare("key.json", it)?.let(controller::report) }
@@ -366,7 +421,7 @@ fun PromptScreen(controller: PromptController, model: LocalModelHost, study: Stu
                 if (imageVote != null) saveImageReview()
             }
             else if (reviewingFeedback) FeedbackDialogContent(controller)
-            else PromptDialogContent(controller = controller, onFocus = { editing = it }, addingChunk = addingChunk, onAddingChunk = { addingChunk = it })
+            else PromptDialogContent(controller = controller, addingChunk = addingChunk, onAddingChunk = { addingChunk = it })
         }
     }
     // Guidance owns its measured strip; the live site's entire remaining rectangle is unobscured.
@@ -374,7 +429,7 @@ fun PromptScreen(controller: PromptController, model: LocalModelHost, study: Stu
     Column(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).safeDrawingPadding()) {
         Guidance(guidance(ws, prompt.provider), prompt.provider)
         Box(Modifier.weight(1f).fillMaxWidth()) {
-            key(providerView) { ProviderPage(providerView, orb, providerBackdropIcon) { if (imageDigest != null) closeImageReview() else dropSequence++ } }
+            key(providerView) { ProviderPage(providerView, orb, workflowIcon) { if (imageDigest != null) closeImageReview() else dropSequence++ } }
             OrbShell(
                 state = orb,
                 sheetClearance = 0.dp,
@@ -388,16 +443,15 @@ fun PromptScreen(controller: PromptController, model: LocalModelHost, study: Stu
                     entry.toButton(BookmarkIcons.origin(url)?.let(siteIcons::get))
                 },
                 face = { _ -> AppIcon() },
+                icon = workflowIcon,
                 fillOpacity = 0.88f,
                 dialog = dialog,
                 onAction = { button ->
                     val entry = OrbEntry.of(button)
                     // Opening the dialog or the saved places keeps the orb open, and so does anything done from inside the dialog.
-                    val staysOpen = imageDigest != null || entry.action == OrbAction.Prompt || entry.action == OrbAction.Places || entry.action == OrbAction.ReviewFeedback || orb.dialogOpen
+                    val staysOpen = imageDigest != null || entry.action == OrbAction.Prompt || entry.action == OrbAction.NewPrompt || entry.action == OrbAction.Places || entry.action == OrbAction.ReviewFeedback || orb.dialogOpen
                     if (!staysOpen) orb.collapse()
                     perform(entry)
-                    // A send from the dialog closes it; the premise went with it.
-                    if (orb.dialogOpen && (entry.action == OrbAction.SendCurrent)) orb.collapse()
                 },
                 onDrop = {
                     closeImageReview()
