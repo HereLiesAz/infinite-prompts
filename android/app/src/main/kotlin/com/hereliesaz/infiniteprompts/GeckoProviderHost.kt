@@ -291,7 +291,7 @@ class GeckoProviderHost(
                                     failAutomationRun(runAtDisconnect, "The provider automation channel did not reconnect.")
                                 }
                             }
-                        }, 2_000)
+                        }, 10_000)
                     }
                 }
             }
