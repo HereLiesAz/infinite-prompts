@@ -128,6 +128,7 @@ class GeckoProviderHost(
         var commandTimeout: Runnable? = null,
         var awaitingDownload: Boolean = false,
         var downloadCommandSent: Boolean = false,
+        var downloadCommandSentAtNanos: Long = 0,
         var downloadReceived: Boolean = false,
         var downloadTimeout: Runnable? = null,
     )
@@ -710,6 +711,7 @@ class GeckoProviderHost(
         }
         run.awaitingDownload = false
         run.downloadCommandSent = false
+        run.downloadCommandSentAtNanos = 0
         run.downloadReceived = false
         requestExpectedState(run, run.plan.initialState) {
             executePreparationSteps(run, run.plan.beforeImage, 0) {
@@ -780,6 +782,7 @@ class GeckoProviderHost(
         }
         run.downloadTimeout = timeout
         main.postDelayed(timeout, 25_000)
+        run.downloadCommandSentAtNanos = System.nanoTime()
         val sent = sendAutomationCommand(run, "activate-download", run.plan.downloadTarget) { ok ->
             if (!ok) {
                 failAutomationRun(run, "The site's download control could not be activated.")
@@ -792,7 +795,9 @@ class GeckoProviderHost(
     }
 
     private fun onNativeDownloadForRun(run: AutomationRun) {
-        if (automationRun !== run || !run.awaitingDownload) return
+        if (automationRun !== run || !run.awaitingDownload || run.downloadCommandSentAtNanos == 0L) return
+        val elapsed = System.nanoTime() - run.downloadCommandSentAtNanos
+        if (elapsed < 0L || elapsed > 25_000_000_000L) return
         run.downloadReceived = true
         // A real native image response is the only success signal; the command acknowledgement is not.
         run.commandTimeout?.let(main::removeCallbacks)
