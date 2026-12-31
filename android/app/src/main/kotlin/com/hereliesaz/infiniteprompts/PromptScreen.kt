@@ -418,8 +418,6 @@ fun PromptScreen(controller: PromptController, model: LocalModelHost, study: Stu
                     val staysOpen = imageDigest != null || entry.action == OrbAction.Prompt || entry.action == OrbAction.NewPrompt || entry.action == OrbAction.Places || entry.action == OrbAction.ReviewFeedback || orb.dialogOpen
                     if (!staysOpen) orb.collapse()
                     perform(entry)
-                    // A send from the dialog closes it; the premise went with it.
-                    if (orb.dialogOpen && (entry.action == OrbAction.SendCurrent)) orb.collapse()
                 },
                 onDrop = {
                     closeImageReview()
