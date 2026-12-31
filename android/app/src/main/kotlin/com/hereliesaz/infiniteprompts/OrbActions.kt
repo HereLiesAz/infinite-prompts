@@ -169,6 +169,14 @@ data class OrbContext(
     val imageVote: Int? = null,
 )
 
+/** Stable visual state for the orb's 0.10.1 morph pipeline, ordered from most specific task to its host. */
+fun orbWorkflowIconKey(imageReviewActive: Boolean, feedbackReviewActive: Boolean, dialogOpen: Boolean): String = when {
+    imageReviewActive -> "image-review"
+    feedbackReviewActive -> "feedback-review"
+    dialogOpen -> "premise-editor"
+    else -> "provider"
+}
+
 /** The grammar always; the model's modes only once a model is loaded. */
 fun sourceModes(modelLoaded: Boolean): List<String> = if (modelLoaded) listOf("pattern", "lfm", "hybrid", "adaptive") else listOf("pattern")
 fun nextSource(mode: String, modelLoaded: Boolean): String = sourceModes(modelLoaded).let { it[(it.indexOf(mode) + 1) % it.size] }
