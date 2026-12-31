@@ -208,7 +208,7 @@ class DownloadWorkflowTest {
             WorkflowObservation(ObservationKind.ACTIVATE, SemanticTarget("a", "link", null, null, alt, true)),
             WorkflowObservation(ObservationKind.PAGE_STATE, pageState = PageState(true, true, true, true)),
             WorkflowObservation(ObservationKind.ACTIVATE, SemanticTarget("button", "button", "More options", null, null, false)),
-            WorkflowObservation(ObservationKind.PAGE_STATE, pageState = PageState(true, true, true, true)),
+            WorkflowObservation(ObservationKind.PAGE_STATE, pageState = PageState(true, true, true, true, true)),
             WorkflowObservation(ObservationKind.ACTIVATE, SemanticTarget("button", "button", "Save image", null, null, false)),
             WorkflowObservation(ObservationKind.DOWNLOAD_COMPLETED),
             WorkflowObservation(ObservationKind.BACK),
@@ -217,6 +217,7 @@ class DownloadWorkflowTest {
         val plan = (DownloadWorkflowPlanner.create(workflow) as DownloadPlanResult.Success).plan
         assertEquals(WorkflowStepKind.OPEN_MENU, plan.beforeDownload.first().kind)
         assertEquals(PageState(true, true, true, true), plan.focusedState)
+        assertTrue(plan.beforeDownload.last().expectedState?.menuPresent == true)
     }
 
 }
