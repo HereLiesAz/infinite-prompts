@@ -58,7 +58,8 @@
     if (!node) return;
     const target = descriptor(node);
     if (!target.accessibleName && !target.testId && !target.imageAlt && !target.containsImage) return;
-    report("activate", { target });
+    const isBack = /back|close|return/i.test((target.accessibleName || "") + " " + (target.testId || ""));
+    report(isBack ? "back" : "activate", { target });
   }
 
   function onPageState() { report("page-state", { pageState: pageState() }); }
