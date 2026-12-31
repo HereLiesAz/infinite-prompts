@@ -161,3 +161,13 @@ Desktop/mobile mode is an Android page-host preference, not a provider switch. I
 - Folder access is user-granted via SAF; no all-files/media permission is added without a separately proven need.
 - Desktop/mobile switching is explicit, per-provider, session-preserving, and forces a fresh composer confirmation after reload.
 - No changes to PWA, desktop client, provider registry, composer dispatch protocol, or PR merge/readiness state.
+
+
+### Architecture gate result (2026-12-31)
+
+- [x] 1. Inspected both page hosts, the existing download handlers, the Gecko built-in extension and its native messaging protocol.
+- [ ] 3. **Blocked pending an explicit architecture/security decision.** The default GeckoView host has no supported embedder API for evaluating scripts or observing semantic DOM interactions directly. Mozilla documents the built-in WebExtension as the supported page-access mechanism: https://gecko-docs.mozilla.org.s3.amazonaws.com/mobile/android/geckoview/contributor/junit.html. The existing extension port is deliberately restricted to health/image/composer results; its content script explicitly does not navigate, click or fill by itself. Making passive capture and semantic replay work on GeckoView would therefore require a new native-controlled automation protocol in the extension (or a privileged accessibility mechanism). Either changes the current security boundary and requires a dedicated threat model and review. The WebView fallback's evaluateJavascript does not solve the default GeckoView path and would create engine-dependent behavior. No bridge or permission was widened.
+- The batch feature is not implemented. Do not mark steps 2–7 complete or claim batch support until the architecture gate is resolved. Existing single-image downloads remain unchanged.
+- Desktop/mobile switching and SAF destination selection are also deferred rather than shipping partial UI that cannot be validated alongside the approved end-to-end workflow.
+
+**Decision required to proceed:** authorize a separate, narrowly typed, native-initiated WebExtension automation channel, isolated from the existing composer result channel, with provider-origin/session binding, an allowlisted command vocabulary, no arbitrary script payloads, no access to typed/form values, and a security review before enabling replay. If that boundary is not acceptable, the alternative is an Android accessibility-based prototype, whose semantic coverage and reliability must be demonstrated on GeckoView before adopting it.
