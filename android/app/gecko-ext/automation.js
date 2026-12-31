@@ -301,6 +301,16 @@
       port.postMessage({ type: "command-result", replayId, requestId, command, ok: false, reason: "Target was missing, ambiguous, or not valid for this operation." });
       return;
     }
+    const rect = node.getBoundingClientRect();
+    const style = getComputedStyle(node);
+    if (!node.isConnected || rect.width <= 0 || rect.height <= 0 ||
+        style.display === "none" || style.visibility === "hidden" || style.pointerEvents === "none" ||
+        node.disabled === true || node.getAttribute("aria-disabled") === "true") {
+      port.postMessage({ type: "command-result", replayId, requestId, command, ok: false, reason: "Target is not actionable." });
+      return;
+    }
+    // Scroll only the uniquely resolved target into view. This is not stored as a macro coordinate.
+    node.scrollIntoView({ block: "center", inline: "nearest" });
     // This acknowledgement only confirms a unique semantic target was activated.
     // Native code must await a non-empty native download before marking an item complete.
     node.click();
