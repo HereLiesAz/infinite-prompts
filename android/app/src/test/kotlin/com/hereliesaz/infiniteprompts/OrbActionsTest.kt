@@ -202,4 +202,36 @@ class OrbActionsTest {
         assertFalse(OrbAction.LikeImage in acts(image.copy(authorized = false)))
         assertFalse(OrbAction.LikeImage in acts(image.copy(sending = true)))
     }
+    @Test fun downloaderOrbActionsFollowCalibrationSelectionAndBatchState() {
+        val base = ctx(auth = true)
+        assertEquals(
+            listOf(OrbAction.CancelLearning),
+            acts(base.copy(downloadPhase = DownloadLearningStatus.Phase.CALIBRATING)),
+        )
+        assertEquals(
+            listOf(OrbAction.ValidateDownloader, OrbAction.CancelLearning),
+            acts(base.copy(downloadPhase = DownloadLearningStatus.Phase.CALIBRATING, hasCalibrationTarget = true)),
+        )
+        assertEquals(
+            listOf(OrbAction.SelectBatchImages, OrbAction.CancelLearning),
+            acts(base.copy(downloadPhase = DownloadLearningStatus.Phase.READY)),
+        )
+        assertEquals(
+            listOf(OrbAction.RunBatch, OrbAction.ClearBatchSelection, OrbAction.CancelLearning),
+            acts(base.copy(downloadPhase = DownloadLearningStatus.Phase.SELECTING_BATCH, selectedBatchImages = 3)),
+        )
+        assertEquals(
+            listOf(OrbAction.CancelBatch),
+            acts(base.copy(downloadPhase = DownloadLearningStatus.Phase.RUNNING_BATCH)),
+        )
+        assertEquals(
+            listOf(OrbAction.RetryBatchItem, OrbAction.SkipBatchItem, OrbAction.CancelBatch),
+            acts(base.copy(downloadPhase = DownloadLearningStatus.Phase.FAILED, failedBatchItem = true)),
+        )
+        assertEquals(
+            listOf(OrbAction.SelectBatchImages, OrbAction.CancelLearning),
+            acts(base.copy(downloadPhase = DownloadLearningStatus.Phase.COMPLETE)),
+        )
+    }
+
 }
