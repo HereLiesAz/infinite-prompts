@@ -55,6 +55,9 @@ object DownloadWorkflowPlanner {
         if (returnTarget != null && !returnTarget.isBackControl()) {
             return DownloadPlanResult.Rejected("The return target is not a learned close/back control.")
         }
+        if (returnTarget == null && !focusedState.historyAvailable) {
+            return DownloadPlanResult.Rejected("The focused-image view has no verified browser-history return path.")
+        }
         if (steps.any { it.kind == WorkflowStepKind.PENDING_CONTROL }) {
             return DownloadPlanResult.Rejected("The workflow still contains an unclassified control.")
         }
