@@ -878,7 +878,8 @@ class GeckoProviderHost(
         onResult: (Boolean) -> Unit,
     ): Boolean {
         if (automationRun !== run) return false
-        val channel = automationPort ?: run {
+        val channel = automationPort
+        if (channel == null) {
             failAutomationRun(run, "The page automation channel is disconnected.")
             return false
         }
