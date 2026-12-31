@@ -234,8 +234,9 @@ fun PromptScreen(controller: PromptController, model: LocalModelHost, study: Stu
     suspend fun openProviderThroughAct() {
         val act = Act.enter(
             id = "provider.open",
-            place = Place.root("provider:${prompt.provider}"),
+            place = Place.from("provider:${prompt.provider}", origin = ElementId("orb")),
             emphasis = ActEmphasis.Heroic,
+            crossesNetwork = true,
             perform = {
                 controller.workspace.open(prompt.provider)
                 Outcome.Done
@@ -245,14 +246,15 @@ fun PromptScreen(controller: PromptController, model: LocalModelHost, study: Stu
     }
 
     suspend fun confirmThroughAct() {
-        val composer = ElementId("provider.page")
+        val composer = ElementId("provider.composer")
+        val providerPage = ElementId("provider.page")
         val act = Act.alter(
             id = "provider.confirm-sign-in",
             subject = SubjectId("provider.session"),
             property = "authorized",
             target = composer,
             requires = listOf(
-                Gate("composer.target", livesAt = composer) {
+                Gate("composer.target", livesAt = providerPage) {
                     controller.workspace.state.value.confirmEnabled && orbTarget() != null
                 },
             ),
@@ -274,13 +276,14 @@ fun PromptScreen(controller: PromptController, model: LocalModelHost, study: Stu
     }
 
     suspend fun sendThroughAct(generateNew: Boolean) {
-        val composer = ElementId("provider.page")
+        val composer = ElementId("provider.composer")
+        val providerPage = ElementId("provider.page")
         val act = Act.send(
             id = if (generateNew) "prompt.generate-and-send" else "prompt.send-current",
             subject = SubjectId(if (generateNew) "generated-prompt" else "current-prompt"),
             to = composer,
             requires = listOf(
-                Gate("provider.confirmed", livesAt = composer) {
+                Gate("provider.confirmed", livesAt = providerPage) {
                     controller.workspace.state.value.authorized &&
                         controller.workspace.state.value.confirmEnabled && orbTarget() != null
                 },
