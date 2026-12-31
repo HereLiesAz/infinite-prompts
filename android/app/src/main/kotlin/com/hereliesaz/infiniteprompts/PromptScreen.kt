@@ -457,20 +457,33 @@ fun PromptScreen(controller: PromptController, model: LocalModelHost, study: Stu
                     closeImageReview()
                     val target = orbTarget()
                     if (target != null && ws.authorized && !prompt.sending && popup == null) {
-                        val sequence = dropSequence
-                        host.inspectImage(target) { digest ->
-                            if (sequence == dropSequence && digest != null && controller.workspace.state.value.authorized) {
-                                val previous = controller.state.value.evidence.photos.firstOrNull { it.digest == digest }
-                                imageDigest = digest
-                                imageDispatch = previous?.attribution?.id
-                                imageVote = previous?.vote
-                                imageReview = previous?.reason.orEmpty()
-                                openImageText()
+                        if (downloadLearning.phase == DownloadLearningStatus.Phase.READY) {
+                            val automation = host as? DownloadAutomationHost
+                            if (automation != null) automation.inspectPageElementAt(target) { element ->
+                                if (element == null) Toast.makeText(context, "The Orb could not identify one unique semantic page element. Drop it directly on a labeled image or control.", Toast.LENGTH_LONG).show()
+                            }
+                        } else {
+                            val sequence = dropSequence
+                            host.inspectImage(target) { digest ->
+                                if (sequence == dropSequence && digest != null && controller.workspace.state.value.authorized) {
+                                    val previous = controller.state.value.evidence.photos.firstOrNull { it.digest == digest }
+                                    imageDigest = digest
+                                    imageDispatch = previous?.attribution?.id
+                                    imageVote = previous?.vote
+                                    imageReview = previous?.reason.orEmpty()
+                                    openImageText()
+                                }
                             }
                         }
                     }
                 },
-                promptHint = if (imageDigest != null) "Review this image" else "Prompt",
+                promptHint = when {
+                    imageDigest != null -> "Review this image"
+                    downloadLearning.phase == DownloadLearningStatus.Phase.READY && downloadLearning.targetedElement != null ->
+                        "Target: " + (downloadLearning.targetedElement.accessibleName ?: downloadLearning.targetedElement.imageAlt ?: downloadLearning.targetedElement.testId ?: downloadLearning.targetedElement.tag)
+                    downloadLearning.phase == DownloadLearningStatus.Phase.READY -> "Drop Orb on a page element"
+                    else -> "Prompt"
+                },
                 promptText = imageReview.takeIf { imageDigest != null },
                 onPromptTextChange = { imageReview = it.take(Feedback.MAX_REASON) },
                 onSubmitPrompt = { text ->
