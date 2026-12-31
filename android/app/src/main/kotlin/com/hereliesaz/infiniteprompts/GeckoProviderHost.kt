@@ -116,10 +116,16 @@ class GeckoProviderHost(
 
     private fun emit(event: WorkspaceEvent) { main.post { events(event) } }
 
+    private val preferences by lazy { PreferencesStore(context) }
+    private fun desktopKey(provider: String) = "android.desktopMode.$provider"
+    override fun isDesktopMode(): Boolean = current?.id?.let { preferences.get(desktopKey(it)) == "true" } == true
+
     private fun settings() = GeckoSessionSettings.Builder()
         .usePrivateMode(false)
         .allowJavascript(true)
         .useTrackingProtection(false)
+        .userAgentMode(if (isDesktopMode()) GeckoSessionSettings.USER_AGENT_MODE_DESKTOP else GeckoSessionSettings.USER_AGENT_MODE_MOBILE)
+        .viewportMode(if (isDesktopMode()) GeckoSessionSettings.VIEWPORT_MODE_DESKTOP else GeckoSessionSettings.VIEWPORT_MODE_MOBILE)
         .build()
 
     private fun newSession(): GeckoSession = GeckoSession(settings()).also { s ->
@@ -475,6 +481,23 @@ class GeckoProviderHost(
         true
     } else false
     override fun reload() { session.reload() }
+    override fun setDesktopMode(enabled: Boolean): Boolean {
+        val provider = current ?: return false
+        if (isDesktopMode() == enabled) return true
+        val target = url ?: provider.url
+        preferences.put(desktopKey(provider.id), enabled.toString())
+        authorized = false
+        pendingId = null
+        composerTarget = null
+        epoch++
+        cancelDownloadLearning("The browser display mode changed.")
+        emit(WorkspaceEvent.Left)
+        readySent = false
+        leftSite = false
+        rebuild()
+        session.loadUri(target)
+        return true
+    }
     override fun currentUrl(): String? = url
     override fun loadUrl(url: String) { if (url.startsWith("https://")) session.loadUri(url) }
     override fun start() {}
@@ -491,7 +514,9 @@ class GeckoProviderHost(
         val p = Providers.get(provider) ?: return
         cancelDownloadLearning("The provider changed.")
         current = p; readySent = false; leftSite = false; authorized = false; pendingId = null; composerTarget = null; epoch++
-        if (rebuildOnNextOpen) { rebuildOnNextOpen = false; rebuild() }
+        // Session settings (UA and viewport) are selected per provider before its first document loads.
+        rebuildOnNextOpen = false
+        rebuild()
         if (extensionFailed) installExtension()
         // The content script is injected at page load, so the page waits for the extension to be installed.
         if (extension == null) pendingUrl = p.url else session.loadUri(p.url)
