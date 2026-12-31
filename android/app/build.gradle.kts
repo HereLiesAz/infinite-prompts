@@ -108,6 +108,7 @@ val syncGecko by tasks.registering {
         dir.deleteRecursively()
         dir.mkdirs()
         File(extDir, "manifest.json").copyTo(File(dir, "manifest.json"))
+        File(extDir, "automation.js").copyTo(File(dir, "automation.js"))
         File(dir, "content.js").writeText(composerFile.readText().replace("export ", "") + "\n" + File(extDir, "content.js").readText())
     }
 }
