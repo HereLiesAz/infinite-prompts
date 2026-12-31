@@ -55,9 +55,9 @@
     return !!target && (target.containsImage || target.tag === "img" || target.role === "img");
   }
 
-  function isDownloadControl(target) {
-    return !!target && /download/i.test((target.accessibleName || "") + " " + (target.testId || "")) &&
-      (target.tag === "button" || target.tag === "a" || target.role === "button" || target.role === "link");
+  function isInteractiveControl(target) {
+    return !!target && (target.tag === "button" || target.tag === "a" ||
+      target.role === "button" || target.role === "link");
   }
 
   function isReturnControl(target) {
@@ -196,7 +196,7 @@
     const target = node ? descriptor(node) : null;
     const permitted =
       command === "activate-image" ? isImageChoice(target) :
-      command === "activate-download" ? isDownloadControl(target) :
+      command === "activate-download" ? isInteractiveControl(target) :
       isReturnControl(target);
     if (!node || !permitted) {
       port.postMessage({ type: "command-result", replayId, command, ok: false, reason: "Target was missing, ambiguous, or not valid for this operation." });
