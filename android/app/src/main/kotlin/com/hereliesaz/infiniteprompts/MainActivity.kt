@@ -118,6 +118,13 @@ class MainActivity : ComponentActivity() {
         })
     }
 
+    private fun hostOrNull(): PageHost? = if (::host.isInitialized) host else null
+
+    override fun onStop() {
+        (hostOrNull() as? DownloadAutomationHost)?.cancelDownloadLearning()
+        super.onStop()
+    }
+
     override fun onDestroy() {
         if (started) { model.close(); host.destroy() }
         super.onDestroy()
