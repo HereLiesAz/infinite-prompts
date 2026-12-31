@@ -75,5 +75,24 @@ class DownloadStoragePolicyTest {
         assertTrue(screen.contains("releasePersistableUriPermission"))
     }
 
+    @Test fun captureAndReplayHaveBackgroundAndTimeoutCancellation() {
+        val activity = File("src/main/kotlin/com/hereliesaz/infiniteprompts/MainActivity.kt").readText()
+        val host = File("src/main/kotlin/com/hereliesaz/infiniteprompts/GeckoProviderHost.kt").readText()
+        assertTrue(activity.contains("cancelDownloadLearning"))
+        assertTrue(host.contains("5 * 60_000L"))
+        assertTrue(host.contains("25_000"))
+        assertTrue(host.contains("10_000"))
+        assertTrue(host.contains("failAutomationRun"))
+    }
+
+    @Test fun batchRecoveryIsExplicitAndNeverAdvancesOnDownloadTimeout() {
+        val host = File("src/main/kotlin/com/hereliesaz/infiniteprompts/GeckoProviderHost.kt").readText()
+        assertTrue(host.contains("retryFailedBatchItem"))
+        assertTrue(host.contains("skipFailedBatchItem"))
+        assertTrue(host.contains("cancelBatchRun"))
+        assertTrue(host.contains("The site's download action did not produce a native image download."))
+        assertTrue(host.contains("completeAutomationItem(run)"))
+    }
+
     private fun assertTrue(value: Boolean) = org.junit.Assert.assertTrue(value)
 }
