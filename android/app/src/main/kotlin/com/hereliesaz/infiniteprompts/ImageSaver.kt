@@ -21,9 +21,13 @@ object ImageSaver {
     fun save(context: Context, name: String, mime: String?, input: InputStream, destinationTree: Uri? = null): Long {
         if (destinationTree != null) {
             val resolver = context.contentResolver
+            val parent = DocumentsContract.buildDocumentUriUsingTree(
+                destinationTree,
+                DocumentsContract.getTreeDocumentId(destinationTree),
+            )
             val target = DocumentsContract.createDocument(
                 resolver,
-                destinationTree,
+                parent,
                 mime ?: "application/octet-stream",
                 name,
             ) ?: throw IOException("selected download folder did not create a file")
