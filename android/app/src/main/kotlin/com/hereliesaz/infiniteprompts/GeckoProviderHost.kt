@@ -964,7 +964,7 @@ class GeckoProviderHost(
                 completedItems = run.completedBefore,
                 totalItems = run.targets.size,
                 failedIndex = run.index,
-                message = reason + " Retry, skip, or cancel this item.",
+                message = reason + " Return to the image listing if needed, then retry, skip, or cancel this item.",
             )
         }
     }
