@@ -194,4 +194,12 @@ class DownloadWorkflowTest {
         assertTrue(workflow.sampleImageTargets.any { it.imageAlt == "second.png" })
     }
 
+    @Test fun rejectsLearningThatStartsBeforeTheImageListing() {
+        fun withGallery(alt: String) = sample(alt).copy(observations = sample(alt).observations.toMutableList().also {
+            it.add(1, WorkflowObservation(ObservationKind.ACTIVATE, SemanticTarget("button", "button", "Gallery", null, null, false)))
+            it.add(2, WorkflowObservation(ObservationKind.PAGE_STATE, pageState = PageState(true, false, true)))
+        })
+        assertTrue(DownloadWorkflowInference.infer(withGallery("first"), withGallery("second")) is WorkflowInference.Rejected)
+    }
+
 }
