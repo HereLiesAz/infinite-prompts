@@ -67,8 +67,9 @@ object DownloadWorkflowInference {
     const val MAX_OBSERVATIONS = 80
 
     /**
-     * Infer only when both successful samples have the same action shape, exactly one image-choice
-     * target varies, and both expose the same explicit download control. Any ambiguity fails closed.
+     * Infer only when both successful samples have the same action shape, exactly one replaceable
+     * image-choice target is isolated, and both expose the same explicit download control. The image
+     * locator may be stable while the underlying image changes. Any ambiguity fails closed.
      */
     fun infer(first: DownloadSample, second: DownloadSample): WorkflowInference {
         if (first.providerOrigin != second.providerOrigin ||
