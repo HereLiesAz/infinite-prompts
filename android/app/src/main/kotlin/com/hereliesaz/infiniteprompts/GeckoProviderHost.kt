@@ -529,6 +529,7 @@ class GeckoProviderHost(
     override fun start() {}
 
     override fun destroy() {
+        cancelDownloadLearning("The app left the provider session.")
         closePopup()
         (_views.value as? GeckoView)?.releaseSession()
         session.close()
