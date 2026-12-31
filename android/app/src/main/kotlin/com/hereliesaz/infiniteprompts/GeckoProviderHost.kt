@@ -110,6 +110,28 @@ class GeckoProviderHost(
     private val learningObservations = mutableListOf<WorkflowObservation>()
     private var learningTimeout: Runnable? = null
 
+    private data class AutomationRun(
+        val id: String,
+        val epoch: Long,
+        val targets: List<SemanticTarget>,
+        val plan: DownloadExecutionPlan,
+        val calibration: Boolean,
+        var index: Int = 0,
+        var completedBefore: Int = 0,
+        var expectedState: PageState? = null,
+        var resumeAfterState: (() -> Unit)? = null,
+        var stateRequestId: String? = null,
+        var stateTimeout: Runnable? = null,
+        var commandRequestId: String? = null,
+        var commandName: String? = null,
+        var commandTimeout: Runnable? = null,
+        var awaitingDownload: Boolean = false,
+        var downloadAcknowledged: Boolean = false,
+        var downloadReceived: Boolean = false,
+        var downloadTimeout: Runnable? = null,
+    )
+    private var automationRun: AutomationRun? = null
+
     private var session: GeckoSession = newSession()
     private val _views = MutableStateFlow<View>(GeckoView(context).also { it.setSession(session) })
     override val views: StateFlow<View> = _views
