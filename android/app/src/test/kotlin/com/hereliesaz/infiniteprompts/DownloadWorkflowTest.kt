@@ -12,8 +12,6 @@ class DownloadWorkflowTest {
         completed = completed,
         observations = listOf(
             WorkflowObservation(ObservationKind.PAGE_STATE, pageState = PageState(true, false, true)),
-            WorkflowObservation(ObservationKind.ACTIVATE, SemanticTarget("button", "button", "Gallery", null, null, false)),
-            WorkflowObservation(ObservationKind.PAGE_STATE, pageState = PageState(true, false, true)),
             WorkflowObservation(ObservationKind.ACTIVATE, SemanticTarget("a", "link", null, null, alt, true)),
             WorkflowObservation(ObservationKind.PAGE_STATE, pageState = PageState(true, true, true, true)),
             WorkflowObservation(ObservationKind.ACTIVATE, SemanticTarget("button", "button", "Download image", null, null, false)),
@@ -27,10 +25,9 @@ class DownloadWorkflowTest {
         assertTrue(result is WorkflowInference.Success)
         val workflow = (result as WorkflowInference.Success).workflow
         assertEquals(origin, workflow.providerOrigin)
-        assertEquals(WorkflowStepKind.NAVIGATE, workflow.steps[1].kind)
-        assertEquals(WorkflowStepKind.SELECT_IMAGE, workflow.steps[3].kind)
-        assertEquals(WorkflowStepKind.ACTIVATE_CONTROL, workflow.steps[5].kind)
-        assertEquals(WorkflowStepKind.WAIT_FOR_DOWNLOAD, workflow.steps[6].kind)
+        assertEquals(WorkflowStepKind.SELECT_IMAGE, workflow.steps[1].kind)
+        assertEquals(WorkflowStepKind.ACTIVATE_CONTROL, workflow.steps[3].kind)
+        assertEquals(WorkflowStepKind.WAIT_FOR_DOWNLOAD, workflow.steps[4].kind)
         assertEquals(WorkflowStepKind.RETURN_TO_LIST, workflow.steps.last().kind)
     }
 
@@ -46,7 +43,7 @@ class DownloadWorkflowTest {
 
     @Test fun rejectsChangingNonImageControl() {
         val second = sample("b.png").copy(observations = sample("b.png").observations.toMutableList().also {
-            it[1] = WorkflowObservation(ObservationKind.ACTIVATE, SemanticTarget("button", "button", "Other", null, null, false))
+            it[3] = WorkflowObservation(ObservationKind.ACTIVATE, SemanticTarget("button", "button", "Other", null, null, false))
         })
         assertTrue(DownloadWorkflowInference.infer(sample("a.png"), second) is WorkflowInference.Rejected)
     }
@@ -54,12 +51,10 @@ class DownloadWorkflowTest {
     @Test fun rejectsAmbiguousImageSelections() {
         fun twoImages(firstAlt: String, secondAlt: String) = sample(firstAlt).copy(observations = listOf(
             WorkflowObservation(ObservationKind.PAGE_STATE, pageState = PageState(true, false, true)),
-            WorkflowObservation(ObservationKind.ACTIVATE, SemanticTarget("button", "button", "Gallery", null, null, false)),
-            WorkflowObservation(ObservationKind.PAGE_STATE, pageState = PageState(true, false, true)),
             WorkflowObservation(ObservationKind.ACTIVATE, SemanticTarget("img", "img", null, null, firstAlt, true)),
-            WorkflowObservation(ObservationKind.PAGE_STATE, pageState = PageState(true, true, true)),
+            WorkflowObservation(ObservationKind.PAGE_STATE, pageState = PageState(true, true, true, true)),
             WorkflowObservation(ObservationKind.ACTIVATE, SemanticTarget("img", "img", null, null, secondAlt, true)),
-            WorkflowObservation(ObservationKind.PAGE_STATE, pageState = PageState(true, true, true)),
+            WorkflowObservation(ObservationKind.PAGE_STATE, pageState = PageState(true, true, true, true)),
             WorkflowObservation(ObservationKind.ACTIVATE, SemanticTarget("button", "button", "Download image", null, null, false)),
             WorkflowObservation(ObservationKind.DOWNLOAD_COMPLETED),
             WorkflowObservation(ObservationKind.BACK),
@@ -69,8 +64,8 @@ class DownloadWorkflowTest {
 
     @Test fun rejectsSamplesWithMultipleUnclassifiedControlsBeforeDownload() {
         fun ambiguous(alt: String) = sample(alt).copy(observations = sample(alt).observations.toMutableList().also {
-            it[5] = WorkflowObservation(ObservationKind.ACTIVATE, SemanticTarget("button", "button", "Save", null, null, false))
-            it.add(6, WorkflowObservation(ObservationKind.ACTIVATE, SemanticTarget("button", "button", "Continue", null, null, false)))
+            it[3] = WorkflowObservation(ObservationKind.ACTIVATE, SemanticTarget("button", "button", "Save", null, null, false))
+            it.add(4, WorkflowObservation(ObservationKind.ACTIVATE, SemanticTarget("button", "button", "Continue", null, null, false)))
         })
         assertTrue(DownloadWorkflowInference.infer(ambiguous("a.png"), ambiguous("b.png")) is WorkflowInference.Rejected)
     }
@@ -92,7 +87,7 @@ class DownloadWorkflowTest {
 
     @Test fun rejectsDifferentPageStateTransitions() {
         val second = sample("b.png").copy(observations = sample("b.png").observations.toMutableList().also {
-            it[4] = WorkflowObservation(ObservationKind.PAGE_STATE, pageState = PageState(true, true, true, false))
+            it[2] = WorkflowObservation(ObservationKind.PAGE_STATE, pageState = PageState(true, true, true, false))
         })
         assertTrue(DownloadWorkflowInference.infer(sample("a.png"), second) is WorkflowInference.Rejected)
     }
@@ -143,13 +138,13 @@ class DownloadWorkflowTest {
 
     @Test fun tiesAnUnlabeledUniqueControlToTheNativeDownloadEvent() {
         val first = sample("first").copy(observations = sample("first").observations.toMutableList().also {
-            it[5] = WorkflowObservation(ObservationKind.ACTIVATE, SemanticTarget("button", "button", null, null, null, false))
+            it[3] = WorkflowObservation(ObservationKind.ACTIVATE, SemanticTarget("button", "button", null, null, null, false))
         })
         val second = sample("second").copy(observations = sample("second").observations.toMutableList().also {
             it[5] = WorkflowObservation(ObservationKind.ACTIVATE, SemanticTarget("button", "button", null, null, null, false))
         })
         val result = DownloadWorkflowInference.infer(first, second) as WorkflowInference.Success
-        assertEquals(WorkflowStepKind.ACTIVATE_CONTROL, result.workflow.steps[5].kind)
+        assertEquals(WorkflowStepKind.ACTIVATE_CONTROL, result.workflow.steps[3].kind)
     }
 
     @Test fun rejectsUnrecognizedControlBeforeImageSelection() {
@@ -167,7 +162,7 @@ class DownloadWorkflowTest {
         val result = DownloadWorkflowPlanner.create(workflow) as DownloadPlanResult.Success
         assertEquals(PageState(true, false, true), result.plan.initialState)
         assertEquals(PageState(true, true, true, true), result.plan.focusedState)
-        assertEquals(WorkflowStepKind.NAVIGATE, result.plan.beforeImage.first().kind)
+        assertTrue(result.plan.beforeImage.isEmpty())
         assertEquals("Download image", result.plan.downloadTarget.accessibleName)
         assertEquals(null, result.plan.returnTarget)
     }
