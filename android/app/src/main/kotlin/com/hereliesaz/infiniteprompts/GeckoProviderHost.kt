@@ -446,7 +446,7 @@ class GeckoProviderHost(
         thread(name = "provider-download") {
             val bytes = runCatching { body.use { ImageSaver.save(context, name, mime, it, preferences.get("android.downloadFolderUri")?.let(Uri::parse)) } }.getOrNull()
             main.post {
-                if (bytes == null) emit(WorkspaceEvent.DownloadUnavailable) else {
+                if (bytes == null || bytes <= 0L) emit(WorkspaceEvent.DownloadUnavailable) else {
                     emit(WorkspaceEvent.Download(DownloadRecord("gk-${System.nanoTime()}", name, bytes)))
                     recordDownloadCompleted()
                 }
