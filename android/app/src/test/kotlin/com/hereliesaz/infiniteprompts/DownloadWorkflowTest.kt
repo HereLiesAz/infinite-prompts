@@ -15,7 +15,7 @@ class DownloadWorkflowTest {
             WorkflowObservation(ObservationKind.ACTIVATE, SemanticTarget("button", "button", "Gallery", null, null, false)),
             WorkflowObservation(ObservationKind.PAGE_STATE, pageState = PageState(true, false, true)),
             WorkflowObservation(ObservationKind.ACTIVATE, SemanticTarget("a", "link", null, null, alt, true)),
-            WorkflowObservation(ObservationKind.PAGE_STATE, pageState = PageState(true, true, true)),
+            WorkflowObservation(ObservationKind.PAGE_STATE, pageState = PageState(true, true, true, true)),
             WorkflowObservation(ObservationKind.ACTIVATE, SemanticTarget("button", "button", "Download image", null, null, false)),
             WorkflowObservation(ObservationKind.DOWNLOAD_COMPLETED),
             WorkflowObservation(ObservationKind.BACK),
@@ -164,7 +164,7 @@ class DownloadWorkflowTest {
         val workflow = (DownloadWorkflowInference.infer(sample("first"), sample("second")) as WorkflowInference.Success).workflow
         val result = DownloadWorkflowPlanner.create(workflow) as DownloadPlanResult.Success
         assertEquals(PageState(true, false, true), result.plan.initialState)
-        assertEquals(PageState(true, true, true), result.plan.focusedState)
+        assertEquals(PageState(true, true, true, true), result.plan.focusedState)
         assertEquals(WorkflowStepKind.NAVIGATE, result.plan.beforeImage.first().kind)
         assertEquals("Download image", result.plan.downloadTarget.accessibleName)
         assertEquals(null, result.plan.returnTarget)
