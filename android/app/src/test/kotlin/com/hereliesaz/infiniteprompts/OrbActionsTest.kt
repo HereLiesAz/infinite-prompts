@@ -96,8 +96,17 @@ class OrbActionsTest {
         assertTrue(OrbAction.SignedIn !in acts(ctx(confirm = false)))
     }
     @Test fun unlockedOffersGenerateThenThePrompt() {
-        assertEquals(listOf(OrbAction.Generate, OrbAction.Prompt, OrbAction.Reload, OrbAction.Places), acts(ctx(auth = true)))
+        assertEquals(listOf(OrbAction.Generate, OrbAction.Prompt, OrbAction.Reload, OrbAction.LearnDownloader, OrbAction.DesktopView, OrbAction.Places), acts(ctx(auth = true)))
     }
+    @Test fun downloaderLearningAndDesktopModeAreExplicitProviderActions() {
+        val normal = orbActions(ctx(auth = true))
+        assertEquals("Learn this site's downloader", normal.single { it.action == OrbAction.LearnDownloader }.label)
+        assertEquals("Switch to desktop view", normal.single { it.action == OrbAction.DesktopView }.label)
+        val desktop = orbActions(ctx(auth = true).copy(desktopMode = true))
+        assertEquals("Switch to mobile view", desktop.single { it.action == OrbAction.DesktopView }.label)
+        assertEquals(listOf(OrbAction.CancelLearning), acts(ctx(auth = true).copy(learningDownloader = true)))
+    }
+
     @Test fun backIsHiddenUntilThereIsSomewhereToGo() {
         assertFalse(OrbAction.Back in acts(ctx(auth = true)))
         assertTrue(OrbAction.Back in acts(ctx(auth = true, back = true)))
