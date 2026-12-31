@@ -41,6 +41,9 @@ object DownloadWorkflowPlanner {
             ?: return DownloadPlanResult.Rejected("The image-list state is incomplete.")
         val focusedState = steps[focusedStateIndex].expectedState
             ?: return DownloadPlanResult.Rejected("The focused-image state is incomplete.")
+        if (initialState == focusedState) {
+            return DownloadPlanResult.Rejected("The listing and focused-image states are indistinguishable.")
+        }
         val downloadTarget = steps[downloadIndex].target
             ?: return DownloadPlanResult.Rejected("The native download control has no semantic target.")
         if (steps.any { it.kind == WorkflowStepKind.PENDING_CONTROL }) {
