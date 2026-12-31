@@ -18,7 +18,9 @@ sealed interface DownloadPlanResult {
 object DownloadWorkflowPlanner {
     fun create(workflow: InferredDownloadWorkflow): DownloadPlanResult {
         val steps = workflow.steps
-        val imageIndex = steps.indexOfFirst { it.kind == WorkflowStepKind.SELECT_IMAGE }
+        val imageIndices = steps.indices.filter { steps[it].kind == WorkflowStepKind.SELECT_IMAGE }
+        val imageIndex = imageIndices.singleOrNull()
+            ?: return DownloadPlanResult.Rejected("The inferred workflow must contain exactly one replaceable image action.")
         val downloadIndices = steps.indices.filter { steps[it].kind == WorkflowStepKind.ACTIVATE_CONTROL }
         val waitDownloadIndices = steps.indices.filter { steps[it].kind == WorkflowStepKind.WAIT_FOR_DOWNLOAD }
         val returnIndices = steps.indices.filter { steps[it].kind == WorkflowStepKind.RETURN_TO_LIST }
@@ -46,6 +48,13 @@ object DownloadWorkflowPlanner {
         }
         val downloadTarget = steps[downloadIndex].target
             ?: return DownloadPlanResult.Rejected("The native download control has no semantic target.")
+        if (!downloadTarget.isInteractiveControl()) {
+            return DownloadPlanResult.Rejected("The native download target is not an interactive control.")
+        }
+        val returnTarget = steps[returnIndex].target
+        if (returnTarget != null && !returnTarget.isBackControl()) {
+            return DownloadPlanResult.Rejected("The return target is not a learned close/back control.")
+        }
         if (steps.any { it.kind == WorkflowStepKind.PENDING_CONTROL }) {
             return DownloadPlanResult.Rejected("The workflow still contains an unclassified control.")
         }
@@ -72,7 +81,7 @@ object DownloadWorkflowPlanner {
                 beforeImage,
                 beforeDownload,
                 downloadTarget,
-                steps[returnIndex].target,
+                returnTarget,
             ),
         )
     }
