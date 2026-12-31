@@ -134,7 +134,6 @@ fun PromptScreen(controller: PromptController, model: LocalModelHost, study: Stu
             iconCache.load(loaded.url, refresh = true, browserIcon = loaded.icon, loadSequence = loaded.sequence)
         }
     }
-    var editing by remember { mutableStateOf(false) }
     var addingChunk by remember { mutableStateOf(false) }
     var reviewingFeedback by remember { mutableStateOf(false) }
     var imageDigest by remember { mutableStateOf<String?>(null) }
@@ -169,7 +168,7 @@ fun PromptScreen(controller: PromptController, model: LocalModelHost, study: Stu
         orb.collapse()
     }
     LaunchedEffect(orb.expanded) { if (!orb.expanded && imageDigest != null) closeImageReview() }
-    LaunchedEffect(orb.dialogOpen) { if (!orb.dialogOpen) { editing = false; addingChunk = false; reviewingFeedback = false } }
+    LaunchedEffect(orb.dialogOpen) { if (!orb.dialogOpen) { addingChunk = false; reviewingFeedback = false } }
     val ctx = OrbContext(
         providerOpen = ws.provider != null, blank = ws.blank, confirmEnabled = ws.confirmEnabled, authorized = ws.authorized,
         sending = prompt.sending, placesOpen = orb.placesOpen, canGoBack = canGoBack, provider = prompt.provider,
@@ -177,7 +176,7 @@ fun PromptScreen(controller: PromptController, model: LocalModelHost, study: Stu
         modelInstalled = installed, modelLoaded = loaded, modelBusy = busy,
         hasUnlinkedDownload = evidence.downloads.any { it.attribution == null }, hasDispatch = evidence.dispatches.isNotEmpty(), hasDownload = evidence.downloads.isNotEmpty(),
         studyRunning = studyUi.running, hasBlind = studyUi.blind != null, hasKey = studyUi.key != null,
-        bookmarks = saved, dialogOpen = orb.dialogOpen, editing = editing, addingChunk = addingChunk,
+        bookmarks = saved, dialogOpen = orb.dialogOpen, addingChunk = addingChunk,
         reviewingFeedback = reviewingFeedback, hasFeedback = prompt.ratings.isNotEmpty() || evidence.photos.isNotEmpty() || prompt.canUndoFeedback,
         reviewingImage = imageDigest != null, imageVote = imageVote,
     )
@@ -388,7 +387,7 @@ fun PromptScreen(controller: PromptController, model: LocalModelHost, study: Stu
                 if (imageVote != null) saveImageReview()
             }
             else if (reviewingFeedback) FeedbackDialogContent(controller)
-            else PromptDialogContent(controller = controller, onFocus = { editing = it }, addingChunk = addingChunk, onAddingChunk = { addingChunk = it })
+            else PromptDialogContent(controller = controller, addingChunk = addingChunk, onAddingChunk = { addingChunk = it })
         }
     }
     // Guidance owns its measured strip; the live site's entire remaining rectangle is unobscured.
