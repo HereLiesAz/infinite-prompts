@@ -48,6 +48,7 @@ class DownloadStoragePolicyTest {
         assertTrue(source.contains("wait-for-page-state") && source.contains("page-state-result"))
         assertTrue(source.contains("scheduleSettledPageState") && source.contains("lastPageStateKey"))
         assertTrue(source.contains("matchesCount !== 1") && source.contains("ambiguous: true"))
+        assertTrue(source.contains("scrollIntoView") && source.contains("aria-disabled"))
         assertFalse(source.contains("command === \"activate\""))
     }
 
