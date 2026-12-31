@@ -202,4 +202,21 @@ class DownloadWorkflowTest {
         assertTrue(DownloadWorkflowInference.infer(withGallery("first"), withGallery("second")) is WorkflowInference.Rejected)
     }
 
+    @Test fun plannerSeparatesFocusedImageStateFromARequiredDownloadMenu() {
+        fun withMenu(alt: String) = sample(alt).copy(observations = listOf(
+            WorkflowObservation(ObservationKind.PAGE_STATE, pageState = PageState(true, false, true)),
+            WorkflowObservation(ObservationKind.ACTIVATE, SemanticTarget("a", "link", null, null, alt, true)),
+            WorkflowObservation(ObservationKind.PAGE_STATE, pageState = PageState(true, true, true, true)),
+            WorkflowObservation(ObservationKind.ACTIVATE, SemanticTarget("button", "button", "More options", null, null, false)),
+            WorkflowObservation(ObservationKind.PAGE_STATE, pageState = PageState(true, true, true, true)),
+            WorkflowObservation(ObservationKind.ACTIVATE, SemanticTarget("button", "button", "Save image", null, null, false)),
+            WorkflowObservation(ObservationKind.DOWNLOAD_COMPLETED),
+            WorkflowObservation(ObservationKind.BACK),
+        ))
+        val workflow = (DownloadWorkflowInference.infer(withMenu("first"), withMenu("second")) as WorkflowInference.Success).workflow
+        val plan = (DownloadWorkflowPlanner.create(workflow) as DownloadPlanResult.Success).plan
+        assertEquals(WorkflowStepKind.OPEN_MENU, plan.beforeDownload.first().kind)
+        assertEquals(PageState(true, true, true, true), plan.focusedState)
+    }
+
 }
