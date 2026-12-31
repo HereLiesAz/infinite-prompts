@@ -112,7 +112,15 @@ data class OrbEntry(val action: OrbAction, val arg: String? = null, val label: S
             else -> OrbIcon.Vector(action.icon)
         }
         // The hero says in words what it does: a bare icon (a check, say) does not.
-        return OrbButton(id, label, action.weight, icon, destructive = action.destructive, caption = if (action.weight == ConveyWeight.Heroic) label else null)
+        // A long press on the send hero is an explicit, non-dispatching preview. The ordinary press still sends.
+        val longPress = if (action == OrbAction.Generate) OrbButton(
+            id = OrbAction.NewPrompt.name,
+            label = "Generate a premise only",
+            weight = ConveyWeight.Primary,
+            icon = OrbIcon.Vector(Icons.Filled.Casino),
+        ) else null
+        return OrbButton(id, label, action.weight, icon, longPress = longPress, destructive = action.destructive,
+            caption = if (action.weight == ConveyWeight.Heroic) label else null)
     }
 
     companion object {
