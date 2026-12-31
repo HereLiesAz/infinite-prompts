@@ -220,10 +220,11 @@ class GeckoProviderHost(
         }
         learningSequence = sequence
         when (data.optString("kind")) {
-            "activate" -> {
-                val target = parseSemanticTarget(data.optJSONObject("target")) ?: return
+            "activate", "back" -> {
+                val target = parseSemanticTarget(data.optJSONObject("target"))
+                    ?: return cancelDownloadLearning("The browser reported an invalid semantic target.")
                 learningObservations += WorkflowObservation(ObservationKind.ACTIVATE, target)
-                if (target.isBackControl() && learningAwaitingReturn) recordLearningBack()
+                if (data.optString("kind") == "back" && learningAwaitingReturn) recordLearningBack()
             }
             "page-state" -> {
                 val state = data.optJSONObject("pageState") ?: return
