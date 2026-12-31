@@ -119,7 +119,7 @@
       if (key === previousKey) stableSamples++;
       else { previousKey = key; stableSamples = 0; }
       attempts++;
-      if (stableSamples >= 2 || attempts >= 8) reportPageState();
+      if (stableSamples >= 2 || attempts >= 20) reportPageState();
       else setTimeout(poll, 200);
     };
     setTimeout(poll, 350);
