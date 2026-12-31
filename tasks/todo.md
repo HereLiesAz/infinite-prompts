@@ -8,7 +8,7 @@ Az's instruction (previous session, not followed): build the UI with **convey** 
 
 - No convey, no conveyance. `android/app/build.gradle.kts` has neither dependency; `android/settings.gradle.kts` resolves only google() and mavenCentral().
 - `PromptScreen.kt` and `FloatingOverlay.kt` are stock Material 3: `Button`, `OutlinedButton`, `TextButton`, `OutlinedTextField`, `DropdownMenu`, all with text labels ("Hide", "More", "Less", "Retry", "Generate & send").
-- Locked controls use `enabled = false`. Convey has no disabled controls: a blocked action escorts the person to what blocks it.
+- Locked controls use `enabled = false`. Convey has no disabled controls: a blocked action escorts the person to what's blocking it.
 - One 262-line scroll holds the composer, mechanism, model, favorites, downloads and the study form.
 - Palette is a private Ink/Paper pair, not ideaz's.
 - Only the outline of ideaz was copied (a draggable card that hides to an orb). The orb itself, its Hero/Primary/Secondary hierarchy, icon-only actions, "only what is pertinent now" and fade were not.
@@ -83,3 +83,25 @@ Steps 1, 2, 4-7 written; 3 (conveyance Acts, Gate/escort) is NOT done: the lock 
 - [x] Trace the seven `:app:testDebugUnitTest` failures to the common `UnsupportedClassVersionError`: the Android test runner used JDK 17 while pinned Conveyance 0.7.0 bytecode requires a newer JVM. The six Robolectric launch assertions were secondary failures after app startup aborted.
 - [x] Change every JDK setup in the CI workflow to 21 (all six jobs); retain Java 17 source/target compatibility.
 - [ ] Verify the Android unit-test and release-smoke jobs on GitHub CI.
+
+## Convey 0.10.1 orb userflow integration (2026-12-31)
+
+Audit basis: current `main` at `2484b2b`, Convey release `0.10.1` (published 2026-12-30), current app dependency already pinned to `0.10.1` with `conveyance-core:0.7.0`. This is a capability integration, not a dependency bump.
+
+- [x] Read `tasks/lessons.md`, `AGENTS.md`, app architecture/design/status docs, current orb/action/screen implementation, and the 0.10.1 release notes/source.
+- [ ] Use `rememberOrbState()` so the user's orb placement survives recreation and process restoration.
+- [ ] Use the new arbitrary-icon/liquid-morph path for app-specific workflow state while preserving the provider favicon backdrop and launcher face.
+- [ ] Add a deliberate long-press on the ready-state Hero: generate a premise for preview without dispatching it. A normal press remains the only Generate & send action.
+- [ ] Keep every dispatch behind the existing Conveyance Gate, composer probe, and sole `PromptController.send` path; do not add retries or implicit submission.
+- [ ] Add independent regression tests for long-press mapping, morph identity/state selection, and restored orb placement where the API permits.
+- [ ] Update Android flow documentation and status to describe the new interaction.
+- [ ] Run Android unit tests, Debug/Release packaging, inspect the resulting GitHub checks, and report device-only acceptance separately.
+- [ ] Review the final diff against `main`; ensure no unrelated files or release automation are changed.
+
+## Scope and invariants
+
+- Android only. The PWA and desktop userflows remain unchanged.
+- Do not change dependency versions: `0.10.1` is the latest published Convey release as of this audit, and the app already consumes it.
+- The normal Hero press continues to be an explicit Generate & send action. Long-press is a distinct, non-dispatching preview action.
+- Preserve the provider-origin/main-frame message boundary, empty-composer probe, selected composer identity revalidation, one recognized submit control, and no automatic retry.
+- Do not modify licensing, attribution, model assets, provider data, or release triggers.
