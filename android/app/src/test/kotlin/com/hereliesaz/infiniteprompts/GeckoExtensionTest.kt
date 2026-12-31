@@ -25,4 +25,21 @@ class GeckoExtensionTest {
         val perms = JSONObject(File(dir, "manifest.json").readText()).getJSONArray("permissions").toString()
         assertTrue(perms.contains("nativeMessaging") && perms.contains("nativeMessagingFromContent"))
     }
+    @Test fun automationUsesASeparateNativeMessagingPort() {
+        assertTrue(File(dir, "automation.js").readText().contains("connectNative(\"infiniteAutomation\")"))
+        val scripts = JSONObject(File(dir, "manifest.json").readText())
+            .getJSONArray("content_scripts").getJSONObject(0).getJSONArray("js")
+        assertTrue((0 until scripts.length()).map { scripts.getString(it) }.contains("automation.js"))
+        assertTrue(GeckoProviderHost.AUTOMATION_APP != GeckoProviderHost.NATIVE_APP)
+    }
+
+    @Test fun automationScriptDoesNotCaptureEditableFieldValuesOrAcceptArbitraryCode() {
+        val script = File(dir, "automation.js").readText()
+        assertTrue(script.contains("event.isTrusted"))
+        assertTrue(script.contains("input,textarea,select"))
+        assertTrue(!script.contains("eval("))
+        assertTrue(!script.contains("innerText"))
+        assertTrue(!script.contains("value:"))
+    }
+
 }
