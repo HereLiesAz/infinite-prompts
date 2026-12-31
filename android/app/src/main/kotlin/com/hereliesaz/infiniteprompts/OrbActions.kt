@@ -83,6 +83,8 @@ enum class OrbAction(val label: String, val weight: ConveyWeight, val icon: Imag
     LoadModel("Load the on-device model", ConveyWeight.Secondary, Icons.Filled.Download),
     LinkDownload("Link the latest download to the last prompt sent", ConveyWeight.Secondary, Icons.Filled.Link),
     RemoveDownload("Remove the latest download record", ConveyWeight.Secondary, Icons.Filled.Delete, destructive = true),
+    LearnDownloader("Learn this site's downloader", ConveyWeight.Secondary, Icons.Filled.Download),
+    CancelLearning("Cancel downloader learning", ConveyWeight.Secondary, Icons.Filled.Close, destructive = true),
     RunStudy("Run the artistic quality study", ConveyWeight.Secondary, Icons.Filled.PlayArrow),
     ExportBlind("Export the study's blind packet", ConveyWeight.Secondary, Icons.Filled.FileDownload),
     ExportKey("Export the study's private key", ConveyWeight.Secondary, Icons.Filled.Key),
@@ -152,6 +154,7 @@ data class OrbContext(
     val hasUnlinkedDownload: Boolean = false,
     val hasDispatch: Boolean = false,
     val hasDownload: Boolean = false,
+    val learningDownloader: Boolean = false,
     val studyRunning: Boolean = false,
     val hasBlind: Boolean = false,
     val hasKey: Boolean = false,
@@ -190,6 +193,7 @@ fun sourceName(mode: String) = when (mode) { "lfm" -> "graph and model"; "hybrid
 fun orbActions(c: OrbContext): List<OrbEntry> {
     fun e(a: OrbAction, label: String = a.label) = OrbEntry(a, label = label)
     return when {
+        c.learningDownloader -> listOf(e(OrbAction.CancelLearning))
         c.reviewingImage && c.authorized && !c.sending -> listOf(
             e(OrbAction.LikeImage, if (c.imageVote == 1) "Liked image; save review" else "Like selected image"),
             e(OrbAction.DislikeImage, if (c.imageVote == -1) "Disliked image; save review" else "Dislike selected image"),
@@ -217,7 +221,8 @@ fun orbActions(c: OrbContext): List<OrbEntry> {
                 add(e(OrbAction.Generate)); if (!c.dialogOpen) add(e(OrbAction.Prompt))
             } else if (c.confirmEnabled) add(e(OrbAction.SignedIn))
             if (c.canGoBack) add(e(OrbAction.Back))
-            add(e(OrbAction.Reload)); add(e(OrbAction.Places))
+            add(e(OrbAction.Reload))
+            if (c.authorized) add(e(OrbAction.LearnDownloader)); add(e(OrbAction.Places))
             if (c.hasFeedback || c.hasDispatch || c.hasPremise) add(e(OrbAction.ReviewFeedback))
         }
     }
@@ -248,6 +253,7 @@ fun generationActions(c: OrbContext): List<OrbEntry> {
         }
         if (c.hasUnlinkedDownload && c.hasDispatch) add(e(OrbAction.LinkDownload))
         if (c.hasDownload) add(e(OrbAction.RemoveDownload))
+        if (c.authorized) add(e(OrbAction.LearnDownloader))
         if (c.authorized && c.modelLoaded && !c.studyRunning) add(e(OrbAction.RunStudy))
         if (c.hasBlind && !c.studyRunning) add(e(OrbAction.ExportBlind))
         if (c.hasKey && !c.studyRunning) add(e(OrbAction.ExportKey))
