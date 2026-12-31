@@ -115,26 +115,6 @@ fun PromptScreen(controller: PromptController, model: LocalModelHost, study: Stu
     val iconCache = remember(context) { BookmarkIcons(context.applicationContext) }
     val siteIcons by iconCache.icons.collectAsState()
     val providerIcon = BookmarkIcons.origin(Providers.get(prompt.provider)?.url)?.let(siteIcons::get)
-    // The orb's center follows the active task: provider, premise editing, feedback, or image review.
-    // Convey 0.10.1 morphs between these keyed arbitrary icons; the app icon remains its separate face.
-    val workflowIconKey = when {
-        imageDigest != null -> "image-review"
-        reviewingFeedback -> "feedback-review"
-        orb.dialogOpen -> "premise-editor"
-        else -> "provider"
-    }
-    val workflowIcon = remember(workflowIconKey, prompt.provider, providerIcon) {
-        OrbIcon.Draw.keyed("workflow:$workflowIconKey:${prompt.provider}:${providerIcon?.let { System.identityHashCode(it) } ?: 0}") { ink ->
-            when (workflowIconKey) {
-                "image-review" -> Icon(Icons.Filled.ImageSearch, contentDescription = null, tint = ink)
-                "feedback-review" -> Icon(Icons.Filled.Feedback, contentDescription = null, tint = ink)
-                "premise-editor" -> Icon(Icons.Filled.AutoAwesome, contentDescription = null, tint = ink)
-                else -> if (providerIcon != null) {
-                    Image(providerIcon.asImageBitmap(), contentDescription = null, modifier = Modifier.size(26.dp))
-                } else Icon(Icons.Filled.Language, contentDescription = null, tint = ink)
-            }
-        }
-    }
     val iconLoad by host.iconLoads.collectAsState()
     val knownPages = Providers.all.values.map { it.url } + saved
     // Cache misses are fetched once when Places first opens. A successful main-page load refreshes only its own origin.
@@ -163,6 +143,26 @@ fun PromptScreen(controller: PromptController, model: LocalModelHost, study: Stu
     var imageReview by remember { mutableStateOf("") }
     var dropSequence by remember { mutableStateOf(0L) }
     var choosingImagePrompt by remember { mutableStateOf(false) }
+    // The orb's center follows the active task: provider, premise editing, feedback, or image review.
+    // Convey 0.10.1 morphs between these keyed arbitrary icons; the app icon remains its separate face.
+    val workflowIconKey = when {
+        imageDigest != null -> "image-review"
+        reviewingFeedback -> "feedback-review"
+        orb.dialogOpen -> "premise-editor"
+        else -> "provider"
+    }
+    val workflowIcon = remember(workflowIconKey, prompt.provider, providerIcon) {
+        OrbIcon.Draw.keyed("workflow:$workflowIconKey:${prompt.provider}:${providerIcon?.let { System.identityHashCode(it) } ?: 0}") { ink ->
+            when (workflowIconKey) {
+                "image-review" -> Icon(Icons.Filled.ImageSearch, contentDescription = null, tint = ink)
+                "feedback-review" -> Icon(Icons.Filled.Feedback, contentDescription = null, tint = ink)
+                "premise-editor" -> Icon(Icons.Filled.AutoAwesome, contentDescription = null, tint = ink)
+                else -> if (providerIcon != null) {
+                    Image(providerIcon.asImageBitmap(), contentDescription = null, modifier = Modifier.size(26.dp))
+                } else Icon(Icons.Filled.Language, contentDescription = null, tint = ink)
+            }
+        }
+    }
     fun closeImageReview() {
         dropSequence++
         imageDigest = null; imageDispatch = null; imageVote = null; imageReview = ""; choosingImagePrompt = false
