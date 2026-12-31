@@ -227,7 +227,8 @@ fun orbActions(c: OrbContext): List<OrbEntry> {
             if (c.authorized) {
                 add(e(OrbAction.LearnDownloader))
                 add(e(OrbAction.DesktopView, if (c.desktopMode) "Switch to mobile view" else "Switch to desktop view"))
-            } add(e(OrbAction.Places))
+            }
+            add(e(OrbAction.Places))
             if (c.hasFeedback || c.hasDispatch || c.hasPremise) add(e(OrbAction.ReviewFeedback))
         }
     }
@@ -258,10 +259,6 @@ fun generationActions(c: OrbContext): List<OrbEntry> {
         }
         if (c.hasUnlinkedDownload && c.hasDispatch) add(e(OrbAction.LinkDownload))
         if (c.hasDownload) add(e(OrbAction.RemoveDownload))
-        if (c.authorized) {
-            add(e(OrbAction.LearnDownloader))
-            add(e(OrbAction.DesktopView, if (c.desktopMode) "Switch to mobile view" else "Switch to desktop view"))
-        }
         if (c.authorized && c.modelLoaded && !c.studyRunning) add(e(OrbAction.RunStudy))
         if (c.hasBlind && !c.studyRunning) add(e(OrbAction.ExportBlind))
         if (c.hasKey && !c.studyRunning) add(e(OrbAction.ExportKey))
