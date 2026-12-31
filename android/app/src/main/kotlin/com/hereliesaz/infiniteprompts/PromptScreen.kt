@@ -24,9 +24,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.AutoAwesome
-import androidx.compose.material.icons.filled.Feedback
-import androidx.compose.material.icons.filled.HourglassTop
 import androidx.compose.material.icons.filled.Language
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -390,13 +387,6 @@ fun PromptScreen(controller: PromptController, model: LocalModelHost, study: Stu
                     entry.toButton(BookmarkIcons.origin(url)?.let(siteIcons::get))
                 },
                 face = { _ -> AppIcon() },
-                // The library morphs between semantic states; the translucent fill keeps the live page legible.
-                icon = OrbIcon.Vector(when {
-                    imageDigest != null -> Icons.Filled.Feedback
-                    prompt.sending -> Icons.Filled.HourglassTop
-                    ws.blank || ws.provider == null -> Icons.Filled.Language
-                    else -> Icons.Filled.AutoAwesome
-                }),
                 fillOpacity = 0.88f,
                 dialog = dialog,
                 onAction = { button ->
