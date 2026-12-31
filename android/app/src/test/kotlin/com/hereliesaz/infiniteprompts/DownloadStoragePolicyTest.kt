@@ -21,6 +21,9 @@ class DownloadStoragePolicyTest {
         val source = File("src/main/kotlin/com/hereliesaz/infiniteprompts/ImageSaver.kt").readText()
         assertTrue(source.contains("destinationTree: Uri? = null"))
         assertTrue(source.contains("DocumentsContract.createDocument"))
+        assertTrue(source.contains("uniqueDocumentName"))
+        assertTrue(source.contains("empty image download"))
+        assertTrue(source.contains("DocumentsContract.deleteDocument"))
         assertTrue(source.contains("MediaStore.Downloads.EXTERNAL_CONTENT_URI"))
     }
 
