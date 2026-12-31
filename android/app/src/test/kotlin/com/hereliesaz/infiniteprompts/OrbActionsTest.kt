@@ -138,7 +138,8 @@ class OrbActionsTest {
     @Test fun savedPagesAndTheSaveButtonFollowTheFavorites() {
         val c = ctx(places = true).copy(bookmarks = listOf("https://example.com/art"))
         val e = orbActions(c)
-        assertEquals(OrbAction.SaveBookmark, e.last().action)
+        assertEquals(OrbAction.ChooseDownloadFolder, e.last().action)
+        assertTrue(e.indexOfLast { it.action == OrbAction.SaveBookmark } < e.lastIndex)
         assertEquals("https://example.com/art", e.single { it.action == OrbAction.OpenBookmark }.arg)
         assertTrue(e.indexOfFirst { it.action == OrbAction.OpenBookmark } > e.indexOfLast { it.action == OrbAction.SwitchProvider })
         // Nothing to bookmark without a page open.
