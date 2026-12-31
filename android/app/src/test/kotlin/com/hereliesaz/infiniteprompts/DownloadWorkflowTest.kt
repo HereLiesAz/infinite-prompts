@@ -77,4 +77,17 @@ class DownloadWorkflowTest {
         assertTrue(DownloadWorkflowInference.infer(first, second) is WorkflowInference.Success)
     }
 
+    @Test fun rejectsDifferentPageStateTransitions() {
+        val second = sample("b.png").copy(observations = sample("b.png").observations.toMutableList().also {
+            it[2] = WorkflowObservation(ObservationKind.PAGE_STATE, pageState = PageState(true, false, true))
+        })
+        assertTrue(DownloadWorkflowInference.infer(sample("a.png"), second) is WorkflowInference.Rejected)
+    }
+
+    @Test fun rejectsACompletedDownloadWithoutReturningFromTheFocusedView() {
+        val first = sample("a.png").copy(observations = sample("a.png").observations.dropLast(1))
+        val second = sample("b.png").copy(observations = sample("b.png").observations.dropLast(1))
+        assertTrue(DownloadWorkflowInference.infer(first, second) is WorkflowInference.Rejected)
+    }
+
 }
