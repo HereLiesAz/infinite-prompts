@@ -877,7 +877,7 @@ class GeckoProviderHost(
         target: SemanticTarget,
         onResult: (Boolean) -> Unit,
     ): Boolean {
-        if (automationRun !== run) return
+        if (automationRun !== run) return false
         val channel = automationPort ?: run {
             failAutomationRun(run, "The page automation channel is disconnected.")
             return false
