@@ -405,13 +405,52 @@ class GeckoProviderHost(
                 }
                 callback?.invoke(accepted)
             }
+            "page-state-result" -> {
+                if (!hasOnlyKeys(data, setOf("type", "replayId", "requestId", "ok", "pageState"))) return
+                val run = automationRun ?: return
+                if (data.opt("replayId") != run.id || data.opt("requestId") != run.stateRequestId) return
+                val ok = data.opt("ok") as? Boolean ?: return failAutomationRun(run, "The page-state result was malformed.")
+                val stateJson = data.optJSONObject("pageState")
+                    ?: return failAutomationRun(run, "The page-state result was missing.")
+                if (!hasOnlyKeys(stateJson, setOf("ready", "dialogPresent", "historyAvailable"))) {
+                    return failAutomationRun(run, "The page-state result contained unexpected fields.")
+                }
+                val state = PageState(
+                    stateJson.opt("ready") as? Boolean ?: return failAutomationRun(run, "The page readiness state was invalid."),
+                    stateJson.opt("dialogPresent") as? Boolean ?: return failAutomationRun(run, "The dialog state was invalid."),
+                    stateJson.opt("historyAvailable") as? Boolean ?: return failAutomationRun(run, "The history state was invalid."),
+                )
+                run.stateTimeout?.let(main::removeCallbacks)
+                run.stateTimeout = null
+                run.stateRequestId = null
+                if (!ok || state != run.expectedState) {
+                    failAutomationRun(run, "The provider did not reach the expected page state.")
+                } else {
+                    val resume = run.resumeAfterState
+                    run.expectedState = null
+                    run.resumeAfterState = null
+                    resume?.invoke()
+                }
+            }
             "command-result" -> {
-                // Command acknowledgements are not evidence of a completed download.
-                if (!hasOnlyKeys(data, setOf("type", "captureId", "targetingId", "replayId", "command", "ok", "reason")) ||
+                if (!hasOnlyKeys(data, setOf("type", "captureId", "targetingId", "replayId", "requestId", "command", "ok", "reason")) ||
                     data.opt("command") !is String || data.opt("ok") !is Boolean
                 ) {
                     cancelDownloadLearning("The automation channel returned an unexpected command result.")
+                    return
                 }
+                val run = automationRun ?: return
+                val requestId = data.opt("requestId") as? String ?: return
+                if (data.opt("replayId") != run.id || requestId != run.commandRequestId ||
+                    data.opt("command") != run.commandName
+                ) return
+                run.commandTimeout?.let(main::removeCallbacks)
+                run.commandTimeout = null
+                run.commandRequestId = null
+                run.commandName = null
+                val callback = run.commandReply
+                run.commandReply = null
+                callback?.invoke(data.opt("ok") as Boolean)
             }
             else -> cancelDownloadLearning("The automation channel returned an unsupported message type.")
         }
