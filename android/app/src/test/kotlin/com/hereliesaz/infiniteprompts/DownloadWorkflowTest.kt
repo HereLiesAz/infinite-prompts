@@ -133,6 +133,8 @@ class DownloadWorkflowTest {
         val feedback = SemanticTarget("button", "button", "Feedback", null, null, false)
         val download = SemanticTarget("button", "button", "Download image", null, null, false)
         val close = SemanticTarget("button", "button", "Close image", null, null, false)
+        val iconButton = SemanticTarget("button", "button", "Options", null, null, true)
+        assertTrue(!iconButton.isImageChoice())
         assertTrue(!feedback.isBackControl())
         assertTrue(!feedback.isDownloadControl())
         assertTrue(download.isDownloadControl())
