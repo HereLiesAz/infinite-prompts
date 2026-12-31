@@ -146,6 +146,12 @@ class OrbActionsTest {
         assertFalse(OrbAction.Generate in entries.map { it.action })
         for (nav in listOf(OrbAction.Back, OrbAction.Reload, OrbAction.Places, OrbAction.OpenProvider))
             assertFalse(nav in entries.map { it.action })
+
+        // Keep the edited premise visible after dispatch; while a send is in flight expose progress only.
+        assertEquals(
+            listOf(OrbAction.Sending),
+            acts(ctx(auth = true, premise = true, sending = true).copy(dialogOpen = true)),
+        )
     }
     @Test fun theHeroIsCaptionedInWordsAndNothingElseIs() {
         assertEquals("I'm signed in", OrbEntry(OrbAction.SignedIn).toButton().caption)
