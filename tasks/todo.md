@@ -89,14 +89,14 @@ Steps 1, 2, 4-7 written; 3 (conveyance Acts, Gate/escort) is NOT done: the lock 
 Audit basis: current `main` at `2484b2b`, Convey release `0.10.1` (published 2026-12-30), current app dependency already pinned to `0.10.1` with `conveyance-core:0.7.0`. This is a capability integration, not a dependency bump.
 
 - [x] Read `tasks/lessons.md`, `AGENTS.md`, app architecture/design/status docs, current orb/action/screen implementation, and the 0.10.1 release notes/source.
-- [ ] Use `rememberOrbState()` so the user's orb placement survives recreation and process restoration.
-- [ ] Use the new arbitrary-icon/liquid-morph path for app-specific workflow state while preserving the provider favicon backdrop and launcher face.
-- [ ] Add a deliberate long-press on the ready-state Hero: generate a premise for preview without dispatching it. A normal press remains the only Generate & send action.
-- [ ] Keep every dispatch behind the existing Conveyance Gate, composer probe, and sole `PromptController.send` path; do not add retries or implicit submission.
-- [ ] Add independent regression tests for long-press mapping, morph identity/state selection, and restored orb placement where the API permits.
-- [ ] Update Android flow documentation and status to describe the new interaction.
+- [x] Use `rememberOrbState()` so the user's orb placement survives recreation and process restoration.
+- [x] Use the new arbitrary-icon/liquid-morph path for app-specific workflow state while preserving the provider favicon backdrop and launcher face.
+- [x] Add a deliberate long-press on the ready-state Hero: generate a premise for preview without dispatching it. A normal press remains the only Generate & send action.
+- [x] Keep every dispatch behind the existing Conveyance Gate, composer probe, and sole `PromptController.send` path; do not add retries or implicit submission.
+- [x] Add independent regression tests for long-press mapping, morph identity/state selection, and restored orb placement where the API permits.
+- [x] Update Android flow documentation and status to describe the new interaction.
 - [ ] Run Android unit tests, Debug/Release packaging, inspect the resulting GitHub checks, and report device-only acceptance separately.
-- [ ] Review the final diff against `main`; ensure no unrelated files or release automation are changed.
+- [x] Review the final diff against `main`; ensure no unrelated files or release automation are changed.
 
 ## Scope and invariants
 
@@ -105,3 +105,10 @@ Audit basis: current `main` at `2484b2b`, Convey release `0.10.1` (published 202
 - The normal Hero press continues to be an explicit Generate & send action. Long-press is a distinct, non-dispatching preview action.
 - Preserve the provider-origin/main-frame message boundary, empty-composer probe, selected composer identity revalidation, one recognized submit control, and no automatic retry.
 - Do not modify licensing, attribution, model assets, provider data, or release triggers.
+
+## Results review
+
+- Implementation is on draft [PR #57](https://github.com/HereLiesAz/infinite-prompts/pull/57), based directly on current `main` (`2484b2b`; branch is 10 commits ahead, 0 behind at the latest comparison).
+- Changed files are limited to `OrbActions.kt`, `PromptScreen.kt`, `OrbActionsTest.kt`, `docs/ANDROID.md`, `docs/STATUS.md`, and this plan. No dependency, workflow, release, model, provider, or dispatch implementation was changed.
+- Regression coverage now checks the long-press action mapping, workflow icon precedence, and `OrbState.Saver` placement round-trip.
+- GitHub CI was admitted for the PR; the latest observed check state was queued. Android test/package results are not yet verified. Device acceptance remains outstanding.
