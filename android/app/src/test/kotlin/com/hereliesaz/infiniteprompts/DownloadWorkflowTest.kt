@@ -151,4 +151,22 @@ class DownloadWorkflowTest {
         assertTrue(DownloadWorkflowInference.infer(first, second) is WorkflowInference.Rejected)
     }
 
+    @Test fun plannerExtractsInitialFocusedAndReturnStatesFromTheInferredSequence() {
+        val workflow = (DownloadWorkflowInference.infer(sample("first"), sample("second")) as WorkflowInference.Success).workflow
+        val result = DownloadWorkflowPlanner.create(workflow) as DownloadPlanResult.Success
+        assertEquals(PageState(true, false, true), result.plan.initialState)
+        assertEquals(PageState(true, true, true), result.plan.focusedState)
+        assertEquals(WorkflowStepKind.NAVIGATE, result.plan.beforeImage.first().kind)
+        assertEquals("Download image", result.plan.downloadTarget.accessibleName)
+        assertEquals(null, result.plan.returnTarget)
+    }
+
+    @Test fun plannerRejectsMissingOrOutOfOrderExecutionSteps() {
+        val workflow = (DownloadWorkflowInference.infer(sample("first"), sample("second")) as WorkflowInference.Success).workflow
+        val missing = workflow.copy(steps = workflow.steps.filterNot { it.kind == WorkflowStepKind.WAIT_FOR_DOWNLOAD })
+        assertTrue(DownloadWorkflowPlanner.create(missing) is DownloadPlanResult.Rejected)
+        val reordered = workflow.copy(steps = workflow.steps.reversed())
+        assertTrue(DownloadWorkflowPlanner.create(reordered) is DownloadPlanResult.Rejected)
+    }
+
 }
