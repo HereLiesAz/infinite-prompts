@@ -14,8 +14,8 @@ data class SemanticTarget(
     val imageAlt: String?,
     val containsImage: Boolean,
 ) {
-    fun isImageChoice(): Boolean = containsImage || tag.equals("img", ignoreCase = true) ||
-        role.equals("img", ignoreCase = true)
+    fun isImageChoice(): Boolean = !isDownloadControl() && !isBackControl() &&
+        (containsImage || tag.equals("img", ignoreCase = true) || role.equals("img", ignoreCase = true))
 
     fun isBackControl(): Boolean = listOf(accessibleName, testId).any { value ->
         value.orEmpty().matches(Regex("(?i).*(back|close|return).*"))
