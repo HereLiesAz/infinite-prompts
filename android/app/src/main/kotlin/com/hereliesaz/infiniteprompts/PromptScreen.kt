@@ -6,6 +6,7 @@ import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableStateFlow
 import android.annotation.SuppressLint
 import android.view.MotionEvent
 import android.widget.Toast
@@ -104,6 +105,8 @@ fun PromptScreen(controller: PromptController, model: LocalModelHost, study: Stu
     val escortRegistry = LocalConveyEscortRegistry.current
     val providerView by host.views.collectAsState()
     val popup by host.popup.collectAsState()
+    val downloadLearningFlow = remember(host) { (host as? DownloadAutomationHost)?.downloadLearning ?: MutableStateFlow(DownloadLearningStatus()) }
+    val downloadLearning by downloadLearningFlow.collectAsState()
     // History is not observable; read it when the panel opens or the page reports something.
     val canGoBack = remember(orb.expanded, ws.message, ws.provider, popup) { popup != null || host.canGoBack() }
     val evidence = prompt.evidence
@@ -179,10 +182,14 @@ fun PromptScreen(controller: PromptController, model: LocalModelHost, study: Stu
         bookmarks = saved, dialogOpen = orb.dialogOpen, addingChunk = addingChunk,
         reviewingFeedback = reviewingFeedback, hasFeedback = prompt.ratings.isNotEmpty() || evidence.photos.isNotEmpty() || prompt.canUndoFeedback,
         reviewingImage = imageDigest != null, imageVote = imageVote,
+        learningDownloader = downloadLearning.phase == DownloadLearningStatus.Phase.CAPTURING_FIRST || downloadLearning.phase == DownloadLearningStatus.Phase.CAPTURING_SECOND,
     )
     val entries = orbActions(ctx)
     // Without a text area on the screen, the workspace's status and failures ("composer unavailable", "page is blank", a
     // download that could not start) surface as a system toast. Without this a failed confirm or send is silent.
+    LaunchedEffect(downloadLearning.phase, downloadLearning.completedSamples, downloadLearning.message) {
+        if (downloadLearning.message.isNotBlank()) Toast.makeText(context, downloadLearning.message, Toast.LENGTH_LONG).show()
+    }
     LaunchedEffect(ws.message) {
         if (ws.message.isNotBlank() && ws.message != WorkspaceState().message) Toast.makeText(context, ws.message, Toast.LENGTH_LONG).show()
     }
@@ -372,6 +379,13 @@ fun PromptScreen(controller: PromptController, model: LocalModelHost, study: Stu
                 if (d != null && p != null) controller.attribute(d.id, p.id)
             }
             OrbAction.RemoveDownload -> evidence.downloads.firstOrNull()?.let { controller.removeDownload(it.id) }
+            OrbAction.LearnDownloader -> {
+                val automation = host as? DownloadAutomationHost
+                if (automation == null || !automation.beginDownloadLearning()) {
+                    Toast.makeText(context, "Site downloader learning is unavailable until the provider session is confirmed and the Gecko automation channel is ready.", Toast.LENGTH_LONG).show()
+                }
+            }
+            OrbAction.CancelLearning -> (host as? DownloadAutomationHost)?.cancelDownloadLearning()
             OrbAction.RunStudy -> scope.launch { study.start("5", "481", "17,47,89,131", Providers.get(prompt.provider)?.name ?: prompt.provider, "unspecified", "{}") }
             OrbAction.ExportBlind -> study.blindText()?.let { onShare("blind.json", it)?.let(controller::report) }
             OrbAction.ExportKey -> study.keyText()?.let { onShare("key.json", it)?.let(controller::report) }
