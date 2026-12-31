@@ -286,6 +286,7 @@ class ProviderHost(
     override fun reload() { view.reload() }
     override fun setDesktopMode(enabled: Boolean): Boolean {
         val provider = current ?: return false
+        if (!Providers.onProviderHost(provider, view.url)) return false
         if (isDesktopMode() == enabled) return true
         preferences.put(desktopKey(provider.id), enabled.toString())
         authorized = false
