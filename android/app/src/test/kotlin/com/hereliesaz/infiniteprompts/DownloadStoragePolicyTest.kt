@@ -54,5 +54,14 @@ class DownloadStoragePolicyTest {
         assertTrue(workflow.contains("sampleImageTargets"))
     }
 
+    @Test fun nativeAutomationMessagesRemainSessionAndOriginBound() {
+        val host = File("src/main/kotlin/com/hereliesaz/infiniteprompts/GeckoProviderHost.kt").readText()
+        assertTrue(host.contains("automationSession !== session"))
+        assertTrue(host.contains("automationProviderId != provider.id"))
+        assertTrue(host.contains("automationEpoch != epoch"))
+        assertTrue(host.contains("originOf(url) != automationOrigin"))
+        assertTrue(host.contains("Providers.onProviderHost(provider, url)"))
+    }
+
     private fun assertTrue(value: Boolean) = org.junit.Assert.assertTrue(value)
 }
