@@ -917,12 +917,15 @@ class GeckoProviderHost(
         target.ancestors.forEach { anchor ->
             ancestors.put(
                 JSONObject().put("tag", anchor.tag).put("role", anchor.role)
-                    .put("accessibleName", anchor.accessibleName).put("testId", anchor.testId),
+                    .put("accessibleName", anchor.accessibleName ?: JSONObject.NULL)
+                    .put("testId", anchor.testId ?: JSONObject.NULL),
             )
         }
         return JSONObject().put("tag", target.tag).put("role", target.role)
-            .put("accessibleName", target.accessibleName).put("testId", target.testId)
-            .put("imageAlt", target.imageAlt).put("containsImage", target.containsImage)
+            .put("accessibleName", target.accessibleName ?: JSONObject.NULL)
+            .put("testId", target.testId ?: JSONObject.NULL)
+            .put("imageAlt", target.imageAlt ?: JSONObject.NULL)
+            .put("containsImage", target.containsImage)
             .put("ancestors", ancestors)
     }
 
