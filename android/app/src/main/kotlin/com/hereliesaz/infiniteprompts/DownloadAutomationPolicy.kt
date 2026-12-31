@@ -25,5 +25,4 @@ object DownloadAutomationPolicy {
     fun requestMatches(expected: String?, received: String?): Boolean =
         !expected.isNullOrBlank() && expected == received
 
-    fun uniqueTarget(matchCount: Int): Boolean = matchCount == 1
 }
