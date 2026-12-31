@@ -177,7 +177,7 @@ class ProviderHost(
                 // Fetched here rather than by DownloadManager, which replays a fixed Cookie header to every redirect target.
                 val bytes = runCatching {
                     val connection = ImageSaver.open(url, agent) { CookieManager.getInstance().getCookie(it) }
-                    try { connection.inputStream.use { ImageSaver.save(context, name, mime, it) } } finally { connection.disconnect() }
+                    try { connection.inputStream.use { ImageSaver.save(context, name, mime, it, preferences.get("android.downloadFolderUri")?.let(Uri::parse)) } } finally { connection.disconnect() }
                 }.getOrNull()
                 emit(if (bytes == null) WorkspaceEvent.DownloadUnavailable else WorkspaceEvent.Download(DownloadRecord("wv-${System.nanoTime()}", name, bytes)))
             }
