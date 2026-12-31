@@ -23,7 +23,8 @@ data class SemanticTarget(
     val ancestors: List<SemanticAnchor> = emptyList(),
 ) {
     fun isImageChoice(): Boolean = !isDownloadControl() && !isBackControl() &&
-        (containsImage || tag.equals("img", ignoreCase = true) || role.equals("img", ignoreCase = true))
+        (tag.equals("img", ignoreCase = true) || role.equals("img", ignoreCase = true) ||
+            (tag.equals("a", ignoreCase = true) && containsImage))
 
     fun isBackControl(): Boolean = listOf(accessibleName, testId).any { value ->
         value.orEmpty().matches(Regex("(?i).*\\b(back|close|return)\\b.*"))
