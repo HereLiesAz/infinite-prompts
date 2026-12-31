@@ -36,9 +36,11 @@ object DownloadWorkflowPlanner {
         val initialStateIndex = steps.indices.firstOrNull {
             it < imageIndex && steps[it].kind == WorkflowStepKind.WAIT_FOR_PAGE
         } ?: return DownloadPlanResult.Rejected("The image-list state was not captured.")
-        val focusedStateIndex = (imageIndex + 1 until downloadIndex).firstOrNull {
-            steps[it].kind == WorkflowStepKind.WAIT_FOR_PAGE
-        } ?: return DownloadPlanResult.Rejected("The focused-image state was not captured.")
+        val firstActionAfterImage = (imageIndex + 1 until downloadIndex)
+            .firstOrNull { steps[it].kind != WorkflowStepKind.WAIT_FOR_PAGE } ?: downloadIndex
+        val focusedStateIndex = (imageIndex + 1 until firstActionAfterImage)
+            .lastOrNull { steps[it].kind == WorkflowStepKind.WAIT_FOR_PAGE }
+            ?: return DownloadPlanResult.Rejected("The focused-image state was not captured.")
         val initialState = steps[initialStateIndex].expectedState
             ?: return DownloadPlanResult.Rejected("The image-list state is incomplete.")
         val focusedState = steps[focusedStateIndex].expectedState
