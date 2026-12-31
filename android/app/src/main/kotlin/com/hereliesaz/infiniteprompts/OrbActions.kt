@@ -57,10 +57,10 @@ enum class OrbAction(val label: String, val weight: ConveyWeight, val icon: Imag
     SignedIn("I'm signed in", ConveyWeight.Heroic, Icons.Filled.Check),
     Generate("Generate and send", ConveyWeight.Heroic, Icons.Filled.AutoAwesome),
     Sending("Sending", ConveyWeight.Heroic, Icons.Filled.HourglassTop),
-    /** A fresh premise in the text box. Never sends. */
-    NewPrompt("Another premise", ConveyWeight.Heroic, Icons.Filled.Casino),
+    /** A fresh premise in the text box. Never sends; secondary while the editor is open. */
+    NewPrompt("Another premise", ConveyWeight.Secondary, Icons.Filled.Casino),
     Prompt("Write a prompt", ConveyWeight.Primary, Icons.Filled.Chat),
-    SendCurrent("Send current prompt", ConveyWeight.Primary, Icons.AutoMirrored.Filled.Send),
+    SendCurrent("Send prompt", ConveyWeight.Heroic, Icons.AutoMirrored.Filled.Send),
     Back("Back", ConveyWeight.Secondary, Icons.AutoMirrored.Filled.ArrowBack),
     Reload("Refresh the page", ConveyWeight.Secondary, Icons.Filled.Refresh),
     Places("Saved places", ConveyWeight.Secondary, Icons.Filled.Star),
@@ -199,7 +199,9 @@ fun orbActions(c: OrbContext): List<OrbEntry> {
         )
         c.dialogOpen && c.reviewingFeedback -> listOf(e(OrbAction.ReviewFeedback, "Close feedback"))
         c.dialogOpen && c.addingChunk -> listOf(e(OrbAction.Prompt, "Return to premise"))
-        c.dialogOpen && c.editing -> generationActions(c)
+        // The editor owns the orb action state as soon as it opens, before Compose reports text-field focus.
+        // This prevents the background Generate-and-send action from replacing the user's edited premise.
+        c.dialogOpen -> generationActions(c)
         c.placesOpen -> buildList {
             // Each image generator the app links into (but the one already open), then the user's saved pages, then the save button.
             for (p in Providers.all.values) if (p.id != c.provider) add(OrbEntry(OrbAction.SwitchProvider, p.id, "Switch to ${p.name}"))
@@ -223,15 +225,17 @@ fun orbActions(c: OrbContext): List<OrbEntry> {
 }
 
 /**
- * What the orb offers while the user is in the dialog's text area: prompt generation and what goes with it, in place of
- * the navigation buttons. Hidden when unusable, like everything else here.
+ * What the orb offers while the premise editor is open: send the current edited premise as the Hero, with
+ * regeneration as a distinct secondary action, in place of the navigation buttons. Hidden when unusable.
  */
 fun generationActions(c: OrbContext): List<OrbEntry> {
     fun e(a: OrbAction, label: String = a.label) = OrbEntry(a, label = label)
     return buildList {
-        add(e(OrbAction.NewPrompt))
         if (c.authorized && c.hasPremise) {
             add(e(OrbAction.SendCurrent))
+        }
+        add(e(OrbAction.NewPrompt))
+        if (c.authorized && c.hasPremise) {
             add(e(OrbAction.Keep, if (c.favorited) "Unkeep this prompt" else "Keep this prompt"))
             add(e(OrbAction.Like, if (c.vote == 1) "Withdraw the like" else "Like this prompt"))
             add(e(OrbAction.Dislike, if (c.vote == -1) "Withdraw the dislike" else "Dislike this prompt"))
