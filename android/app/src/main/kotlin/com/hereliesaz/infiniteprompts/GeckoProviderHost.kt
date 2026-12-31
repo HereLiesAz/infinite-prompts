@@ -772,6 +772,11 @@ class GeckoProviderHost(
         run.downloadReceived = true
         // A real native image response is stronger evidence than the extension's activation acknowledgement.
         run.downloadAcknowledged = true
+        run.commandTimeout?.let(main::removeCallbacks)
+        run.commandTimeout = null
+        run.commandRequestId = null
+        run.commandName = null
+        run.commandReply = null
         completeNativeDownload(run)
     }
 
