@@ -396,7 +396,8 @@ class GeckoProviderHost(
                             )
                             accepted in currentStatus.selectedImages -> currentStatus.copy(
                                 targetedElement = accepted,
-                                message = "That image is already selected.",
+                                selectedImages = currentStatus.selectedImages - accepted,
+                                message = "Image removed. " + (currentStatus.selectedImages.size - 1) + " remain selected.",
                             )
                             else -> currentStatus.copy(
                                 targetedElement = accepted,
