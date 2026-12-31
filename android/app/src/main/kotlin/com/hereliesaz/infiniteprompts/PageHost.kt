@@ -23,6 +23,10 @@ interface PageHost : WorkspaceTransport {
     /** Back inside the provider page; false when there is nowhere to go. */
     fun goBack(): Boolean
     fun reload()
+    /** Current provider's persisted desktop/mobile rendering preference. */
+    fun isDesktopMode(): Boolean = false
+    /** Changes user-agent and viewport mode, reloads the same page, and invalidates composer authorization. */
+    fun setDesktopMode(enabled: Boolean): Boolean = false
     /** The address of the page now showing, or null. */
     fun currentUrl(): String?
     /** Load [url] in the main page. https only; anything else is ignored. */
