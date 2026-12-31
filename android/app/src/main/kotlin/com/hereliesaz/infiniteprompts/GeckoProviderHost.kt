@@ -128,7 +128,6 @@ class GeckoProviderHost(
         var commandTimeout: Runnable? = null,
         var awaitingDownload: Boolean = false,
         var downloadCommandSent: Boolean = false,
-        var downloadAcknowledged: Boolean = false,
         var downloadReceived: Boolean = false,
         var downloadTimeout: Runnable? = null,
     )
@@ -711,7 +710,6 @@ class GeckoProviderHost(
         }
         run.awaitingDownload = false
         run.downloadCommandSent = false
-        run.downloadAcknowledged = false
         run.downloadReceived = false
         requestExpectedState(run, run.plan.initialState) {
             executePreparationSteps(run, run.plan.beforeImage, 0) {
@@ -786,7 +784,6 @@ class GeckoProviderHost(
             if (!ok) {
                 failAutomationRun(run, "The site's download control could not be activated.")
             } else {
-                run.downloadAcknowledged = true
                 if (run.downloadReceived) completeNativeDownload(run)
             }
         }
