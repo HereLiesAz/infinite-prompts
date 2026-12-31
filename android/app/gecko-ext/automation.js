@@ -92,9 +92,36 @@
     };
   }
 
+  let lastPageStateKey = null;
+
   function report(kind, payload) {
     if (!active || !captureId) return;
     port.postMessage({ type: "observation", captureId, sequence: ++sequence, kind, ...payload });
+  }
+
+  function reportPageState() {
+    const state = pageState();
+    const key = [state.ready, state.dialogPresent, state.historyAvailable, state.singleImageView].join(":");
+    if (key === lastPageStateKey) return;
+    lastPageStateKey = key;
+    report("page-state", { pageState: state });
+  }
+
+  function scheduleSettledPageState() {
+    let previousKey = null;
+    let stableSamples = 0;
+    let attempts = 0;
+    const poll = () => {
+      if (!active || !captureId) return;
+      const state = pageState();
+      const key = [state.ready, state.dialogPresent, state.historyAvailable, state.singleImageView].join(":");
+      if (key === previousKey) stableSamples++;
+      else { previousKey = key; stableSamples = 0; }
+      attempts++;
+      if (stableSamples >= 2 || attempts >= 8) reportPageState();
+      else setTimeout(poll, 200);
+    };
+    setTimeout(poll, 350);
   }
 
   function onClick(event) {
@@ -107,12 +134,11 @@
     // Labels are optional: a user click can still identify a unique unlabeled button through its semantic ancestry.
     const isBack = /\b(back|close|return)\b/i.test((target.accessibleName || "") + " " + (target.testId || ""));
     report(isBack ? "back" : "activate", { target });
-    // Bounded coarse-state samples catch SPA image loads and dialogs without observing page content.
-    setTimeout(onPageState, 350);
-    setTimeout(onPageState, 900);
+    // Wait for the coarse page state to settle; emit at most one changed state for this click.
+    scheduleSettledPageState();
   }
 
-  function onPageState() { report("page-state", { pageState: pageState() }); }
+  function onPageState() { reportPageState(); }
   document.addEventListener("click", onClick, true);
   window.addEventListener("pageshow", onPageState, true);
   window.addEventListener("popstate", onPageState, true);
@@ -169,7 +195,8 @@
       active = true;
       captureId = message.captureId;
       sequence = 0;
-      report("page-state", { pageState: pageState() });
+      lastPageStateKey = null;
+      reportPageState();
       port.postMessage({ type: "command-result", captureId, command: "capture-start", ok: true });
       return;
     }
