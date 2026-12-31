@@ -52,10 +52,11 @@ object GeckoRuntimes {
 class GeckoProviderHost(
     private val context: Context,
     private val events: (WorkspaceEvent) -> Unit,
-) : PageHost {
+) : PageHost, DownloadAutomationHost {
     companion object {
         /** The native-app name the content script connects to (gecko-ext/content.js). */
         const val NATIVE_APP = "infiniteHost"
+        const val AUTOMATION_APP = "infiniteAutomation"
         private const val EXTENSION_URI = "resource://android/assets/gecko-ext/"
         private const val EXTENSION_ID = "composer@infiniteprompts.hereliesaz.com"
         private const val TAG = "GeckoProviderHost"
@@ -87,10 +88,19 @@ class GeckoProviderHost(
     private var pendingUrl: String? = null
     /** The content script's port in the main page; null until the page's script connects, and after it leaves. */
     private var port: WebExtension.Port? = null
+    private var automationPort: WebExtension.Port? = null
     private var url: String? = null
     private var canBack = false
     private var rebuildOnNextOpen = false
     private val healthWaiters = HashMap<String, (String) -> Unit>()
+
+    private val _downloadLearning = MutableStateFlow(DownloadLearningStatus())
+    override val downloadLearning: StateFlow<DownloadLearningStatus> = _downloadLearning
+    private var learningCaptureId: String? = null
+    private var learningSequence = 0
+    private var learningAwaitingReturn = false
+    private val learningSamples = mutableListOf<DownloadSample>()
+    private val learningObservations = mutableListOf<WorkflowObservation>()
 
     private var session: GeckoSession = newSession()
     private val _views = MutableStateFlow<View>(GeckoView(context).also { it.setSession(session) })
@@ -151,6 +161,10 @@ class GeckoProviderHost(
         s.webExtensionController.setMessageDelegate(ext, object : WebExtension.MessageDelegate {
             override fun onConnect(port: WebExtension.Port) { main.post { connected(s, port) } }
         }, NATIVE_APP)
+        // A separate native-messaging app name and delegate keeps automation isolated from composer results.
+        s.webExtensionController.setMessageDelegate(ext, object : WebExtension.MessageDelegate {
+            override fun onConnect(port: WebExtension.Port) { main.post { connectedAutomation(s, port) } }
+        }, AUTOMATION_APP)
     }
 
     private fun originOf(url: String?): String? {
@@ -170,6 +184,118 @@ class GeckoProviderHost(
             override fun onPortMessage(message: Any, port: WebExtension.Port) { main.post { fromPage(message, port) } }
             override fun onDisconnect(port: WebExtension.Port) { main.post { if (this@GeckoProviderHost.port === port) this@GeckoProviderHost.port = null } }
         })
+    }
+
+    private fun connectedAutomation(s: GeckoSession, p: WebExtension.Port) {
+        val origin = originOf(p.sender.url)
+        val provider = current
+        if (s !== session || !p.sender.isTopLevel || provider == null || origin == null ||
+            origin !in Providers.allOrigins || origin.removePrefix("https://") !in provider.hosts
+        ) { p.disconnect(); return }
+        automationPort?.disconnect()
+        automationPort = p
+        p.setDelegate(object : WebExtension.PortDelegate {
+            override fun onPortMessage(message: Any, port: WebExtension.Port) {
+                main.post { onAutomationMessage(message, port) }
+            }
+            override fun onDisconnect(port: WebExtension.Port) {
+                main.post {
+                    if (automationPort === port) {
+                        automationPort = null
+                        cancelDownloadLearning("The automation channel disconnected.")
+                    }
+                }
+            }
+        })
+    }
+
+    private fun onAutomationMessage(message: Any, from: WebExtension.Port) {
+        if (from !== automationPort) return
+        val data = message as? JSONObject ?: return
+        if (data.optString("type") != "observation" || data.optString("captureId") != learningCaptureId) return
+        val sequence = data.optInt("sequence", -1)
+        if (sequence <= learningSequence || learningObservations.size >= DownloadWorkflowInference.MAX_OBSERVATIONS) {
+            cancelDownloadLearning("The observed interaction sequence was invalid or too long.")
+            return
+        }
+        learningSequence = sequence
+        when (data.optString("kind")) {
+            "activate" -> {
+                val target = parseSemanticTarget(data.optJSONObject("target")) ?: return
+                learningObservations += WorkflowObservation(ObservationKind.ACTIVATE, target)
+                if (target.isBackControl() && learningAwaitingReturn) recordLearningBack()
+            }
+            "page-state" -> {
+                val state = data.optJSONObject("pageState") ?: return
+                learningObservations += WorkflowObservation(
+                    ObservationKind.PAGE_STATE,
+                    pageState = PageState(state.optBoolean("ready"), state.optBoolean("dialogPresent"), state.optBoolean("historyAvailable")),
+                )
+            }
+        }
+    }
+
+    private fun parseSemanticTarget(value: JSONObject?): SemanticTarget? {
+        value ?: return null
+        val tag = value.optString("tag").takeIf { it in setOf("a", "button", "img", "div", "span") } ?: return null
+        val role = value.optString("role").takeIf { it.length in 1..32 } ?: return null
+        fun safe(key: String, max: Int): String? = value.optString(key).takeIf {
+            it.isNotBlank() && it.length <= max && it.none(Char::isISOControl)
+        }
+        return SemanticTarget(tag, role, safe("accessibleName", 100), safe("testId", 80), safe("imageAlt", 100), value.optBoolean("containsImage"))
+    }
+
+    override fun beginDownloadLearning(): Boolean {
+        val provider = current ?: return false
+        if (!authorized || !Providers.onProviderHost(provider, url) || automationPort == null || learningCaptureId != null) return false
+        val id = java.util.UUID.randomUUID().toString()
+        learningCaptureId = id
+        learningSequence = 0
+        learningSamples.clear()
+        learningObservations.clear()
+        learningAwaitingReturn = false
+        _downloadLearning.value = DownloadLearningStatus(DownloadLearningStatus.Phase.CAPTURING_FIRST, 0, "Download two images through the site's own controls. Return to the image list after each download.")
+        automationPort?.postMessage(JSONObject().put("command", "capture-start").put("captureId", id))
+        return true
+    }
+
+    override fun cancelDownloadLearning() = cancelDownloadLearning("Learning cancelled.")
+
+    private fun cancelDownloadLearning(reason: String) {
+        val id = learningCaptureId ?: return
+        learningCaptureId = null
+        learningAwaitingReturn = false
+        learningObservations.clear()
+        learningSamples.clear()
+        runCatching { automationPort?.postMessage(JSONObject().put("command", "capture-stop").put("captureId", id)) }
+        _downloadLearning.value = DownloadLearningStatus(DownloadLearningStatus.Phase.FAILED, 0, reason)
+    }
+
+    private fun recordDownloadCompleted() {
+        if (learningCaptureId == null || learningAwaitingReturn) return
+        learningObservations += WorkflowObservation(ObservationKind.DOWNLOAD_COMPLETED)
+        learningAwaitingReturn = true
+    }
+
+    private fun recordLearningBack() {
+        if (learningCaptureId == null || !learningAwaitingReturn) return
+        learningObservations += WorkflowObservation(ObservationKind.BACK)
+        val providerOrigin = originOf(url) ?: return cancelDownloadLearning("The provider origin changed during learning.")
+        learningSamples += DownloadSample(providerOrigin, learningObservations.toList(), completed = true)
+        learningObservations.clear()
+        learningAwaitingReturn = false
+        if (learningSamples.size == 1) {
+            _downloadLearning.value = DownloadLearningStatus(DownloadLearningStatus.Phase.CAPTURING_SECOND, 1, "First download captured. Select and download a different image, then return to the image list.")
+            return
+        }
+        val id = learningCaptureId
+        learningCaptureId = null
+        runCatching { automationPort?.postMessage(JSONObject().put("command", "capture-stop").put("captureId", id)) }
+        when (val inferred = DownloadWorkflowInference.infer(learningSamples[0], learningSamples[1])) {
+            is WorkflowInference.Success -> _downloadLearning.value = DownloadLearningStatus(DownloadLearningStatus.Phase.READY, 2, "The site's workflow was inferred and is ready for validation.", inferred.workflow)
+            is WorkflowInference.Rejected -> _downloadLearning.value = DownloadLearningStatus(DownloadLearningStatus.Phase.FAILED, 2, inferred.reason)
+        }
+        learningSamples.clear()
     }
 
     // ---- delegates ----
@@ -276,7 +402,12 @@ class GeckoProviderHost(
         if (!authorized || !response.uri.startsWith("https://") || !DownloadRules.isImage(mime, name) || body == null) { emit(WorkspaceEvent.DownloadUnavailable); return }
         thread(name = "provider-download") {
             val bytes = runCatching { body.use { ImageSaver.save(context, name, mime, it) } }.getOrNull()
-            emit(if (bytes == null) WorkspaceEvent.DownloadUnavailable else WorkspaceEvent.Download(DownloadRecord("gk-${System.nanoTime()}", name, bytes)))
+            main.post {
+                if (bytes == null) emit(WorkspaceEvent.DownloadUnavailable) else {
+                    emit(WorkspaceEvent.Download(DownloadRecord("gk-${System.nanoTime()}", name, bytes)))
+                    recordDownloadCompleted()
+                }
+            }
         }
     }
 
@@ -309,7 +440,8 @@ class GeckoProviderHost(
         closePopup()
         val old = session
         val oldView = _views.value as? GeckoView
-        port = null; url = null; canBack = false
+        port = null; automationPort = null; url = null; canBack = false
+        cancelDownloadLearning("The browser page was replaced.")
         session = newSession()
         _views.value = GeckoView(context).also { it.setSession(session) }
         oldView?.releaseSession()
@@ -325,7 +457,11 @@ class GeckoProviderHost(
     }
 
     override fun canGoBack(): Boolean = current != null && canBack
-    override fun goBack(): Boolean = if (canGoBack()) { session.goBack(); true } else false
+    override fun goBack(): Boolean = if (canGoBack()) {
+        recordLearningBack()
+        session.goBack()
+        true
+    } else false
     override fun reload() { session.reload() }
     override fun currentUrl(): String? = url
     override fun loadUrl(url: String) { if (url.startsWith("https://")) session.loadUri(url) }
@@ -341,6 +477,7 @@ class GeckoProviderHost(
 
     override fun open(provider: String) {
         val p = Providers.get(provider) ?: return
+        cancelDownloadLearning("The provider changed.")
         current = p; readySent = false; leftSite = false; authorized = false; pendingId = null; composerTarget = null; epoch++
         if (rebuildOnNextOpen) { rebuildOnNextOpen = false; rebuild() }
         if (extensionFailed) installExtension()
@@ -349,9 +486,9 @@ class GeckoProviderHost(
     }
 
     /** A fresh session on every close: reusing one after about:blank is a suspect for the blank page on reopen. */
-    override fun close() { current = null; authorized = false; pendingId = null; composerTarget = null; readySent = false; pendingUrl = null; epoch++; rebuild() }
+    override fun close() { cancelDownloadLearning("The provider was closed."); current = null; authorized = false; pendingId = null; composerTarget = null; readySent = false; pendingUrl = null; epoch++; rebuild() }
 
-    override fun lock() { authorized = false; pendingId = null; composerTarget = null; epoch++; finishImage(null) }
+    override fun lock() { cancelDownloadLearning("The provider session was locked."); authorized = false; pendingId = null; composerTarget = null; epoch++; finishImage(null) }
 
     override fun setExpanded(expanded: Boolean) {}
 
