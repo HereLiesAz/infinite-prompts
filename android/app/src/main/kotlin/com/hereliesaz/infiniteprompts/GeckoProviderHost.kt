@@ -231,7 +231,7 @@ class GeckoProviderHost(
                 sessionMatches = s === session,
                 topLevel = p.sender.isTopLevel,
                 providerSelected = provider != null,
-                httpsOriginAllowed = origin != null && origin in Providers.allOrigins,
+                httpsOriginAllowed = origin != null && origin.startsWith("https://") && origin in Providers.allOrigins,
                 providerHostAllowed = provider != null && origin != null && origin.removePrefix("https://") in provider.hosts,
             )
         ) { p.disconnect(); return }
