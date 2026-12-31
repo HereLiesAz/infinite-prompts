@@ -8,6 +8,7 @@ import androidx.core.view.WindowInsetsCompat
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import android.annotation.SuppressLint
+import android.content.Intent
 import android.view.MotionEvent
 import android.widget.Toast
 import android.view.View
@@ -33,6 +34,8 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -111,6 +114,20 @@ fun PromptScreen(controller: PromptController, model: LocalModelHost, study: Stu
     val canGoBack = remember(orb.expanded, ws.message, ws.provider, popup) { popup != null || host.canGoBack() }
     val evidence = prompt.evidence
     val context = LocalContext.current
+    val downloadFolderPreferences = remember(context) { PreferencesStore(context) }
+    val downloadFolderPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri ->
+        if (uri != null) {
+            val flags = Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION
+            runCatching {
+                context.contentResolver.takePersistableUriPermission(uri, flags)
+                downloadFolderPreferences.put("android.downloadFolderUri", uri.toString())
+            }.onSuccess {
+                Toast.makeText(context, "Download folder selected.", Toast.LENGTH_SHORT).show()
+            }.onFailure {
+                Toast.makeText(context, "The selected folder permission could not be saved: ${it.message ?: "permission denied"}", Toast.LENGTH_LONG).show()
+            }
+        }
+    }
     val density = LocalDensity.current
     val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
     val bookmarks = remember { Bookmarks(PreferencesStore(context)) }
@@ -388,6 +405,7 @@ fun PromptScreen(controller: PromptController, model: LocalModelHost, study: Stu
             }
             OrbAction.CancelLearning -> (host as? DownloadAutomationHost)?.cancelDownloadLearning()
             OrbAction.DesktopView -> if (!host.setDesktopMode(!host.isDesktopMode())) Toast.makeText(context, "Desktop view is unavailable for this page host.", Toast.LENGTH_LONG).show()
+            OrbAction.ChooseDownloadFolder -> downloadFolderPicker.launch(null)
             OrbAction.RunStudy -> scope.launch { study.start("5", "481", "17,47,89,131", Providers.get(prompt.provider)?.name ?: prompt.provider, "unspecified", "{}") }
             OrbAction.ExportBlind -> study.blindText()?.let { onShare("blind.json", it)?.let(controller::report) }
             OrbAction.ExportKey -> study.keyText()?.let { onShare("key.json", it)?.let(controller::report) }
