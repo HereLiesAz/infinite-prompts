@@ -77,3 +77,9 @@ Steps 1, 2, 4-7 written; 3 (conveyance Acts, Gate/escort) is NOT done: the lock 
 - [x] Model provider entry, sign-in confirmation, Generate & send, and Send current as Conveyance Acts. The composer Gate points to `provider.page`; blocked attempts escort there and never invoke the send operation.
 - [x] Add regression coverage for gate blocking/resolution, Convey's Gate bridge, and custom icon identity.
 - [ ] Run Android unit tests, assemble Debug/Release, inspect CI, and perform device acceptance. No local Android SDK/device build has been run in this session.
+
+## Android CI failure (2026-12-31)
+
+- [x] Trace the seven `:app:testDebugUnitTest` failures to the common `UnsupportedClassVersionError`: the Android test runner used JDK 17 while pinned Conveyance 0.7.0 bytecode requires a newer JVM. The six Robolectric launch assertions were secondary failures after app startup aborted.
+- [x] Change only the Android test and release-smoke runner JDK to 21; retain Java 17 source/target compatibility.
+- [ ] Verify the Android unit-test and release-smoke jobs on GitHub CI.
