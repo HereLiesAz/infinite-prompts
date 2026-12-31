@@ -92,7 +92,7 @@ class DownloadWorkflowTest {
 
     @Test fun rejectsDifferentPageStateTransitions() {
         val second = sample("b.png").copy(observations = sample("b.png").observations.toMutableList().also {
-            it[2] = WorkflowObservation(ObservationKind.PAGE_STATE, pageState = PageState(true, false, true))
+            it[4] = WorkflowObservation(ObservationKind.PAGE_STATE, pageState = PageState(true, true, true, false))
         })
         assertTrue(DownloadWorkflowInference.infer(sample("a.png"), second) is WorkflowInference.Rejected)
     }
