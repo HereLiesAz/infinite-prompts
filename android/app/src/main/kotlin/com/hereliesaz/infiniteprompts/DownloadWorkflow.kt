@@ -74,6 +74,7 @@ data class WorkflowStep(
 data class InferredDownloadWorkflow(
     val providerOrigin: String,
     val steps: List<WorkflowStep>,
+    val sampleImageTargets: List<SemanticTarget> = emptyList(),
 )
 
 sealed interface WorkflowInference {
@@ -187,6 +188,10 @@ object DownloadWorkflowInference {
         if (steps.count { it.kind == WorkflowStepKind.ACTIVATE_CONTROL } != 1 ||
             steps.indexOfFirst { it.kind == WorkflowStepKind.ACTIVATE_CONTROL } < imageStepIndex
         ) return WorkflowInference.Rejected("The workflow must have exactly one native download control after image selection.")
-        return WorkflowInference.Success(InferredDownloadWorkflow(first.providerOrigin, steps))
+        val sampleImageTargets = listOf(
+            first.observations[variableImageIndices.single()].target!!,
+            second.observations[variableImageIndices.single()].target!!,
+        ).distinct()
+        return WorkflowInference.Success(InferredDownloadWorkflow(first.providerOrigin, steps, sampleImageTargets))
     }
 }
