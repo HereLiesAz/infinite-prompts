@@ -52,7 +52,8 @@
   }
 
   function isImageChoice(target) {
-    return !!target && (target.containsImage || target.tag === "img" || target.role === "img");
+    return !!target && (target.tag === "img" || target.role === "img" ||
+      (target.tag === "a" && target.containsImage));
   }
 
   function isInteractiveControl(target) {
@@ -100,7 +101,7 @@
     if (!active || !event.isTrusted || !(event instanceof MouseEvent)) return;
     const raw = event.target instanceof Element ? event.target : null;
     if (!raw || raw.closest("input,textarea,select,[contenteditable='true'],[contenteditable='']")) return;
-    const node = raw.closest("button,a,[role='button'],[role='link'],img");
+    const node = raw.closest("button,a,[role='button'],[role='link']") || raw.closest("img");
     if (!node) return;
     const target = descriptor(node);
     // Labels are optional: a user click can still identify a unique unlabeled button through its semantic ancestry.
