@@ -88,7 +88,8 @@
         if (images.length !== 1) return false;
         const rect = images[0].getBoundingClientRect();
         return rect.width >= innerWidth * 0.5 && rect.height >= innerHeight * 0.4;
-      })()
+      })(),
+      menuPresent: !!document.querySelector('[role="menu"],[aria-expanded="true"]')
     };
   }
 
@@ -101,7 +102,7 @@
 
   function reportPageState() {
     const state = pageState();
-    const key = [state.ready, state.dialogPresent, state.historyAvailable, state.singleImageView].join(":");
+    const key = [state.ready, state.dialogPresent, state.historyAvailable, state.singleImageView, state.menuPresent].join(":");
     if (key === lastPageStateKey) return;
     lastPageStateKey = key;
     report("page-state", { pageState: state });
@@ -257,8 +258,8 @@
       const expected = message.expectedState;
       if (!requestId || !expected || typeof expected.ready !== "boolean" ||
           typeof expected.dialogPresent !== "boolean" || typeof expected.historyAvailable !== "boolean" ||
-          typeof expected.singleImageView !== "boolean" ||
-          Object.keys(expected).some(key => !["ready", "dialogPresent", "historyAvailable", "singleImageView"].includes(key))) {
+          typeof expected.singleImageView !== "boolean" || typeof expected.menuPresent !== "boolean" ||
+          Object.keys(expected).some(key => !["ready", "dialogPresent", "historyAvailable", "singleImageView", "menuPresent"].includes(key))) {
         port.postMessage({ type: "page-state-result", replayId, requestId, ok: false, pageState: pageState() });
         return;
       }
@@ -269,7 +270,8 @@
         const matched = actual.ready === expected.ready &&
           actual.dialogPresent === expected.dialogPresent &&
           actual.historyAvailable === expected.historyAvailable &&
-          actual.singleImageView === expected.singleImageView;
+          actual.singleImageView === expected.singleImageView &&
+          actual.menuPresent === expected.menuPresent;
         if (matched || Date.now() >= deadline) {
           port.postMessage({ type: "page-state-result", replayId, requestId, ok: matched, pageState: actual });
         } else {
