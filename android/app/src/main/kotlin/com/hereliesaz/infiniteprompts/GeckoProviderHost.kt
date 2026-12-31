@@ -286,6 +286,12 @@ class GeckoProviderHost(
                 run.expectedState?.let { expected -> requestExpectedState(run, expected) }
             }
         }
+        automationRun?.let { run ->
+            if (run.epoch == epoch && origin == automationOrigin) {
+                automationPort?.postMessage(JSONObject().put("command", "replay-start").put("replayId", run.id))
+                run.expectedState?.let { expected -> requestExpectedState(run, expected) }
+            }
+        }
     }
 
     private fun hasOnlyKeys(value: JSONObject, allowed: Set<String>): Boolean =
@@ -1000,6 +1006,11 @@ class GeckoProviderHost(
     }
 
     private fun recordDownloadCompleted() {
+        val run = automationRun
+        if (run != null && run.awaitingDownload) {
+            onNativeDownloadForRun(run)
+            return
+        }
         if (learningCaptureId == null || learningAwaitingReturn) return
         learningObservations += WorkflowObservation(ObservationKind.DOWNLOAD_COMPLETED)
         learningAwaitingReturn = true
@@ -1071,7 +1082,7 @@ class GeckoProviderHost(
                 url = newUrl
                 val provider = current
                 val nextOrigin = originOf(newUrl)
-                if (learningCaptureId != null &&
+                if ((learningCaptureId != null || automationRun != null) &&
                     (provider == null || !Providers.onProviderHost(provider, newUrl) || nextOrigin != automationOrigin)
                 ) cancelDownloadLearning("The page left the learned provider origin.")
                 if (targetRequestId != null &&
