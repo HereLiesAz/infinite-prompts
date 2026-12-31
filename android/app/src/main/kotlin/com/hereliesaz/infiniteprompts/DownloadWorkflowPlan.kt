@@ -1,0 +1,66 @@
+package com.hereliesaz.infiniteprompts
+
+/** Validated, typed execution plan derived only from two matching native-download samples. */
+data class DownloadExecutionPlan(
+    val initialState: PageState,
+    val focusedState: PageState,
+    val beforeImage: List<WorkflowStep>,
+    val beforeDownload: List<WorkflowStep>,
+    val downloadTarget: SemanticTarget,
+    val returnTarget: SemanticTarget?,
+)
+
+sealed interface DownloadPlanResult {
+    data class Success(val plan: DownloadExecutionPlan) : DownloadPlanResult
+    data class Rejected(val reason: String) : DownloadPlanResult
+}
+
+object DownloadWorkflowPlanner {
+    fun create(workflow: InferredDownloadWorkflow): DownloadPlanResult {
+        val steps = workflow.steps
+        val imageIndex = steps.indexOfFirst { it.kind == WorkflowStepKind.SELECT_IMAGE }
+        val downloadIndices = steps.indices.filter { steps[it].kind == WorkflowStepKind.ACTIVATE_CONTROL }
+        val waitDownloadIndices = steps.indices.filter { steps[it].kind == WorkflowStepKind.WAIT_FOR_DOWNLOAD }
+        val returnIndices = steps.indices.filter { steps[it].kind == WorkflowStepKind.RETURN_TO_LIST }
+        if (imageIndex < 0 || downloadIndices.size != 1 || waitDownloadIndices.size != 1 || returnIndices.size != 1) {
+            return DownloadPlanResult.Rejected("The inferred workflow does not have one image, download and return action.")
+        }
+        val downloadIndex = downloadIndices.single()
+        val waitDownloadIndex = waitDownloadIndices.single()
+        val returnIndex = returnIndices.single()
+        if (imageIndex >= downloadIndex || downloadIndex >= waitDownloadIndex || waitDownloadIndex >= returnIndex) {
+            return DownloadPlanResult.Rejected("The inferred workflow actions are out of order.")
+        }
+        val initialStateIndex = steps.indices.firstOrNull {
+            it < imageIndex && steps[it].kind == WorkflowStepKind.WAIT_FOR_PAGE
+        } ?: return DownloadPlanResult.Rejected("The image-list state was not captured.")
+        val focusedStateIndex = (imageIndex + 1 until downloadIndex).firstOrNull {
+            steps[it].kind == WorkflowStepKind.WAIT_FOR_PAGE
+        } ?: return DownloadPlanResult.Rejected("The focused-image state was not captured.")
+        val initialState = steps[initialStateIndex].expectedState
+            ?: return DownloadPlanResult.Rejected("The image-list state is incomplete.")
+        val focusedState = steps[focusedStateIndex].expectedState
+            ?: return DownloadPlanResult.Rejected("The focused-image state is incomplete.")
+        val downloadTarget = steps[downloadIndex].target
+            ?: return DownloadPlanResult.Rejected("The native download control has no semantic target.")
+        if (steps.any { it.kind == WorkflowStepKind.PENDING_CONTROL }) {
+            return DownloadPlanResult.Rejected("The workflow still contains an unclassified control.")
+        }
+        val beforeImage = steps.subList(initialStateIndex + 1, imageIndex)
+        val beforeDownload = steps.subList(imageIndex + 1, downloadIndex)
+        val allowedPreparatory = setOf(WorkflowStepKind.NAVIGATE, WorkflowStepKind.OPEN_MENU, WorkflowStepKind.WAIT_FOR_PAGE)
+        if (beforeImage.any { it.kind !in allowedPreparatory } || beforeDownload.any { it.kind !in allowedPreparatory }) {
+            return DownloadPlanResult.Rejected("The workflow contains an unsupported action before the download.")
+        }
+        return DownloadPlanResult.Success(
+            DownloadExecutionPlan(
+                initialState,
+                focusedState,
+                beforeImage,
+                beforeDownload,
+                downloadTarget,
+                steps[returnIndex].target,
+            ),
+        )
+    }
+}
