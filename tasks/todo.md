@@ -109,6 +109,6 @@ Audit basis: current `main` at `2484b2b`, Convey release `0.10.1` (published 202
 ## Results review
 
 - Implementation is on draft [PR #57](https://github.com/HereLiesAz/infinite-prompts/pull/57), based directly on current `main` (`2484b2b`; branch is 10 commits ahead, 0 behind at the latest comparison).
-- Changed files are limited to `OrbActions.kt`, `PromptScreen.kt`, `OrbActionsTest.kt`, `docs/ANDROID.md`, `docs/STATUS.md`, and this plan. No dependency, workflow, release, model, provider, or dispatch implementation was changed.
+- Changed files are limited to `OrbActions.kt`, `PromptScreen.kt`, `OrbActionsTest.kt`, `docs/ANDROID.md`, `docs/STATUS.md`, `tasks/lessons.md`, and this plan. No dependency, workflow, release, model, provider, or dispatch implementation was changed.
 - Regression coverage now checks the long-press action mapping, workflow icon precedence, and `OrbState.Saver` placement round-trip.
-- GitHub CI was admitted for the PR; the latest observed check state was queued. Android test/package results are not yet verified. Device acceptance remains outstanding.
+- GitHub CI was admitted for the PR; the latest observed check state was queued/in progress on the preceding code head. Android test/package results are not yet verified. No local Android SDK is available in the recorded environment. The repository has no GLEE runner and no connected GLEE tool was available, so that cold audit remains unrun. Device acceptance remains outstanding.
