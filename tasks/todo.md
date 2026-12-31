@@ -210,3 +210,14 @@ The approved implementation remains Android-only and continues from the squash-m
 ### Scope invariants
 
 Preserve the existing composer result-only channel and all probe/authorization/dispatch rules. Keep the automation port separate. No arbitrary JS, CSS selectors, URL navigation, form access, or direct URL downloads. Capture and batch state remain memory-only and are discarded on provider change, page departure, background, timeout, or cancellation. No PWA, desktop client, provider registry, model, licensing, or release workflow changes.
+
+
+### Results review (2027-01-01, Orb targeting and protocol hardening)
+
+- [x] Wrote and reviewed the first threat model in docs/ANDROID_DOWNLOAD_AUTOMATION_THREAT_MODEL.md. It covers the untrusted provider DOM, isolated extension/native port, strict message schemas, provider/session binding, data minimization, replay side effects, and the download-correlation release gate.
+- [x] Added a one-shot Orb drop hit test over the separate automation port. The extension resolves the visible point to a unique image or interactive element and returns only a bounded semantic descriptor with up to four semantic ancestors. Coordinates are never retained or replayed.
+- [x] Bound automation messages to the current GeckoSession, provider ID, HTTPS origin, host allowlist, and epoch. Added strict field allowlists, typed result checks, monotonic bounded observation sequences, pending target request invalidation, and main-frame-only download response handling.
+- [x] Added regression tests for semantic target ancestry/classification and static guardrails against reading form values, page text, resource URLs or executing dynamic code.
+- [x] Updated Android docs to describe Orb targeting and link the threat model.
+- [ ] Still incomplete: multi-image target selection, third-image calibration, semantic replay state machine, native download correlation for each batch item, retry/skip/cancel, host-level protocol tests, and device verification. No batch downloader is claimed.
+- GLEE was not available in the installed tool set. No local Android SDK build was run. CI has not yet been triggered for this continuation branch; create/keep a draft PR for CI feedback, then fix any failures before marking verification complete.
