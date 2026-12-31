@@ -15,8 +15,8 @@ class DownloadWorkflowTest {
             WorkflowObservation(ObservationKind.ACTIVATE, SemanticTarget("a", "link", null, null, alt, true)),
             WorkflowObservation(ObservationKind.PAGE_STATE, pageState = PageState(true, true, true)),
             WorkflowObservation(ObservationKind.ACTIVATE, SemanticTarget("button", "button", "Download image", null, null, false)),
-            WorkflowObservation(ObservationKind.BACK),
             WorkflowObservation(ObservationKind.DOWNLOAD_COMPLETED),
+            WorkflowObservation(ObservationKind.BACK),
         ),
     )
 
@@ -27,8 +27,8 @@ class DownloadWorkflowTest {
         assertEquals(origin, workflow.providerOrigin)
         assertEquals(WorkflowStepKind.SELECT_IMAGE, workflow.steps[1].kind)
         assertEquals(WorkflowStepKind.ACTIVATE_CONTROL, workflow.steps[3].kind)
-        assertEquals(WorkflowStepKind.RETURN_TO_LIST, workflow.steps[4].kind)
-        assertEquals(WorkflowStepKind.WAIT_FOR_DOWNLOAD, workflow.steps.last().kind)
+        assertEquals(WorkflowStepKind.WAIT_FOR_DOWNLOAD, workflow.steps[4].kind)
+        assertEquals(WorkflowStepKind.RETURN_TO_LIST, workflow.steps.last().kind)
     }
 
     @Test fun rejectsDifferentProviderOrigins() {
