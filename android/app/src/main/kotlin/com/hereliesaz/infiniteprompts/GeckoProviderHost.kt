@@ -421,7 +421,7 @@ class GeckoProviderHost(
             "page-state-result" -> {
                 if (!hasOnlyKeys(data, setOf("type", "replayId", "requestId", "ok", "pageState"))) return
                 val run = automationRun ?: return
-                if (data.opt("replayId") != run.id || data.opt("requestId") != run.stateRequestId) return
+                if (run.epoch != epoch || data.opt("replayId") != run.id || data.opt("requestId") != run.stateRequestId) return
                 val ok = data.opt("ok") as? Boolean ?: return failAutomationRun(run, "The page-state result was malformed.")
                 val stateJson = data.optJSONObject("pageState")
                     ?: return failAutomationRun(run, "The page-state result was missing.")
@@ -455,7 +455,7 @@ class GeckoProviderHost(
                 }
                 val run = automationRun ?: return
                 val requestId = data.opt("requestId") as? String ?: return
-                if (data.opt("replayId") != run.id || requestId != run.commandRequestId ||
+                if (run.epoch != epoch || data.opt("replayId") != run.id || requestId != run.commandRequestId ||
                     data.opt("command") != run.commandName
                 ) return
                 run.commandTimeout?.let(main::removeCallbacks)
@@ -795,7 +795,7 @@ class GeckoProviderHost(
     }
 
     private fun onNativeDownloadForRun(run: AutomationRun) {
-        if (automationRun !== run || !run.awaitingDownload || run.downloadCommandSentAtNanos == 0L) return
+        if (automationRun !== run || run.epoch != epoch || !run.awaitingDownload || run.downloadCommandSentAtNanos == 0L) return
         val elapsed = System.nanoTime() - run.downloadCommandSentAtNanos
         if (elapsed < 0L || elapsed > 25_000_000_000L) return
         run.downloadReceived = true
@@ -809,7 +809,7 @@ class GeckoProviderHost(
     }
 
     private fun completeNativeDownload(run: AutomationRun) {
-        if (automationRun !== run || !run.awaitingDownload || !run.downloadCommandSent || !run.downloadReceived) return
+        if (automationRun !== run || run.epoch != epoch || !run.awaitingDownload || !run.downloadCommandSent || !run.downloadReceived) return
         run.awaitingDownload = false
         run.downloadTimeout?.let(main::removeCallbacks)
         run.downloadTimeout = null
@@ -840,7 +840,7 @@ class GeckoProviderHost(
     }
 
     private fun requestExpectedState(run: AutomationRun, expected: PageState, onComplete: (() -> Unit)? = null) {
-        if (automationRun !== run) return
+        if (automationRun !== run || run.epoch != epoch) return
         if (onComplete != null) run.resumeAfterState = onComplete
         run.expectedState = expected
         val channel = automationPort ?: return
@@ -879,7 +879,7 @@ class GeckoProviderHost(
         target: SemanticTarget,
         onResult: (Boolean) -> Unit,
     ): Boolean {
-        if (automationRun !== run) return false
+        if (automationRun !== run || run.epoch != epoch) return false
         val channel = automationPort
         if (channel == null) {
             failAutomationRun(run, "The page automation channel is disconnected.")
