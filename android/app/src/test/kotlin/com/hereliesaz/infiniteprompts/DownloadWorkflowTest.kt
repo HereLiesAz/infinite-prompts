@@ -58,11 +58,12 @@ class DownloadWorkflowTest {
         assertTrue(DownloadWorkflowInference.infer(sample("a.png"), second) is WorkflowInference.Rejected)
     }
 
-    @Test fun rejectsSamplesWithoutExplicitDownloadControl() {
-        fun withoutDownload(alt: String) = sample(alt).copy(observations = sample(alt).observations.toMutableList().also {
-            it[3] = WorkflowObservation(ObservationKind.ACTIVATE, SemanticTarget("button", "button", "Save", null, null, false))
+    @Test fun rejectsSamplesWithMultipleUnclassifiedControlsBeforeDownload() {
+        fun ambiguous(alt: String) = sample(alt).copy(observations = sample(alt).observations.toMutableList().also {
+            it[5] = WorkflowObservation(ObservationKind.ACTIVATE, SemanticTarget("button", "button", "Save", null, null, false))
+            it.add(6, WorkflowObservation(ObservationKind.ACTIVATE, SemanticTarget("button", "button", "Continue", null, null, false)))
         })
-        assertTrue(DownloadWorkflowInference.infer(withoutDownload("a.png"), withoutDownload("b.png")) is WorkflowInference.Rejected)
+        assertTrue(DownloadWorkflowInference.infer(ambiguous("a.png"), ambiguous("b.png")) is WorkflowInference.Rejected)
     }
 
     @Test fun boundsObservationCount() {
