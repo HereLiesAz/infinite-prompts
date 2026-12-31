@@ -26,6 +26,7 @@ class OrbActionsTest {
         unlinked: Boolean = false, dispatch: Boolean = false, download: Boolean = false, running: Boolean = false, blind: Boolean = false, key: Boolean = false,
         provider: String = "midjourney",
     ) = OrbContext(open, blank, confirm, auth, sending, places, back, provider, premise, false, null, mode, "any", installed, loaded, busy, unlinked, dispatch, download, running, blind, key)
+        .copy(supportsDownloadAutomation = true)
 
     private fun acts(c: OrbContext) = orbActions(c).map { it.action }
     private fun gen(c: OrbContext) = generationActions(c).map { it.action }
