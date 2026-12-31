@@ -131,3 +131,33 @@ Audit basis: current `main` at `2484b2b`, Convey release `0.10.1` (published 202
 - CI verification is pending; no local Android build is claimed.
 
 - Existing `PromptControllerTest` coverage verifies `send(generateNew = false)` dispatches the authored premise and suffix, while `generateNew = true` is a separate generate-and-send path.
+
+
+## Android native-site image batch workflow and desktop mode (approved 2026-12-31)
+
+### Scope and invariants
+
+Implement Android-only batch downloading that reuses each provider site's own visible download UI. The user performs two ordinary single-image downloads; the app passively captures only the interaction/state evidence needed to infer a repeatable semantic workflow. There is no record button. No coordinate-based replay, automatic sign-in, CAPTCHA handling, hidden downloads, arbitrary script execution surface, or provider-page capability bridge. Preserve the existing result-only composer channel and the sole PromptController.send dispatch path. Do not request MANAGE_EXTERNAL_STORAGE or broad media permissions; use Storage Access Framework folder selection for a user-chosen destination where the native download capture pipeline can support it. Preserve existing individual downloads and their validation/evidence behavior.
+
+Desktop/mobile mode is an Android page-host preference, not a provider switch. It must preserve cookies/session, reload deliberately, and invalidate composer authorization on reload so the normal read-only probe is required again. UA override alone is not sufficient; account for viewport/layout behavior and fail visibly when an engine cannot provide a reliable mode switch.
+
+### Plan and verification
+
+- [ ] 1. Map current download interception, redirect/cookie handling, page lifecycle, Gecko/WebView scripting and user-agent APIs; identify what can be done without widening the provider-to-native message boundary. Record any engine-specific limitations before implementation.
+- [ ] 2. Define a bounded passive interaction model and pure workflow inference: two observed user-driven downloads, semantic targets and page-state predicates, explicit exclusion of text/password/form values, site-origin scoping, short-lived in-memory capture, confidence threshold, and fail-closed inference. Add unit tests for inferred steps, incidental actions, ambiguous selectors, navigation/back transitions and unsafe capture rejection.
+- [ ] 3. Add host-controlled semantic capture/execution only if it can be implemented without exposing a page-callable native capability. Prefer native-initiated, constrained DOM inspection/action requests with typed operations and strict origin/session checks; do not add arbitrary eval/bridge commands. If the current Gecko/WebView APIs cannot meet that boundary, stop and document the blocker rather than weaken it.
+- [ ] 4. Add image candidate discovery/selection and a two-sample calibration flow. A third, previously unseen image must validate the inferred workflow before batch execution. Process one image at a time; correlate native download completion to the active target; verify file type/size and completion; stop on unexpected page state. Provide per-item success/failure plus retry/skip/cancel.
+- [ ] 5. Add SAF destination selection and persist only the granted tree URI; copy verified native-download output to that destination without changing the site's download action. Handle revoked grants and partial-copy cleanup. Keep existing Downloads behavior as default until a destination is selected.
+- [ ] 6. Add per-provider desktop/mobile preference to PageHost, GeckoView and WebView. Preserve session/cookies, reload, update viewport/UA as supported, and relock/reprobe composer after mode change. Add engine tests for mode application and state invalidation.
+- [ ] 7. Add focused unit/host tests, update docs/ANDROID.md, tasks/lessons.md and this plan with evidence. Run Android unit tests and debug/release packaging on JDK 21, review CI, and state device-only acceptance gaps explicitly.
+
+### Acceptance criteria
+
+- No record button; capture begins only during an explicitly entered, visibly indicated setup window and ends after two successful user-performed downloads or user cancellation/timeout.
+- Capture contains no typed values, credentials, form contents, raw page text dumps, image pixels or persistent browsing history. It is origin-scoped, bounded, memory-only until inference succeeds, and discarded on provider change, navigation outside the provider, app background timeout, or cancellation.
+- A reusable workflow is generated only when two samples agree on semantic actions and state transitions; otherwise explain that the site workflow could not be inferred.
+- Batch runs the site's visible native download control for each selected image, never substitutes direct URL fetching as the site's download mechanism, and never advances blindly after an unexpected state.
+- Existing individual image download behavior and attribution remain intact.
+- Folder access is user-granted via SAF; no all-files/media permission is added without a separately proven need.
+- Desktop/mobile switching is explicit, per-provider, session-preserving, and forces a fresh composer confirmation after reload.
+- No changes to PWA, desktop client, provider registry, composer dispatch protocol, or PR merge/readiness state.
