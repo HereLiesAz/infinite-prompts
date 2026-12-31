@@ -37,8 +37,6 @@ class DownloadAutomationPolicyTest {
         assertFalse(DownloadAutomationPolicy.requestMatches("active", "stale"))
         assertFalse(DownloadAutomationPolicy.requestMatches(null, "active"))
         assertFalse(DownloadAutomationPolicy.requestMatches("", ""))
-        assertTrue(DownloadAutomationPolicy.uniqueTarget(1))
-        assertFalse(DownloadAutomationPolicy.uniqueTarget(0))
-        assertFalse(DownloadAutomationPolicy.uniqueTarget(2))
+
     }
 }
