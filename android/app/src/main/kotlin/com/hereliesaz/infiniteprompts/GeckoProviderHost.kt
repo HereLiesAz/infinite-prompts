@@ -383,7 +383,7 @@ class GeckoProviderHost(
         if (!authorized || provider == null || channel == null ||
             !Providers.onProviderHost(provider, url) || automationSession !== session ||
             automationEpoch != epoch || automationProviderId != provider.id ||
-            originOf(url) != automationOrigin || targetRequestId != null
+            originOf(url) != automationOrigin || targetRequestId != null || point.key != null
         ) {
             onResult(null)
             return
@@ -524,7 +524,9 @@ class GeckoProviderHost(
                 if (learningCaptureId != null &&
                     (provider == null || !Providers.onProviderHost(provider, newUrl) || nextOrigin != automationOrigin)
                 ) cancelDownloadLearning("The page left the learned provider origin.")
-                if (targetRequestId != null && nextOrigin != automationOrigin) {
+                if (targetRequestId != null &&
+                    (provider == null || !Providers.onProviderHost(provider, newUrl) || nextOrigin != automationOrigin)
+                ) {
                     targetReply?.invoke(null)
                     targetReply = null
                     targetRequestId = null
@@ -567,7 +569,9 @@ class GeckoProviderHost(
         override fun onCloseRequest(s: GeckoSession) { if (!isMain) closePopup() }
         override fun onCrash(s: GeckoSession) { if (isMain && s === session) blank() else if (s === popupSession) closePopup() }
         override fun onKill(s: GeckoSession) { onCrash(s) }
-        override fun onExternalResponse(s: GeckoSession, response: WebResponse) { saveDownload(response) }
+        override fun onExternalResponse(s: GeckoSession, response: WebResponse) {
+            if (isMain && s === session) saveDownload(response)
+        }
     }
 
     private fun prompts(): GeckoSession.PromptDelegate = object : GeckoSession.PromptDelegate {
