@@ -71,7 +71,7 @@ Steps 1, 2, 4-7 written; 3 (conveyance Acts, Gate/escort) is NOT done: the lock 
 - [x] Pin `com.github.HereLiesAz.Conveyance:conveyance-core:0.7.0`.
 - [x] Align the Android Compose compiler plugin to Kotlin 2.5.0, matching the libraries and the shared/desktop projects.
 - [x] Verify the combination against the published sources: convey 0.10.1 itself compiles against conveyance-core 0.7.0.
-- [x] Use the 0.10.1 state-driven icon pipeline for provider state; the library performs the liquid morph between icon silhouettes.
+- [x] Use the active provider favicon as the orb backdrop; keyed identity morphs when the provider changes or its cached favicon arrives.
 - [x] Give provider/bookmark custom icons stable `OrbIcon.Draw.keyed` identities so recomposition does not restart the morph.
 - [x] Register the live provider page as an orb backdrop and tune fill opacity independently of the rim.
 - [x] Model provider entry, sign-in confirmation, Generate & send, and Send current as Conveyance Acts. The composer Gate points to `provider.page`; blocked attempts escort there and never invoke the send operation.
