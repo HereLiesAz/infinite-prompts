@@ -419,7 +419,7 @@ class GeckoProviderHost(
         val body = response.body
         if (!authorized || !response.uri.startsWith("https://") || !DownloadRules.isImage(mime, name) || body == null) { emit(WorkspaceEvent.DownloadUnavailable); return }
         thread(name = "provider-download") {
-            val bytes = runCatching { body.use { ImageSaver.save(context, name, mime, it) } }.getOrNull()
+            val bytes = runCatching { body.use { ImageSaver.save(context, name, mime, it, preferences.get("android.downloadFolderUri")?.let(Uri::parse)) } }.getOrNull()
             main.post {
                 if (bytes == null) emit(WorkspaceEvent.DownloadUnavailable) else {
                     emit(WorkspaceEvent.Download(DownloadRecord("gk-${System.nanoTime()}", name, bytes)))
