@@ -1,10 +1,18 @@
 {
   "manifest_version": 2,
-  "name": "Infinite Prompts composer",
+  "name": "Infinite Prompts provider integration",
   "version": "1.0",
-  "description": "Runs the fixed composer adapters in the provider page and reports to the app. Built in; never installed from anywhere else.",
-  "browser_specific_settings": { "gecko": { "id": "composer@infiniteprompts.hereliesaz.com" } },
-  "permissions": ["nativeMessaging", "nativeMessagingFromContent", "geckoViewAddons"],
+  "description": "Built-in, origin-scoped composer and semantic download automation. The page cannot access either native-messaging port.",
+  "browser_specific_settings": {
+    "gecko": {
+      "id": "composer@infiniteprompts.hereliesaz.com"
+    }
+  },
+  "permissions": [
+    "nativeMessaging",
+    "nativeMessagingFromContent",
+    "geckoViewAddons"
+  ],
   "content_scripts": [
     {
       "matches": [
@@ -14,7 +22,10 @@
         "https://gemini.google.com/*",
         "https://dashboard.bfl.ai/*"
       ],
-      "js": ["content.js"],
+      "js": [
+        "content.js",
+        "automation.js"
+      ],
       "run_at": "document_idle"
     }
   ]
