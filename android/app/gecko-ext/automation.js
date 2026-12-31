@@ -60,6 +60,18 @@
       target.role === "button" || target.role === "link");
   }
 
+  function isNavigationControl(target) {
+    return !!target && /\\b(gallery|images|collection|library|portfolio|photos|media|browse|view)\\b/i.test(
+      (target.accessibleName || "") + " " + (target.testId || "")
+    ) && isInteractiveControl(target);
+  }
+
+  function isMenuControl(target) {
+    return !!target && /\\b(more|menu|options|actions)\\b/i.test(
+      (target.accessibleName || "") + " " + (target.testId || "")
+    ) && isInteractiveControl(target);
+  }
+
   function isReturnControl(target) {
     return !!target && /\b(back|close|return)\b/i.test((target.accessibleName || "") + " " + (target.testId || "")) &&
       (target.tag === "button" || target.tag === "a" || target.role === "button" || target.role === "link");
@@ -183,6 +195,31 @@
       port.postMessage({ type: "command-result", replayId, command: "replay-start", ok: true });
       return;
     }
+    if (message.command === "wait-for-page-state" && replayId && message.replayId === replayId) {
+      const requestId = typeof message.requestId === "string" ? message.requestId.slice(0, 80) : "";
+      const expected = message.expectedState;
+      if (!requestId || !expected || typeof expected.ready !== "boolean" ||
+          typeof expected.dialogPresent !== "boolean" || typeof expected.historyAvailable !== "boolean" ||
+          Object.keys(expected).some(key => !["ready", "dialogPresent", "historyAvailable"].includes(key))) {
+        port.postMessage({ type: "page-state-result", replayId, requestId, ok: false, pageState: pageState() });
+        return;
+      }
+      const deadline = Date.now() + 8_000;
+      const poll = () => {
+        if (replayId !== message.replayId) return;
+        const actual = pageState();
+        const matched = actual.ready === expected.ready &&
+          actual.dialogPresent === expected.dialogPresent &&
+          actual.historyAvailable === expected.historyAvailable;
+        if (matched || Date.now() >= deadline) {
+          port.postMessage({ type: "page-state-result", replayId, requestId, ok: matched, pageState: actual });
+        } else {
+          setTimeout(poll, 200);
+        }
+      };
+      poll();
+      return;
+    }
     if (message.command === "replay-stop" && message.replayId === replayId) {
       const stoppedId = replayId;
       replayId = null;
@@ -191,20 +228,22 @@
     }
     const command = message.command;
     if (!replayId || message.replayId !== replayId ||
-        !["activate-image", "activate-download", "activate-return"].includes(command)) return;
+        !["activate-navigation", "activate-menu", "activate-image", "activate-download", "activate-return"].includes(command)) return;
     const node = resolveTarget(message.target);
     const target = node ? descriptor(node) : null;
     const permitted =
+      command === "activate-navigation" ? isNavigationControl(target) :
+      command === "activate-menu" ? isMenuControl(target) :
       command === "activate-image" ? isImageChoice(target) :
       command === "activate-download" ? isInteractiveControl(target) :
       isReturnControl(target);
     if (!node || !permitted) {
-      port.postMessage({ type: "command-result", replayId, command, ok: false, reason: "Target was missing, ambiguous, or not valid for this operation." });
+      port.postMessage({ type: "command-result", replayId, requestId: message.requestId, command, ok: false, reason: "Target was missing, ambiguous, or not valid for this operation." });
       return;
     }
     // This acknowledgement only confirms a unique semantic target was activated.
     // Native code must await a non-empty native download before marking an item complete.
     node.click();
-    port.postMessage({ type: "command-result", replayId, command, ok: true });
+    port.postMessage({ type: "command-result", replayId, requestId: message.requestId, command, ok: true });
   });
 })();
