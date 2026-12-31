@@ -230,7 +230,22 @@ class GeckoProviderHost(
         if (s !== session || !p.sender.isTopLevel || provider == null || origin == null ||
             origin !in Providers.allOrigins || origin.removePrefix("https://") !in provider.hosts
         ) { p.disconnect(); return }
-        automationPort?.disconnect()
+        automationPort?.let { previous ->
+            targetReply?.invoke(null)
+            targetReply = null
+            targetRequestId = null
+            automationRun?.let { run ->
+                run.stateTimeout?.let(main::removeCallbacks)
+                run.stateTimeout = null
+                run.stateRequestId = null
+                run.commandTimeout?.let(main::removeCallbacks)
+                run.commandTimeout = null
+                run.commandRequestId = null
+                run.commandName = null
+                run.commandReply = null
+            }
+            previous.disconnect()
+        }
         automationPort = p
         automationSession = s
         automationOrigin = origin
