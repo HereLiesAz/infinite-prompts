@@ -243,10 +243,9 @@ class GeckoProviderHost(
                 main.post {
                     if (automationPort === port) {
                         automationPort = null
-                        automationSession = null
-                        automationOrigin = null
-                        automationProviderId = null
-                        automationEpoch = -1L
+                        // Keep the last provider origin while the document is being replaced. The port is null,
+                        // so no message is accepted; retaining the origin lets the navigation guard distinguish
+                        // same-origin image-page transitions from leaving the provider.
                         targetReply?.invoke(null)
                         targetReply = null
                         targetRequestId = null
