@@ -11,7 +11,9 @@ class DownloadWorkflowTest {
         providerOrigin = origin,
         completed = completed,
         observations = listOf(
+            WorkflowObservation(ObservationKind.PAGE_STATE, pageState = PageState(true, false, true)),
             WorkflowObservation(ObservationKind.ACTIVATE, SemanticTarget("button", "button", "Gallery", null, null, false)),
+            WorkflowObservation(ObservationKind.PAGE_STATE, pageState = PageState(true, false, true)),
             WorkflowObservation(ObservationKind.ACTIVATE, SemanticTarget("a", "link", null, null, alt, true)),
             WorkflowObservation(ObservationKind.PAGE_STATE, pageState = PageState(true, true, true)),
             WorkflowObservation(ObservationKind.ACTIVATE, SemanticTarget("button", "button", "Download image", null, null, false)),
@@ -25,9 +27,10 @@ class DownloadWorkflowTest {
         assertTrue(result is WorkflowInference.Success)
         val workflow = (result as WorkflowInference.Success).workflow
         assertEquals(origin, workflow.providerOrigin)
-        assertEquals(WorkflowStepKind.SELECT_IMAGE, workflow.steps[1].kind)
-        assertEquals(WorkflowStepKind.ACTIVATE_CONTROL, workflow.steps[3].kind)
-        assertEquals(WorkflowStepKind.WAIT_FOR_DOWNLOAD, workflow.steps[4].kind)
+        assertEquals(WorkflowStepKind.NAVIGATE, workflow.steps[1].kind)
+        assertEquals(WorkflowStepKind.SELECT_IMAGE, workflow.steps[3].kind)
+        assertEquals(WorkflowStepKind.ACTIVATE_CONTROL, workflow.steps[5].kind)
+        assertEquals(WorkflowStepKind.WAIT_FOR_DOWNLOAD, workflow.steps[6].kind)
         assertEquals(WorkflowStepKind.RETURN_TO_LIST, workflow.steps.last().kind)
     }
 
@@ -124,6 +127,27 @@ class DownloadWorkflowTest {
         assertTrue(!feedback.isDownloadControl())
         assertTrue(download.isDownloadControl())
         assertTrue(close.isBackControl())
+    }
+
+    @Test fun tiesAnUnlabeledUniqueControlToTheNativeDownloadEvent() {
+        val first = sample("first").copy(observations = sample("first").observations.toMutableList().also {
+            it[5] = WorkflowObservation(ObservationKind.ACTIVATE, SemanticTarget("button", "button", null, null, null, false))
+        })
+        val second = sample("second").copy(observations = sample("second").observations.toMutableList().also {
+            it[5] = WorkflowObservation(ObservationKind.ACTIVATE, SemanticTarget("button", "button", null, null, null, false))
+        })
+        val result = DownloadWorkflowInference.infer(first, second) as WorkflowInference.Success
+        assertEquals(WorkflowStepKind.ACTIVATE_CONTROL, result.workflow.steps[5].kind)
+    }
+
+    @Test fun rejectsUnrecognizedControlBeforeImageSelection() {
+        val first = sample("first").copy(observations = sample("first").observations.toMutableList().also {
+            it[1] = WorkflowObservation(ObservationKind.ACTIVATE, SemanticTarget("button", "button", "Delete account", null, null, false))
+        })
+        val second = sample("second").copy(observations = sample("second").observations.toMutableList().also {
+            it[1] = WorkflowObservation(ObservationKind.ACTIVATE, SemanticTarget("button", "button", "Delete account", null, null, false))
+        })
+        assertTrue(DownloadWorkflowInference.infer(first, second) is WorkflowInference.Rejected)
     }
 
 }
