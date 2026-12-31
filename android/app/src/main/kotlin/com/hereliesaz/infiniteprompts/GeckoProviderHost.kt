@@ -375,12 +375,18 @@ class GeckoProviderHost(
                         targetedElement = null,
                         message = "The Orb could not identify one unique semantic page element.",
                     )
-                    currentStatus.phase == DownloadLearningStatus.Phase.CALIBRATING && accepted.isImageChoice() ->
-                        currentStatus.copy(
+                    currentStatus.phase == DownloadLearningStatus.Phase.CALIBRATING && accepted.isImageChoice() -> {
+                        val learnedTarget = currentStatus.workflow?.steps?.firstOrNull { it.kind == WorkflowStepKind.SELECT_IMAGE }?.target
+                        if (accepted == learnedTarget) currentStatus.copy(
+                            targetedElement = accepted,
+                            calibrationTarget = null,
+                            message = "Select a different third image from the two learning samples.",
+                        ) else currentStatus.copy(
                             targetedElement = accepted,
                             calibrationTarget = accepted,
                             message = "Calibration image targeted: $label",
                         )
+                    }
                     currentStatus.phase == DownloadLearningStatus.Phase.SELECTING_BATCH && accepted.isImageChoice() -> {
                         val learnedTarget = currentStatus.workflow?.steps?.firstOrNull { it.kind == WorkflowStepKind.SELECT_IMAGE }?.target
                         when {
