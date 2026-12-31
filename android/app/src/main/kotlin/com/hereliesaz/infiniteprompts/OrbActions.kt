@@ -177,6 +177,7 @@ data class OrbContext(
     val reviewingImage: Boolean = false,
     val imageVote: Int? = null,
     val learningDownloader: Boolean = false,
+    val supportsDownloadAutomation: Boolean = false,
     val downloadPhase: DownloadLearningStatus.Phase = DownloadLearningStatus.Phase.IDLE,
     val hasCalibrationTarget: Boolean = false,
     val selectedBatchImages: Int = 0,
