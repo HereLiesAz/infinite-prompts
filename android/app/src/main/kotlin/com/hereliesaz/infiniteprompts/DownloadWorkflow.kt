@@ -30,6 +30,10 @@ data class SemanticTarget(
         value.orEmpty().matches(Regex("(?i).*\\b(back|close|return)\\b.*"))
     }
 
+    fun isInteractiveControl(): Boolean =
+        tag.equals("button", ignoreCase = true) || tag.equals("a", ignoreCase = true) ||
+            role.equals("button", ignoreCase = true) || role.equals("link", ignoreCase = true)
+
     fun isDownloadControl(): Boolean =
         accessibleName.orEmpty().contains("download", ignoreCase = true) ||
             testId.orEmpty().contains("download", ignoreCase = true)
