@@ -159,7 +159,9 @@
       const raw = document.elementFromPoint(Math.floor(x * innerWidth), Math.floor(y * innerHeight));
       const node = raw instanceof Element ? raw.closest("button,a,[role='button'],[role='link'],img") : null;
       const target = node ? descriptor(node) : null;
-      if (!isImageChoice(target)) {
+      const isTargetable = isImageChoice(target) ||
+        (target && (target.tag === "button" || target.tag === "a" || target.role === "button" || target.role === "link"));
+      if (!isTargetable) {
         port.postMessage({ type: "target-result", targetingId, requestId, ok: false });
         return;
       }
@@ -170,7 +172,7 @@
         port.postMessage({ type: "target-result", targetingId, requestId, ok: false, ambiguous: true });
         return;
       }
-      port.postMessage({ type: "target-result", targetingId, requestId, ok: true, target });
+      port.postMessage({ type: "target-result", targetingId, requestId, ok: true, target, targetType: isImageChoice(target) ? "image" : "control" });
       return;
     }
     if (message.command === "replay-start" && typeof message.replayId === "string" && message.replayId.length <= 80) {
