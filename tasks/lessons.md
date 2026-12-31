@@ -11,3 +11,4 @@
 - Do not change NOTICE files, licence or attribution wording, rights records, or which licensed data ships, in this repository or otherwise, even when an audit calls it a finding.
 
 - 2026-12-31: Keep the JVM runtime at least as new as the bytecode of pinned dependencies. Android source/target compatibility can remain Java 17 while CI executes on JDK 21; `UnsupportedClassVersionError` during Robolectric startup can make every UI assertion fail secondarily.
+- 2026-12-31: When a Compose value is derived from `mutableStateOf` workflow flags, declare it after those state variables in the composable. Kotlin declaration order is lexical; a visually nearby icon declaration can otherwise reference state that has not been declared yet. Keep workflow-state selection in a pure helper and test its precedence.
