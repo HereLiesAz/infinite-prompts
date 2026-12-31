@@ -44,9 +44,9 @@ Never collect or transmit: raw page text or HTML, CSS/XPath selectors, href/src/
 
 ## Replay controls
 
-- Commands are a closed enum: inspect a one-shot orb point, start/stop capture, inspect page state, activate a selected image, activate the inferred download control, and activate the inferred return control. No command accepts script, CSS, URL, free-form selector, or page-provided action name.
+- Commands are a closed enum: inspect a one-shot orb point, start/stop capture, start/stop replay, activate a learned gallery/navigation control, activate a learned menu control, activate a selected image, activate the inferred download control, activate the inferred return control, and wait for one of the captured coarse page states. No command accepts script, CSS, URL, free-form selector, or page-provided action name.
 - Each target must be re-resolved against the live DOM and match the entire semantic descriptor/ancestry uniquely. Zero or multiple matches fail closed.
-- Image activation accepts only an inferred image target. Download activation accepts only the learned explicit download control. Return activation accepts only the learned close/back control. Browser history return is a separate native operation.
+- Image activation accepts only a selected image target. Navigation and menu activation accept only controls whose bounded semantic labels match the fixed safe vocabulary. Download activation accepts only the unique control tied to the native download event. Return activation accepts only the learned close/back control. Browser history return is a separate native operation.
 - Require a third-image calibration run before multi-image batch is offered.
 - A command acknowledgement means only that a unique DOM node was found and activation was attempted. It is never success evidence.
 - Advance only after the native Gecko download callback saves a non-empty image and the expected return/listing state is verified. Never fetch the image URL directly or silently substitute another download mechanism.
