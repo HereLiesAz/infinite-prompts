@@ -358,7 +358,8 @@ class GeckoProviderHost(
         val tag = value.opt("tag") as? String ?: return null
         val role = value.opt("role") as? String ?: return null
         val tags = setOf("a", "button", "img", "div", "span", "main", "section", "li", "ul", "article", "figure", "nav")
-        if (tag !in tags || role !in tags) return null
+        val roles = tags + setOf("group", "list", "listitem", "region", "dialog", "navigation", "presentation", "generic", "menuitem", "gridcell", "option", "tab", "checkbox", "radio", "switch", "heading", "none")
+        if (tag !in tags || role !in roles) return null
         fun safe(key: String, max: Int): String? {
             val raw = value.opt(key) as? String ?: return null
             if (raw.isEmpty()) return null
@@ -441,14 +442,20 @@ class GeckoProviderHost(
     override fun cancelDownloadLearning() = cancelDownloadLearning("Learning cancelled.")
 
     private fun cancelDownloadLearning(reason: String) {
-        val id = learningCaptureId ?: return
+        val id = learningCaptureId
+        if (id == null && _downloadLearning.value.phase == DownloadLearningStatus.Phase.IDLE) return
         learningCaptureId = null
         learningTimeout?.let(main::removeCallbacks)
         learningTimeout = null
         learningAwaitingReturn = false
         learningObservations.clear()
         learningSamples.clear()
-        runCatching { automationPort?.postMessage(JSONObject().put("command", "capture-stop").put("captureId", id)) }
+        targetReply?.invoke(null)
+        targetReply = null
+        targetRequestId = null
+        if (id != null) runCatching {
+            automationPort?.postMessage(JSONObject().put("command", "capture-stop").put("captureId", id))
+        }
         _downloadLearning.value = DownloadLearningStatus(DownloadLearningStatus.Phase.FAILED, 0, reason)
     }
 
