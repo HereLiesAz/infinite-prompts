@@ -201,7 +201,7 @@
       }
       const raw = document.elementFromPoint(Math.floor(x * innerWidth), Math.floor(y * innerHeight));
       const node = raw instanceof Element
-        ? (raw.closest("button,a,[role='button'],[role='link']") || raw.closest("img"))
+        ? (raw.closest("button,a,[role='button'],[role='link']") || raw.closest("img,[role='img']"))
         : null;
       const target = node ? descriptor(node) : null;
       const isTargetable = isImageChoice(target) ||
