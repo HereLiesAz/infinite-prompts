@@ -604,7 +604,7 @@ class GeckoProviderHost(
         _downloadLearning.value = when {
             run?.calibration == true -> status.copy(
                 phase = DownloadLearningStatus.Phase.CALIBRATING,
-                message = "Calibration cancelled. The learned workflow is still available.",
+                message = "Calibration cancelled. A download already in flight may still finish; the learned workflow is still available.",
             )
             status.phase == DownloadLearningStatus.Phase.FAILED || status.phase == DownloadLearningStatus.Phase.RUNNING_BATCH ->
                 status.copy(
@@ -614,7 +614,7 @@ class GeckoProviderHost(
                     totalItems = 0,
                     failedIndex = null,
                     targetedElement = null,
-                    message = "Batch cancelled. The validated workflow is still available.",
+                    message = "Batch cancelled. A download already in flight may still finish; the validated workflow is still available.",
                 )
             else -> status
         }
