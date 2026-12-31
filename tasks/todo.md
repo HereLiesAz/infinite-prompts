@@ -182,3 +182,31 @@ Desktop/mobile mode is an Android page-host preference, not a provider switch. I
 - Added SAF folder selection and persisted tree URI support in `ImageSaver`; no media or all-files permission was added. Existing single-image download flow remains in place.
 - Still not complete: gallery candidate selection, third-image calibration, semantic macro replay, per-image progress/retry/skip, complete threat-model review, host-level tests, and CI/device verification. Do not describe this branch as having a working batch downloader yet.
 - The observer currently depends on accessible semantic labels for controls; sites with unlabeled controls or download flows requiring trusted user activation will fail closed. Synthetic DOM activation is never accepted as proof of download completion.
+
+
+## Continue Android native-site batch downloader (2027-01-01)
+
+The approved implementation remains Android-only and continues from the squash-merged PR #57. Keep the Convey/Conveyance orb as the only interaction surface for app actions. Refine the batch workflow so the orb itself is the semantic page-element targeting tool: dragging and dropping the orb onto an image or site control asks the isolated extension to identify that visible element semantically. Coordinates are transient hit-test input only; they are never stored in the workflow or replayed.
+
+### Remaining work
+
+- [x] 0. Re-read repository instructions, lessons, design/architecture/testing/status docs, and the merged implementation on main; branch continuation from the merge commit.
+- [ ] 1. Write and review a threat model for the separate native-initiated automation port, including hostile DOM, spoofed labels, native-message validation, session/origin binding, capture limits, replay side effects, and download completion correlation.
+- [ ] 2. Add orb-drop semantic target inspection on the automation port. Return only bounded semantic descriptors (role, tag, accessible label, stable test ID, image alt, bounded semantic ancestry); never return selectors, URLs, page text, form values, pixels, or persist coordinates.
+- [ ] 3. Let the orb target and select image elements for calibration and batch. Reject targets that cannot be uniquely re-resolved semantically. Provide clear selection count, duplicate prevention, removal/clear, and cancellation through orb actions.
+- [ ] 4. Complete a typed, native-controlled replay state machine: activate selected image, wait for expected page state, activate the observed download control, wait for native-confirmed image download completion, return using the observed close/back action or browser history, and verify the listing state before advancing.
+- [ ] 5. Require a third-image calibration run before enabling multi-image batch. Synthetic activation result is never success; only a non-empty native image download can advance. No direct URL fallback. On ambiguity, mismatch, timeout, or download failure, pause and offer retry/skip/cancel without blind advancement.
+- [ ] 6. Add host/protocol tests for wrong session, wrong origin, subframes, stale IDs, malformed/oversized messages, ambiguous targets, command allowlists, background cancellation, timeouts, and per-item completion/recovery. Add extension tests for semantic resolution and command validation.
+- [ ] 7. Review existing SAF save behavior for revoked grants, duplicate names, partial-file cleanup and provider-native download compatibility. Review desktop/mobile mode behavior for session preservation and composer re-probe.
+- [ ] 8. Update Android docs and this plan, run GLEE cold if an installed runner exists, run Android unit tests and debug/release packaging on JDK 21, inspect all GitHub checks, and report device-only acceptance separately.
+
+### Orb targeting interaction
+
+- During calibration and batch selection, dragging the orb onto a visible page image identifies that image by DOM hit-testing and stores only its semantic locator in memory.
+- Dragging onto a site control may be used to disambiguate an inferred download/return control, but native replay remains limited to the learned control roles and explicit allowlisted operations.
+- The orb action panel shows the number of selected images and offers the next valid action. It never exposes a generic run-arbitrary-click action.
+- If a semantic locator is not unique when replayed, stop and ask the user to retarget; never use the old screen coordinate as a fallback.
+
+### Scope invariants
+
+Preserve the existing composer result-only channel and all probe/authorization/dispatch rules. Keep the automation port separate. No arbitrary JS, CSS selectors, URL navigation, form access, or direct URL downloads. Capture and batch state remain memory-only and are discarded on provider change, page departure, background, timeout, or cancellation. No PWA, desktop client, provider registry, model, licensing, or release workflow changes.
