@@ -32,10 +32,11 @@ class OrbActionsTest {
     }
 
     @Test fun sendActBlocksUntilTheComposerGateIsSatisfiedAndKeepsItsEscortAddress() = runBlocking {
-        val composer = ElementId("provider.page")
+        val composer = ElementId("provider.composer")
+        val providerPage = ElementId("provider.page")
         var confirmed = false
         var sent = false
-        val gate = Gate("provider.confirmed", composer) { confirmed }
+        val gate = Gate("provider.confirmed", providerPage) { confirmed }
         val act = Act.send(
             id = "prompt.send-current",
             subject = SubjectId("current-prompt"),
