@@ -39,8 +39,9 @@
   function descriptor(node) {
     const image = node.tagName === "IMG" ? node : node.querySelector("img");
     const ancestors = [];
+    const semanticTags = new Set(["a", "button", "img", "div", "span", "main", "section", "li", "ul", "article", "figure", "nav"]);
     for (let parent = node.parentElement; parent && ancestors.length < 4; parent = parent.parentElement) {
-      ancestors.push(semanticPart(parent));
+      if (semanticTags.has(parent.tagName.toLowerCase())) ancestors.push(semanticPart(parent));
     }
     return {
       ...semanticPart(node),
