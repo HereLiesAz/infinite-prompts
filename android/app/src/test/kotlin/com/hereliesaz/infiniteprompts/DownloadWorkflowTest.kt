@@ -89,5 +89,21 @@ class DownloadWorkflowTest {
         val second = sample("b.png").copy(observations = sample("b.png").observations.dropLast(1))
         assertTrue(DownloadWorkflowInference.infer(first, second) is WorkflowInference.Rejected)
     }
+    @Test fun mapsARecordedCloseControlToOneReturnStep() {
+        val first = sample("a.png").copy(observations = sample("a.png").observations.toMutableList().also {
+            it[it.lastIndex] = WorkflowObservation(ObservationKind.ACTIVATE, SemanticTarget("button", "button", "Close image", null, null, false))
+            it.add(WorkflowObservation(ObservationKind.BACK))
+        })
+        val second = sample("b.png").copy(observations = sample("b.png").observations.toMutableList().also {
+            it[it.lastIndex] = WorkflowObservation(ObservationKind.ACTIVATE, SemanticTarget("button", "button", "Close image", null, null, false))
+            it.add(WorkflowObservation(ObservationKind.BACK))
+        })
+        val result = DownloadWorkflowInference.infer(first, second) as WorkflowInference.Success
+        assertEquals(1, result.workflow.steps.count { it.kind == WorkflowStepKind.RETURN_TO_LIST })
+    }
 
+    @Test fun doesNotTreatFeedbackAsABackControl() {
+        val target = SemanticTarget("button", "button", "Feedback", null, null, false)
+        assertTrue(!target.isBackControl())
+    }
 }
