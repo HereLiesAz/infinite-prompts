@@ -116,6 +116,26 @@
   window.addEventListener("popstate", onPageState, true);
   window.addEventListener("hashchange", onPageState, true);
 
+  function validSemanticPart(part) {
+    if (!part || typeof part !== "object" ||
+        Object.keys(part).some(key => !["tag", "role", "accessibleName", "testId"].includes(key))) return false;
+    const tags = ["a", "button", "img", "div", "span", "main", "section", "li", "ul", "article", "figure", "nav"];
+    const roles = tags.concat(["group", "list", "listitem", "region", "dialog", "navigation", "presentation", "generic",
+      "menuitem", "gridcell", "option", "tab", "checkbox", "radio", "switch", "heading", "none"]);
+    return tags.includes(part.tag) && roles.includes(part.role) &&
+      (part.accessibleName === null || (typeof part.accessibleName === "string" && part.accessibleName.length <= 100)) &&
+      (part.testId === null || (typeof part.testId === "string" && part.testId.length <= 80));
+  }
+
+  function validSemanticTarget(target) {
+    return !!target && typeof target === "object" &&
+      Object.keys(target).every(key => ["tag", "role", "accessibleName", "testId", "imageAlt", "containsImage", "ancestors"].includes(key)) &&
+      validSemanticPart({ tag: target.tag, role: target.role, accessibleName: target.accessibleName, testId: target.testId }) &&
+      (target.imageAlt === null || (typeof target.imageAlt === "string" && target.imageAlt.length <= 100)) &&
+      typeof target.containsImage === "boolean" && Array.isArray(target.ancestors) &&
+      target.ancestors.length <= 4 && target.ancestors.every(validSemanticPart);
+  }
+
   function matches(node, wanted) {
     const actual = descriptor(node);
     if (actual.tag !== wanted.tag ||
@@ -134,7 +154,7 @@
   }
 
   function resolveTarget(wanted) {
-    if (!wanted || typeof wanted !== "object") return null;
+    if (!validSemanticTarget(wanted)) return null;
     const candidates = document.querySelectorAll("button,a,[role='button'],[role='link'],img");
     const found = [];
     for (const node of candidates) if (matches(node, wanted)) found.push(node);
@@ -235,7 +255,8 @@
       return;
     }
     const command = message.command;
-    if (!replayId || message.replayId !== replayId ||
+    const requestId = typeof message.requestId === "string" && message.requestId.length <= 80 ? message.requestId : "";
+    if (!requestId || !replayId || message.replayId !== replayId ||
         !["activate-navigation", "activate-menu", "activate-image", "activate-download", "activate-return"].includes(command)) return;
     const node = resolveTarget(message.target);
     const target = node ? descriptor(node) : null;
@@ -246,12 +267,12 @@
       command === "activate-download" ? isInteractiveControl(target) :
       isReturnControl(target);
     if (!node || !permitted) {
-      port.postMessage({ type: "command-result", replayId, requestId: message.requestId, command, ok: false, reason: "Target was missing, ambiguous, or not valid for this operation." });
+      port.postMessage({ type: "command-result", replayId, requestId, command, ok: false, reason: "Target was missing, ambiguous, or not valid for this operation." });
       return;
     }
     // This acknowledgement only confirms a unique semantic target was activated.
     // Native code must await a non-empty native download before marking an item complete.
     node.click();
-    port.postMessage({ type: "command-result", replayId, requestId: message.requestId, command, ok: true });
+    port.postMessage({ type: "command-result", replayId, requestId, command, ok: true });
   });
 })();
