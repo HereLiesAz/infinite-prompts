@@ -61,13 +61,13 @@
   }
 
   function isNavigationControl(target) {
-    return !!target && /\\b(gallery|images|collection|library|portfolio|photos|media|browse|view)\\b/i.test(
+    return !!target && /\b(gallery|images|collection|library|portfolio|photos|media|browse|view)\b/i.test(
       (target.accessibleName || "") + " " + (target.testId || "")
     ) && isInteractiveControl(target);
   }
 
   function isMenuControl(target) {
-    return !!target && /\\b(more|menu|options|actions)\\b/i.test(
+    return !!target && /\b(more|menu|options|actions)\b/i.test(
       (target.accessibleName || "") + " " + (target.testId || "")
     ) && isInteractiveControl(target);
   }
