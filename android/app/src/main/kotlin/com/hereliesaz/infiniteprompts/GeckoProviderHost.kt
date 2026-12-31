@@ -1010,7 +1010,7 @@ class GeckoProviderHost(
         learningObservations.clear()
         learningAwaitingReturn = false
         armLearningTimeout(id)
-        _downloadLearning.value = DownloadLearningStatus(DownloadLearningStatus.Phase.CAPTURING_FIRST, 0, "Download two images through the site's own controls. Return to the image list after each download.")
+        _downloadLearning.value = DownloadLearningStatus(DownloadLearningStatus.Phase.CAPTURING_FIRST, 0, "Start on the image listing. Select and download one image using the site's own controls, then return to the listing. Repeat with a different image.")
         automationPort?.postMessage(JSONObject().put("command", "capture-start").put("captureId", id))
         return true
     }
