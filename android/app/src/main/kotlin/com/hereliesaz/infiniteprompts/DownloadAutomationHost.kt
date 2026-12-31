@@ -7,7 +7,7 @@ data class DownloadLearningStatus(
     val completedSamples: Int = 0,
     val message: String = "",
     val workflow: InferredDownloadWorkflow? = null,
-    val targetedImage: SemanticTarget? = null,
+    val targetedElement: SemanticTarget? = null,
 ) {
     enum class Phase { IDLE, CAPTURING_FIRST, CAPTURING_SECOND, READY, FAILED }
 }
@@ -19,5 +19,5 @@ interface DownloadAutomationHost {
     fun beginDownloadLearning(): Boolean
     fun cancelDownloadLearning()
     /** One-shot Orb hit test. Coordinates are not retained; only a unique semantic image target is returned. */
-    fun inspectImageAt(point: ComposerTarget, onResult: (SemanticTarget?) -> Unit)
+    fun inspectPageElementAt(point: ComposerTarget, onResult: (SemanticTarget?) -> Unit)
 }
