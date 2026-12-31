@@ -112,7 +112,7 @@ fun PromptScreen(controller: PromptController, model: LocalModelHost, study: Stu
     val siteIcons by iconCache.icons.collectAsState()
     val providerIcon = BookmarkIcons.origin(Providers.get(prompt.provider)?.url)?.let(siteIcons::get)
     val providerBackdropIcon = remember(prompt.provider, providerIcon) {
-        OrbIcon.Draw.keyed("provider:${prompt.provider}:${providerIcon?.let(System::identityHashCode) ?: 0}") { ink ->
+        OrbIcon.Draw.keyed("provider:${prompt.provider}:${providerIcon?.let { System.identityHashCode(it) } ?: 0}") { ink ->
             if (providerIcon != null) Image(providerIcon.asImageBitmap(), contentDescription = null, modifier = Modifier.size(26.dp))
             else Icon(Icons.Filled.Language, contentDescription = null, tint = ink)
         }
