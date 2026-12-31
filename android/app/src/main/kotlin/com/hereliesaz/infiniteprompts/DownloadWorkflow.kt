@@ -33,6 +33,14 @@ data class SemanticTarget(
         accessibleName.orEmpty().contains("download", ignoreCase = true) ||
             testId.orEmpty().contains("download", ignoreCase = true)
 
+    fun isNavigationControl(): Boolean = listOf(accessibleName, testId).any {
+        it.orEmpty().matches(Regex("(?i).*\\b(gallery|images|collection|library|portfolio|photos|media|browse|view)\\b.*"))
+    }
+
+    fun isMenuControl(): Boolean = listOf(accessibleName, testId).any {
+        it.orEmpty().matches(Regex("(?i).*\\b(more|menu|options|actions)\\b.*"))
+    }
+
     fun stableShape(): List<String> = listOf(tag.lowercase(), role.lowercase()) +
         ancestors.flatMap { listOf(it.tag.lowercase(), it.role.lowercase()) }
 }
@@ -54,7 +62,7 @@ data class DownloadSample(
     val completed: Boolean,
 )
 
-enum class WorkflowStepKind { SELECT_IMAGE, ACTIVATE_CONTROL, RETURN_TO_LIST, WAIT_FOR_PAGE, WAIT_FOR_DOWNLOAD }
+enum class WorkflowStepKind { NAVIGATE, OPEN_MENU, SELECT_IMAGE, ACTIVATE_CONTROL, RETURN_TO_LIST, WAIT_FOR_PAGE, WAIT_FOR_DOWNLOAD, PENDING_CONTROL }
 
 data class WorkflowStep(
     val kind: WorkflowStepKind,
@@ -90,7 +98,9 @@ object DownloadWorkflowInference {
         ) return WorkflowInference.Rejected("The two interaction sequences do not have a bounded matching shape.")
 
         val variableImageIndices = mutableListOf<Int>()
+        val pendingControlIndices = mutableListOf<Int>()
         var sawDownloadControl = false
+        var sawImage = false
         val steps = mutableListOf<WorkflowStep>()
 
         first.observations.indices.forEach { index ->
@@ -108,11 +118,20 @@ object DownloadWorkflowInference {
                         left.isBackControl() -> steps += WorkflowStep(WorkflowStepKind.RETURN_TO_LIST, left)
                         left.isImageChoice() && right.isImageChoice() && left.stableShape() == right.stableShape() -> {
                             variableImageIndices += index
+                            sawImage = true
                             steps += WorkflowStep(WorkflowStepKind.SELECT_IMAGE, left)
                         }
-                        else -> {
-                            if (left.isDownloadControl()) sawDownloadControl = true
+                        left.isDownloadControl() -> {
+                            if (sawDownloadControl) return WorkflowInference.Rejected("More than one download control was observed.")
+                            sawDownloadControl = true
                             steps += WorkflowStep(WorkflowStepKind.ACTIVATE_CONTROL, left)
+                        }
+                        left.isNavigationControl() -> steps += WorkflowStep(WorkflowStepKind.NAVIGATE, left)
+                        left.isMenuControl() -> steps += WorkflowStep(WorkflowStepKind.OPEN_MENU, left)
+                        else -> {
+                            if (!sawImage) return WorkflowInference.Rejected("An unrecognized control changed before image selection.")
+                            pendingControlIndices += steps.size
+                            steps += WorkflowStep(WorkflowStepKind.PENDING_CONTROL, left)
                         }
                     }
                 }
@@ -130,18 +149,37 @@ object DownloadWorkflowInference {
                     if (a.target != null || b.target != null) {
                         return WorkflowInference.Rejected("Download completion cannot carry a page target.")
                     }
+                    if (!sawDownloadControl) {
+                        if (pendingControlIndices.size != 1) {
+                            return WorkflowInference.Rejected("Could not identify one unique control that caused the native download.")
+                        }
+                        val candidateIndex = pendingControlIndices.single()
+                        steps[candidateIndex] = steps[candidateIndex].copy(kind = WorkflowStepKind.ACTIVATE_CONTROL)
+                        sawDownloadControl = true
+                    } else if (pendingControlIndices.isNotEmpty()) {
+                        return WorkflowInference.Rejected("An unrecognized control appeared in the download sequence.")
+                    }
                     steps += WorkflowStep(WorkflowStepKind.WAIT_FOR_DOWNLOAD)
                 }
             }
         }
 
         if (variableImageIndices.size != 1) return WorkflowInference.Rejected("Could not isolate exactly one replaceable image selection.")
-        if (!sawDownloadControl) return WorkflowInference.Rejected("No stable, explicitly named download control was observed.")
+        if (!sawDownloadControl) return WorkflowInference.Rejected("No user action could be tied to a native image download.")
         val completionIndices = first.observations.indices.filter { first.observations[it].kind == ObservationKind.DOWNLOAD_COMPLETED }
         val completionIndex = completionIndices.singleOrNull()
         if (completionIndex == null || first.observations.drop(completionIndex + 1).none { it.kind == ObservationKind.BACK }) {
             return WorkflowInference.Rejected("Each sample must include verified download completion and the return from the image-focused view.")
         }
+        val imageStepIndex = steps.indexOfFirst { it.kind == WorkflowStepKind.SELECT_IMAGE }
+        val initialStateIndex = steps.indexOfFirst { it.kind == WorkflowStepKind.WAIT_FOR_PAGE }
+        val focusedStateIndex = steps.indexOfFirst { it.kind == WorkflowStepKind.WAIT_FOR_PAGE && steps.indexOf(it) > imageStepIndex }
+        if (initialStateIndex < 0 || focusedStateIndex < 0 || initialStateIndex > imageStepIndex) {
+            return WorkflowInference.Rejected("The image-list and image-focused page states could not be distinguished.")
+        }
+        if (steps.count { it.kind == WorkflowStepKind.ACTIVATE_CONTROL } != 1 ||
+            steps.indexOfFirst { it.kind == WorkflowStepKind.ACTIVATE_CONTROL } < imageStepIndex
+        ) return WorkflowInference.Rejected("The workflow must have exactly one native download control after image selection.")
         return WorkflowInference.Success(InferredDownloadWorkflow(first.providerOrigin, steps))
     }
 }
