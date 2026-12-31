@@ -227,8 +227,13 @@ class GeckoProviderHost(
     private fun connectedAutomation(s: GeckoSession, p: WebExtension.Port) {
         val origin = originOf(p.sender.url)
         val provider = current
-        if (s !== session || !p.sender.isTopLevel || provider == null || origin == null ||
-            origin !in Providers.allOrigins || origin.removePrefix("https://") !in provider.hosts
+        if (!DownloadAutomationPolicy.connectionAllowed(
+                sessionMatches = s === session,
+                topLevel = p.sender.isTopLevel,
+                providerSelected = provider != null,
+                httpsOriginAllowed = origin != null && origin in Providers.allOrigins,
+                providerHostAllowed = provider != null && origin?.removePrefix("https://") in provider.hosts,
+            )
         ) { p.disconnect(); return }
         automationPort?.let { previous ->
             targetReply?.invoke(null)
@@ -315,9 +320,14 @@ class GeckoProviderHost(
     private fun onAutomationMessage(message: Any, from: WebExtension.Port) {
         if (from !== automationPort) return
         val provider = current ?: return
-        if (automationSession !== session || automationEpoch != epoch ||
-            automationProviderId != provider.id || originOf(url) != automationOrigin ||
-            !Providers.onProviderHost(provider, url)
+        if (!DownloadAutomationPolicy.messageAllowed(
+                currentPort = from === automationPort,
+                sessionMatches = automationSession === session,
+                epochMatches = automationEpoch == epoch,
+                providerMatches = automationProviderId == provider.id,
+                originMatches = originOf(url) == automationOrigin,
+                providerHostAllowed = Providers.onProviderHost(provider, url),
+            )
         ) {
             cancelDownloadLearning("The automation session or provider origin changed.")
             targetReply?.invoke(null)
@@ -335,10 +345,14 @@ class GeckoProviderHost(
                     ?: return cancelDownloadLearning("The automation sequence was invalid.")
                 val sequenceLong = rawSequence.toLong()
                 if (rawSequence.toDouble() != sequenceLong.toDouble() ||
-                    sequenceLong !in 1..DownloadWorkflowInference.MAX_OBSERVATIONS.toLong()
+                    !DownloadAutomationPolicy.validSequence(
+                        learningSequence,
+                        sequenceLong,
+                        DownloadWorkflowInference.MAX_OBSERVATIONS,
+                    )
                 ) return cancelDownloadLearning("The automation sequence was invalid.")
                 val sequence = sequenceLong.toInt()
-                if (sequence <= learningSequence || learningObservations.size >= DownloadWorkflowInference.MAX_OBSERVATIONS) {
+                if (learningObservations.size >= DownloadWorkflowInference.MAX_OBSERVATIONS) {
                     cancelDownloadLearning("The observed interaction sequence was invalid or too long.")
                     return
                 }
@@ -374,7 +388,8 @@ class GeckoProviderHost(
             }
             "target-result" -> {
                 if (!hasOnlyKeys(data, setOf("type", "targetingId", "requestId", "ok", "target", "targetType", "ambiguous")) ||
-                    data.opt("targetingId") != targetRequestId || data.opt("requestId") != targetRequestId
+                    !DownloadAutomationPolicy.requestMatches(targetRequestId, data.opt("targetingId") as? String) ||
+                    !DownloadAutomationPolicy.requestMatches(targetRequestId, data.opt("requestId") as? String)
                 ) return
                 val ok = data.opt("ok") as? Boolean ?: false
                 val targetType = data.opt("targetType") as? String
@@ -437,7 +452,7 @@ class GeckoProviderHost(
             "page-state-result" -> {
                 if (!hasOnlyKeys(data, setOf("type", "replayId", "requestId", "ok", "pageState"))) return
                 val run = automationRun ?: return
-                if (run.epoch != epoch || data.opt("replayId") != run.id || data.opt("requestId") != run.stateRequestId) return
+                if (run.epoch != epoch || data.opt("replayId") != run.id || !DownloadAutomationPolicy.requestMatches(run.stateRequestId, data.opt("requestId") as? String)) return
                 val ok = data.opt("ok") as? Boolean ?: return failAutomationRun(run, "The page-state result was malformed.")
                 val stateJson = data.optJSONObject("pageState")
                     ?: return failAutomationRun(run, "The page-state result was missing.")
@@ -471,7 +486,7 @@ class GeckoProviderHost(
                 }
                 val run = automationRun ?: return
                 val requestId = data.opt("requestId") as? String ?: return
-                if (run.epoch != epoch || data.opt("replayId") != run.id || requestId != run.commandRequestId ||
+                if (run.epoch != epoch || data.opt("replayId") != run.id || !DownloadAutomationPolicy.requestMatches(run.commandRequestId, requestId) ||
                     data.opt("command") != run.commandName
                 ) return
                 run.commandTimeout?.let(main::removeCallbacks)
