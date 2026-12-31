@@ -118,7 +118,7 @@ fun PromptScreen(controller: PromptController, model: LocalModelHost, study: Stu
     val downloadFolderPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri ->
         if (uri != null) {
             val flags = Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION
-            val previous = downloadFolderPreferences.get("android.downloadFolderUri")?.let(Uri::parse)
+            val previous = downloadFolderPreferences.get("android.downloadFolderUri")?.let { Uri.parse(it) }
             runCatching {
                 context.contentResolver.takePersistableUriPermission(uri, flags)
                 downloadFolderPreferences.put("android.downloadFolderUri", uri.toString())
