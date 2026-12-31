@@ -92,6 +92,8 @@ class DownloadStoragePolicyTest {
         assertTrue(host.contains("cancelBatchRun"))
         assertTrue(host.contains("The site's download action did not produce a native image download."))
         assertTrue(host.contains("completeAutomationItem(run)"))
+        assertTrue(host.contains("downloadCommandSentAtNanos"))
+        assertTrue(host.contains("bytes <= 0L"))
     }
 
     private fun assertTrue(value: Boolean) = org.junit.Assert.assertTrue(value)
