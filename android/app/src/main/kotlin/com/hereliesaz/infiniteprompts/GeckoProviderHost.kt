@@ -341,10 +341,41 @@ class GeckoProviderHost(
                         (targetType == "control" && (it.tag in setOf("button", "a") || it.role in setOf("button", "link")))
                 }
                 val label = accepted?.let { it.accessibleName ?: it.imageAlt ?: it.testId ?: it.tag }
-                _downloadLearning.value = _downloadLearning.value.copy(
-                    targetedElement = accepted,
-                    message = if (label != null) "Orb targeted: $label" else "The Orb could not identify one unique semantic page element.",
-                )
+                val currentStatus = _downloadLearning.value
+                _downloadLearning.value = when {
+                    accepted == null -> currentStatus.copy(
+                        targetedElement = null,
+                        message = "The Orb could not identify one unique semantic page element.",
+                    )
+                    currentStatus.phase == DownloadLearningStatus.Phase.CALIBRATING && accepted.isImageChoice() ->
+                        currentStatus.copy(
+                            targetedElement = accepted,
+                            calibrationTarget = accepted,
+                            message = "Calibration image targeted: $label",
+                        )
+                    currentStatus.phase == DownloadLearningStatus.Phase.SELECTING_BATCH && accepted.isImageChoice() -> {
+                        val learnedTarget = currentStatus.workflow?.steps?.firstOrNull { it.kind == WorkflowStepKind.SELECT_IMAGE }?.target
+                        when {
+                            accepted == learnedTarget -> currentStatus.copy(
+                                targetedElement = accepted,
+                                message = "That is the learning sample's image target. Select a different image.",
+                            )
+                            accepted in currentStatus.selectedImages -> currentStatus.copy(
+                                targetedElement = accepted,
+                                message = "That image is already selected.",
+                            )
+                            else -> currentStatus.copy(
+                                targetedElement = accepted,
+                                selectedImages = currentStatus.selectedImages + accepted,
+                                message = "Selected " + (currentStatus.selectedImages.size + 1) + " images.",
+                            )
+                        }
+                    }
+                    else -> currentStatus.copy(
+                        targetedElement = accepted,
+                        message = if (label != null) "Orb targeted: $label" else "Orb targeted a page element.",
+                    )
+                }
                 val callback = targetReply
                 targetReply = null
                 targetRequestId = null
@@ -480,7 +511,8 @@ class GeckoProviderHost(
 
     private fun cancelDownloadLearning(reason: String) {
         val id = learningCaptureId
-        if (id == null && _downloadLearning.value.phase == DownloadLearningStatus.Phase.IDLE) return
+        val run = automationRun
+        if (id == null && run == null && _downloadLearning.value.phase == DownloadLearningStatus.Phase.IDLE) return
         learningCaptureId = null
         learningTimeout?.let(main::removeCallbacks)
         learningTimeout = null
@@ -493,6 +525,7 @@ class GeckoProviderHost(
         if (id != null) runCatching {
             automationPort?.postMessage(JSONObject().put("command", "capture-stop").put("captureId", id))
         }
+        run?.let(::clearAutomationRun)
         _downloadLearning.value = DownloadLearningStatus(DownloadLearningStatus.Phase.FAILED, 0, reason)
     }
 
@@ -524,7 +557,10 @@ class GeckoProviderHost(
         learningTimeout = null
         runCatching { automationPort?.postMessage(JSONObject().put("command", "capture-stop").put("captureId", id)) }
         when (val inferred = DownloadWorkflowInference.infer(learningSamples[0], learningSamples[1])) {
-            is WorkflowInference.Success -> _downloadLearning.value = DownloadLearningStatus(DownloadLearningStatus.Phase.READY, 2, "The site's workflow was inferred and is ready for validation.", inferred.workflow)
+            is WorkflowInference.Success -> _downloadLearning.value = DownloadLearningStatus(
+                DownloadLearningStatus.Phase.CALIBRATING, 2,
+                "Drop the Orb onto a third image, then validate the learned workflow.", inferred.workflow,
+            )
             is WorkflowInference.Rejected -> _downloadLearning.value = DownloadLearningStatus(DownloadLearningStatus.Phase.FAILED, 2, inferred.reason)
         }
         learningSamples.clear()
