@@ -85,7 +85,7 @@
     const node = raw.closest("button,a,[role='button'],[role='link'],img");
     if (!node) return;
     const target = descriptor(node);
-    if (!target.accessibleName && !target.testId && !target.imageAlt && !target.containsImage) return;
+    // Labels are optional: a user click can still identify a unique unlabeled button through its semantic ancestry.
     const isBack = /\b(back|close|return)\b/i.test((target.accessibleName || "") + " " + (target.testId || ""));
     report(isBack ? "back" : "activate", { target });
   }
