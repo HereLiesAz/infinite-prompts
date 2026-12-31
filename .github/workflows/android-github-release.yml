@@ -19,4 +19,4 @@ jobs:
   hand-off:
     runs-on: ubuntu-latest
     steps:
-      - run: echo "Android GitHub Release runs centrally in HereLiesAz/workflows."
+      - run: echo "This workflow runs centrally in HereLiesAz/workflows."
