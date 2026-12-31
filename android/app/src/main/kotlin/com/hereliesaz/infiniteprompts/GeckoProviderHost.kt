@@ -14,6 +14,7 @@ import androidx.activity.result.ActivityResultLauncher
 import androidx.activity.result.contract.ActivityResultContracts
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import org.json.JSONArray
 import org.json.JSONObject
 import org.mozilla.geckoview.AllowOrDeny
 import org.mozilla.geckoview.GeckoResult
@@ -89,6 +90,12 @@ class GeckoProviderHost(
     /** The content script's port in the main page; null until the page's script connects, and after it leaves. */
     private var port: WebExtension.Port? = null
     private var automationPort: WebExtension.Port? = null
+    private var automationSession: GeckoSession? = null
+    private var automationOrigin: String? = null
+    private var automationProviderId: String? = null
+    private var automationEpoch = -1L
+    private var targetRequestId: String? = null
+    private var targetReply: ((SemanticTarget?) -> Unit)? = null
     private var url: String? = null
     private var canBack = false
     private var rebuildOnNextOpen = false
@@ -201,6 +208,10 @@ class GeckoProviderHost(
         ) { p.disconnect(); return }
         automationPort?.disconnect()
         automationPort = p
+        automationSession = s
+        automationOrigin = origin
+        automationProviderId = provider.id
+        automationEpoch = epoch
         p.setDelegate(object : WebExtension.PortDelegate {
             override fun onPortMessage(message: Any, port: WebExtension.Port) {
                 main.post { onAutomationMessage(message, port) }
@@ -209,6 +220,13 @@ class GeckoProviderHost(
                 main.post {
                     if (automationPort === port) {
                         automationPort = null
+                        automationSession = null
+                        automationOrigin = null
+                        automationProviderId = null
+                        automationEpoch = -1L
+                        targetReply?.invoke(null)
+                        targetReply = null
+                        targetRequestId = null
                         val captureAtDisconnect = learningCaptureId
                         // A full-page image view may replace the content script. Give the same provider origin
                         // time to reconnect; a provider switch or closed session still cancels below.
@@ -372,7 +390,19 @@ class GeckoProviderHost(
         }
 
         override fun onLocationChange(s: GeckoSession, newUrl: String?, perms: MutableList<GeckoSession.PermissionDelegate.ContentPermission>, hasUserGesture: Boolean) {
-            if (isMain && s === session) url = newUrl
+            if (isMain && s === session) {
+                url = newUrl
+                val provider = current
+                val nextOrigin = originOf(newUrl)
+                if (learningCaptureId != null &&
+                    (provider == null || !Providers.onProviderHost(provider, newUrl) || nextOrigin != automationOrigin)
+                ) cancelDownloadLearning("The page left the learned provider origin.")
+                if (targetRequestId != null && nextOrigin != automationOrigin) {
+                    targetReply?.invoke(null)
+                    targetReply = null
+                    targetRequestId = null
+                }
+            }
         }
 
         override fun onCanGoBack(s: GeckoSession, can: Boolean) { if (isMain && s === session) canBack = can }
@@ -483,7 +513,16 @@ class GeckoProviderHost(
         closePopup()
         val old = session
         val oldView = _views.value as? GeckoView
-        port = null; automationPort = null; url = null; canBack = false
+        port = null
+        automationPort = null
+        automationSession = null
+        automationOrigin = null
+        automationProviderId = null
+        automationEpoch = -1L
+        targetReply?.invoke(null)
+        targetReply = null
+        targetRequestId = null
+        url = null; canBack = false
         cancelDownloadLearning("The browser page was replaced.")
         session = newSession()
         _views.value = GeckoView(context).also { it.setSession(session) }
