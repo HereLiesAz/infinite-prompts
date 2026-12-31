@@ -24,6 +24,9 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.AutoAwesome
+import androidx.compose.material.icons.filled.Feedback
+import androidx.compose.material.icons.filled.ImageSearch
 import androidx.compose.material.icons.filled.Language
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -73,6 +76,7 @@ import compose.conveyance.orb.OrbIcon
 import compose.conveyance.orb.orbBackdrop
 import compose.conveyance.orb.OrbShell
 import compose.conveyance.orb.OrbState
+import compose.conveyance.orb.rememberOrbState
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.launch
 
@@ -96,7 +100,7 @@ fun PromptScreen(controller: PromptController, model: LocalModelHost, study: Stu
     val rootView = LocalView.current
     val focusManager = LocalFocusManager.current
     val keyboard = LocalSoftwareKeyboardController.current
-    val orb = remember { OrbState() }
+    val orb = rememberOrbState()
     val escortRegistry = LocalConveyEscortRegistry.current
     val providerView by host.views.collectAsState()
     val popup by host.popup.collectAsState()
@@ -111,10 +115,24 @@ fun PromptScreen(controller: PromptController, model: LocalModelHost, study: Stu
     val iconCache = remember(context) { BookmarkIcons(context.applicationContext) }
     val siteIcons by iconCache.icons.collectAsState()
     val providerIcon = BookmarkIcons.origin(Providers.get(prompt.provider)?.url)?.let(siteIcons::get)
-    val providerBackdropIcon = remember(prompt.provider, providerIcon) {
-        OrbIcon.Draw.keyed("provider:${prompt.provider}:${providerIcon?.let { System.identityHashCode(it) } ?: 0}") { ink ->
-            if (providerIcon != null) Image(providerIcon.asImageBitmap(), contentDescription = null, modifier = Modifier.size(26.dp))
-            else Icon(Icons.Filled.Language, contentDescription = null, tint = ink)
+    // The orb's center follows the active task: provider, premise editing, feedback, or image review.
+    // Convey 0.10.1 morphs between these keyed arbitrary icons; the app icon remains its separate face.
+    val workflowIconKey = when {
+        imageDigest != null -> "image-review"
+        reviewingFeedback -> "feedback-review"
+        orb.dialogOpen -> "premise-editor"
+        else -> "provider"
+    }
+    val workflowIcon = remember(workflowIconKey, prompt.provider, providerIcon) {
+        OrbIcon.Draw.keyed("workflow:$workflowIconKey:${prompt.provider}:${providerIcon?.let { System.identityHashCode(it) } ?: 0}") { ink ->
+            when (workflowIconKey) {
+                "image-review" -> Icon(Icons.Filled.ImageSearch, contentDescription = null, tint = ink)
+                "feedback-review" -> Icon(Icons.Filled.Feedback, contentDescription = null, tint = ink)
+                "premise-editor" -> Icon(Icons.Filled.AutoAwesome, contentDescription = null, tint = ink)
+                else -> if (providerIcon != null) {
+                    Image(providerIcon.asImageBitmap(), contentDescription = null, modifier = Modifier.size(26.dp))
+                } else Icon(Icons.Filled.Language, contentDescription = null, tint = ink)
+            }
         }
     }
     val iconLoad by host.iconLoads.collectAsState()
@@ -316,7 +334,11 @@ fun PromptScreen(controller: PromptController, model: LocalModelHost, study: Stu
             OrbAction.SendCurrent -> scope.launch { settleViewport(); sendThroughAct(generateNew = false) }
             // Every time the text area opens it shows a new premise (generated, never sent).
             OrbAction.Prompt -> if (addingChunk) { addingChunk = false } else { orb.openDialog(); scope.launch { controller.generateSelected(controller.workspace.session()) } }
-            OrbAction.NewPrompt -> scope.launch { controller.generateSelected(controller.workspace.session()) }
+            OrbAction.NewPrompt -> {
+                // The long-press preview must put its result somewhere visible; it never dispatches.
+                if (!orb.dialogOpen) orb.openDialog()
+                scope.launch { controller.generateSelected(controller.workspace.session()) }
+            }
             OrbAction.Places -> orb.openPlaces()
             // The page's own history, never a send. A sign-in pop-up closes first.
             OrbAction.Back -> if (popup != null) host.closePopup() else host.goBack()
@@ -374,7 +396,7 @@ fun PromptScreen(controller: PromptController, model: LocalModelHost, study: Stu
     Column(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).safeDrawingPadding()) {
         Guidance(guidance(ws, prompt.provider), prompt.provider)
         Box(Modifier.weight(1f).fillMaxWidth()) {
-            key(providerView) { ProviderPage(providerView, orb, providerBackdropIcon) { if (imageDigest != null) closeImageReview() else dropSequence++ } }
+            key(providerView) { ProviderPage(providerView, orb, workflowIcon) { if (imageDigest != null) closeImageReview() else dropSequence++ } }
             OrbShell(
                 state = orb,
                 sheetClearance = 0.dp,
@@ -388,12 +410,13 @@ fun PromptScreen(controller: PromptController, model: LocalModelHost, study: Stu
                     entry.toButton(BookmarkIcons.origin(url)?.let(siteIcons::get))
                 },
                 face = { _ -> AppIcon() },
+                icon = workflowIcon,
                 fillOpacity = 0.88f,
                 dialog = dialog,
                 onAction = { button ->
                     val entry = OrbEntry.of(button)
                     // Opening the dialog or the saved places keeps the orb open, and so does anything done from inside the dialog.
-                    val staysOpen = imageDigest != null || entry.action == OrbAction.Prompt || entry.action == OrbAction.Places || entry.action == OrbAction.ReviewFeedback || orb.dialogOpen
+                    val staysOpen = imageDigest != null || entry.action == OrbAction.Prompt || entry.action == OrbAction.NewPrompt || entry.action == OrbAction.Places || entry.action == OrbAction.ReviewFeedback || orb.dialogOpen
                     if (!staysOpen) orb.collapse()
                     perform(entry)
                     // A send from the dialog closes it; the premise went with it.
