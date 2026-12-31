@@ -150,8 +150,9 @@ fun PromptScreen(controller: PromptController, model: LocalModelHost, study: Stu
         feedbackReviewActive = reviewingFeedback,
         dialogOpen = orb.dialogOpen,
     )
+    val providerIconIdentity = if (workflowIconKey == "provider") providerIcon?.let { System.identityHashCode(it) } ?: 0 else 0
     val workflowIcon = remember(workflowIconKey, prompt.provider, providerIcon) {
-        OrbIcon.Draw.keyed("workflow:$workflowIconKey:${prompt.provider}:${providerIcon?.let { System.identityHashCode(it) } ?: 0}") { ink ->
+        OrbIcon.Draw.keyed("workflow:$workflowIconKey:${prompt.provider}:$providerIconIdentity") { ink ->
             when (workflowIconKey) {
                 "image-review" -> Icon(Icons.Filled.ImageSearch, contentDescription = null, tint = ink)
                 "feedback-review" -> Icon(Icons.Filled.Feedback, contentDescription = null, tint = ink)
