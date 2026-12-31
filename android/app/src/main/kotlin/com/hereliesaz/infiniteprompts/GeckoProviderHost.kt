@@ -241,9 +241,14 @@ class GeckoProviderHost(
                 val target = parseSemanticTarget(data.optJSONObject("target"))
                     ?: return cancelDownloadLearning("The browser reported an invalid semantic target.")
                 learningObservations += WorkflowObservation(ObservationKind.ACTIVATE, target)
-                if (data.optString("kind") == "back" && learningAwaitingReturn) recordLearningBack()
+                if (data.optString("kind") == "back" && learningAwaitingReturn) {
+                    val capture = learningCaptureId
+                    main.postDelayed({ if (learningCaptureId == capture) recordLearningBack() }, 500)
+                }
             }
             "page-state" -> {
+                // Page-state events after download belong to the return transition, not the next sample.
+                if (learningAwaitingReturn) return
                 val state = data.optJSONObject("pageState") ?: return
                 learningObservations += WorkflowObservation(
                     ObservationKind.PAGE_STATE,
@@ -303,7 +308,11 @@ class GeckoProviderHost(
         learningObservations.clear()
         learningAwaitingReturn = false
         if (learningSamples.size == 1) {
+            val nextCaptureId = java.util.UUID.randomUUID().toString()
+            learningCaptureId = nextCaptureId
+            learningSequence = 0
             _downloadLearning.value = DownloadLearningStatus(DownloadLearningStatus.Phase.CAPTURING_SECOND, 1, "First download captured. Select and download a different image, then return to the image list.")
+            automationPort?.postMessage(JSONObject().put("command", "capture-start").put("captureId", nextCaptureId))
             return
         }
         val id = learningCaptureId
@@ -476,8 +485,9 @@ class GeckoProviderHost(
 
     override fun canGoBack(): Boolean = current != null && canBack
     override fun goBack(): Boolean = if (canGoBack()) {
-        recordLearningBack()
+        val capture = learningCaptureId
         session.goBack()
+        main.postDelayed({ if (learningCaptureId == capture) recordLearningBack() }, 500)
         true
     } else false
     override fun reload() { session.reload() }
