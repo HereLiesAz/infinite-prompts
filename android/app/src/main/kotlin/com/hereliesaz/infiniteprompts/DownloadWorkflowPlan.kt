@@ -55,6 +55,13 @@ object DownloadWorkflowPlanner {
         if (beforeImage.any { it.kind !in allowedPreparatory } || beforeDownload.any { it.kind !in allowedPreparatory }) {
             return DownloadPlanResult.Rejected("The workflow contains an unsupported action before the download.")
         }
+        for (actions in listOf(beforeImage, beforeDownload)) {
+            if (actions.indices.any { index ->
+                    actions[index].kind in setOf(WorkflowStepKind.NAVIGATE, WorkflowStepKind.OPEN_MENU) &&
+                        actions.getOrNull(index + 1)?.kind != WorkflowStepKind.WAIT_FOR_PAGE
+                }
+            ) return DownloadPlanResult.Rejected("Every navigation or menu action must have an immediate page-state check.")
+        }
         return DownloadPlanResult.Success(
             DownloadExecutionPlan(
                 initialState,
