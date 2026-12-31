@@ -46,16 +46,25 @@ class DownloadWorkflowTest {
 
     @Test fun rejectsChangingNonImageControl() {
         val second = sample("b.png").copy(observations = sample("b.png").observations.toMutableList().also {
-            it[0] = WorkflowObservation(ObservationKind.ACTIVATE, SemanticTarget("button", "button", "Other", null, null, false))
+            it[1] = WorkflowObservation(ObservationKind.ACTIVATE, SemanticTarget("button", "button", "Other", null, null, false))
         })
         assertTrue(DownloadWorkflowInference.infer(sample("a.png"), second) is WorkflowInference.Rejected)
     }
 
     @Test fun rejectsAmbiguousImageSelections() {
-        val second = sample("b.png").copy(observations = sample("b.png").observations.toMutableList().also {
-            it.add(2, WorkflowObservation(ObservationKind.ACTIVATE, SemanticTarget("img", "img", null, null, "different.png", true)))
-        })
-        assertTrue(DownloadWorkflowInference.infer(sample("a.png"), second) is WorkflowInference.Rejected)
+        fun twoImages(firstAlt: String, secondAlt: String) = sample(firstAlt).copy(observations = listOf(
+            WorkflowObservation(ObservationKind.PAGE_STATE, pageState = PageState(true, false, true)),
+            WorkflowObservation(ObservationKind.ACTIVATE, SemanticTarget("button", "button", "Gallery", null, null, false)),
+            WorkflowObservation(ObservationKind.PAGE_STATE, pageState = PageState(true, false, true)),
+            WorkflowObservation(ObservationKind.ACTIVATE, SemanticTarget("img", "img", null, null, firstAlt, true)),
+            WorkflowObservation(ObservationKind.PAGE_STATE, pageState = PageState(true, true, true)),
+            WorkflowObservation(ObservationKind.ACTIVATE, SemanticTarget("img", "img", null, null, secondAlt, true)),
+            WorkflowObservation(ObservationKind.PAGE_STATE, pageState = PageState(true, true, true)),
+            WorkflowObservation(ObservationKind.ACTIVATE, SemanticTarget("button", "button", "Download image", null, null, false)),
+            WorkflowObservation(ObservationKind.DOWNLOAD_COMPLETED),
+            WorkflowObservation(ObservationKind.BACK),
+        ))
+        assertTrue(DownloadWorkflowInference.infer(twoImages("a1", "a2"), twoImages("b1", "b2")) is WorkflowInference.Rejected)
     }
 
     @Test fun rejectsSamplesWithMultipleUnclassifiedControlsBeforeDownload() {
