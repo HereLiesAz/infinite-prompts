@@ -60,7 +60,7 @@
   }
 
   function isReturnControl(target) {
-    return !!target && /\\b(back|close|return)\\b/i.test((target.accessibleName || "") + " " + (target.testId || "")) &&
+    return !!target && /\b(back|close|return)\b/i.test((target.accessibleName || "") + " " + (target.testId || "")) &&
       (target.tag === "button" || target.tag === "a" || target.role === "button" || target.role === "link");
   }
 
