@@ -561,7 +561,7 @@ class GeckoProviderHost(
 
     override fun beginBatchSelection(): Boolean {
         val status = _downloadLearning.value
-        if (status.phase != DownloadLearningStatus.Phase.READY) return false
+        if (status.phase !in setOf(DownloadLearningStatus.Phase.READY, DownloadLearningStatus.Phase.COMPLETE)) return false
         _downloadLearning.value = status.copy(
             phase = DownloadLearningStatus.Phase.SELECTING_BATCH,
             selectedImages = emptyList(),
@@ -589,6 +589,29 @@ class GeckoProviderHost(
         val status = _downloadLearning.value
         if (status.phase != DownloadLearningStatus.Phase.SELECTING_BATCH || status.selectedImages.isEmpty()) return false
         return startAutomationRun(status.selectedImages, calibration = false)
+    }
+
+    override fun cancelBatchRun() {
+        val run = automationRun
+        val status = _downloadLearning.value
+        if (run != null) clearAutomationRun(run)
+        _downloadLearning.value = when {
+            run?.calibration == true -> status.copy(
+                phase = DownloadLearningStatus.Phase.CALIBRATING,
+                message = "Calibration cancelled. The learned workflow is still available.",
+            )
+            status.phase == DownloadLearningStatus.Phase.FAILED || status.phase == DownloadLearningStatus.Phase.RUNNING_BATCH ->
+                status.copy(
+                    phase = DownloadLearningStatus.Phase.READY,
+                    selectedImages = emptyList(),
+                    completedItems = 0,
+                    totalItems = 0,
+                    failedIndex = null,
+                    targetedElement = null,
+                    message = "Batch cancelled. The validated workflow is still available.",
+                )
+            else -> status
+        }
     }
 
     override fun retryFailedBatchItem(): Boolean {
