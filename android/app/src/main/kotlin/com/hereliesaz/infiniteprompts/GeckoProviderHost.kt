@@ -509,6 +509,7 @@ class GeckoProviderHost(
     override fun reload() { session.reload() }
     override fun setDesktopMode(enabled: Boolean): Boolean {
         val provider = current ?: return false
+        if (!Providers.onProviderHost(provider, url)) return false
         if (isDesktopMode() == enabled) return true
         val target = url ?: provider.url
         preferences.put(desktopKey(provider.id), enabled.toString())
