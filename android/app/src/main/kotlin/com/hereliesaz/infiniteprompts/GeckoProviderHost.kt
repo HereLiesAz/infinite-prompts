@@ -424,7 +424,7 @@ class GeckoProviderHost(
                 val ok = data.opt("ok") as? Boolean ?: return failAutomationRun(run, "The page-state result was malformed.")
                 val stateJson = data.optJSONObject("pageState")
                     ?: return failAutomationRun(run, "The page-state result was missing.")
-                if (!hasOnlyKeys(stateJson, setOf("ready", "dialogPresent", "historyAvailable"))) {
+                if (!hasOnlyKeys(stateJson, setOf("ready", "dialogPresent", "historyAvailable", "singleImageView"))) {
                     return failAutomationRun(run, "The page-state result contained unexpected fields.")
                 }
                 val state = PageState(
