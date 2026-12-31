@@ -18,6 +18,6 @@ interface DownloadAutomationHost {
     /** Starts passive, in-memory observation for two user-performed downloads. No page action is initiated. */
     fun beginDownloadLearning(): Boolean
     fun cancelDownloadLearning()
-    /** One-shot Orb hit test. Coordinates are not retained; only a unique semantic image target is returned. */
+    /** One-shot Orb hit test. Coordinates are not retained; only a unique semantic page element is returned. */
     fun inspectPageElementAt(point: ComposerTarget, onResult: (SemanticTarget?) -> Unit)
 }
