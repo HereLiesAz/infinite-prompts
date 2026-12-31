@@ -46,5 +46,13 @@ class DownloadStoragePolicyTest {
         assertFalse(source.contains("command === \"activate\""))
     }
 
+    @Test fun semanticReplaySerializationPreservesExplicitNullAttributesAndCoarseState() {
+        val host = File("src/main/kotlin/com/hereliesaz/infiniteprompts/GeckoProviderHost.kt").readText()
+        val workflow = File("src/main/kotlin/com/hereliesaz/infiniteprompts/DownloadWorkflow.kt").readText()
+        assertTrue(host.contains("JSONObject.NULL"))
+        assertTrue(host.contains("singleImageView"))
+        assertTrue(workflow.contains("sampleImageTargets"))
+    }
+
     private fun assertTrue(value: Boolean) = org.junit.Assert.assertTrue(value)
 }
