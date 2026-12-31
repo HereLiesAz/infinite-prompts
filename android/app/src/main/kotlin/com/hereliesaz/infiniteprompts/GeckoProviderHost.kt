@@ -202,11 +202,22 @@ class GeckoProviderHost(
                 main.post {
                     if (automationPort === port) {
                         automationPort = null
-                        cancelDownloadLearning("The automation channel disconnected.")
+                        val captureAtDisconnect = learningCaptureId
+                        // A full-page image view may replace the content script. Give the same provider origin
+                        // time to reconnect; a provider switch or closed session still cancels below.
+                        main.postDelayed({
+                            if (automationPort == null && captureAtDisconnect != null && learningCaptureId == captureAtDisconnect) {
+                                cancelDownloadLearning("The automation channel did not reconnect on the provider page.")
+                            }
+                        }, 2_000)
                     }
                 }
             }
         })
+        learningCaptureId?.let { id ->
+            learningSequence = 0
+            automationPort?.postMessage(JSONObject().put("command", "capture-start").put("captureId", id))
+        }
     }
 
     private fun onAutomationMessage(message: Any, from: WebExtension.Port) {
