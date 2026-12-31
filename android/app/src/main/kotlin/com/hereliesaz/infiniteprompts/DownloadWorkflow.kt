@@ -6,6 +6,13 @@ package com.hereliesaz.infiniteprompts
  * This model deliberately stores semantic labels and structure only. It has no URL, text-field value,
  * credential, page source, CSS selector, script, or coordinate field.
  */
+data class SemanticAnchor(
+    val tag: String,
+    val role: String,
+    val accessibleName: String?,
+    val testId: String?,
+)
+
 data class SemanticTarget(
     val tag: String,
     val role: String,
@@ -13,6 +20,7 @@ data class SemanticTarget(
     val testId: String?,
     val imageAlt: String?,
     val containsImage: Boolean,
+    val ancestors: List<SemanticAnchor> = emptyList(),
 ) {
     fun isImageChoice(): Boolean = !isDownloadControl() && !isBackControl() &&
         (containsImage || tag.equals("img", ignoreCase = true) || role.equals("img", ignoreCase = true))
@@ -25,7 +33,8 @@ data class SemanticTarget(
         accessibleName.orEmpty().contains("download", ignoreCase = true) ||
             testId.orEmpty().contains("download", ignoreCase = true)
 
-    fun stableShape(): List<String> = listOf(tag.lowercase(), role.lowercase())
+    fun stableShape(): List<String> = listOf(tag.lowercase(), role.lowercase()) +
+        ancestors.flatMap { listOf(it.tag.lowercase(), it.role.lowercase()) }
 }
 
 enum class ObservationKind { ACTIVATE, BACK, PAGE_STATE, DOWNLOAD_COMPLETED }
