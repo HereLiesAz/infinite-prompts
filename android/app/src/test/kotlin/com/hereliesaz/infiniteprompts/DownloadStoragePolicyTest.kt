@@ -41,7 +41,7 @@ class DownloadStoragePolicyTest {
         assertTrue(source.contains("event.isTrusted"))
         assertTrue(source.contains("inspect-at-point"))
         assertTrue(source.contains("activate-image") && source.contains("activate-download") && source.contains("activate-return"))
-        assertFalse(source.contains('command === "activate"'))
+        assertFalse(source.contains("command === \"activate\""))
     }
 
     private fun assertTrue(value: Boolean) = org.junit.Assert.assertTrue(value)
