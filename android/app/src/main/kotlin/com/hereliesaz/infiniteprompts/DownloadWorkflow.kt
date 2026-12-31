@@ -17,6 +17,10 @@ data class SemanticTarget(
     fun isImageChoice(): Boolean = containsImage || tag.equals("img", ignoreCase = true) ||
         role.equals("img", ignoreCase = true)
 
+    fun isBackControl(): Boolean = listOf(accessibleName, testId).any { value ->
+        value.orEmpty().matches(Regex("(?i).*(back|close|return).*"))
+    }
+
     fun isDownloadControl(): Boolean =
         accessibleName.orEmpty().contains("download", ignoreCase = true) ||
             testId.orEmpty().contains("download", ignoreCase = true)
@@ -117,8 +121,9 @@ object DownloadWorkflowInference {
 
         if (variableImageIndices.size != 1) return WorkflowInference.Rejected("Could not isolate exactly one replaceable image selection.")
         if (!sawDownloadControl) return WorkflowInference.Rejected("No stable, explicitly named download control was observed.")
-        if (first.observations.lastOrNull()?.kind != ObservationKind.DOWNLOAD_COMPLETED) {
-            return WorkflowInference.Rejected("The samples do not end with verified download completion.")
+        val completionIndex = first.observations.indexOfLast { it.kind == ObservationKind.DOWNLOAD_COMPLETED }
+        if (completionIndex < 0 || first.observations.drop(completionIndex + 1).none { it.kind == ObservationKind.BACK }) {
+            return WorkflowInference.Rejected("Each sample must include verified download completion and the return from the image-focused view.")
         }
         return WorkflowInference.Success(InferredDownloadWorkflow(first.providerOrigin, steps))
     }
