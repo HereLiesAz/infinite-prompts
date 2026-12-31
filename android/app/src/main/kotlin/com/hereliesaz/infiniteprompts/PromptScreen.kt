@@ -264,6 +264,7 @@ fun PromptScreen(controller: PromptController, model: LocalModelHost, study: Stu
                 },
             ),
             emphasis = ActEmphasis.Heroic,
+            crossesNetwork = true,
             perform = {
                 val target = orbTarget()
                 if (target == null) Outcome.Failed(Refusal.Invalid)
