@@ -56,7 +56,7 @@ class DownloadStoragePolicyTest {
         val host = File("src/main/kotlin/com/hereliesaz/infiniteprompts/GeckoProviderHost.kt").readText()
         val workflow = File("src/main/kotlin/com/hereliesaz/infiniteprompts/DownloadWorkflow.kt").readText()
         assertTrue(host.contains("JSONObject.NULL"))
-        assertTrue(host.contains("singleImageView"))
+        assertTrue(host.contains("singleImageView") && host.contains("menuPresent"))
         assertTrue(workflow.contains("sampleImageTargets"))
     }
 
