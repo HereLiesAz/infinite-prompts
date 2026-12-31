@@ -101,7 +101,7 @@
     if (!active || !event.isTrusted || !(event instanceof MouseEvent)) return;
     const raw = event.target instanceof Element ? event.target : null;
     if (!raw || raw.closest("input,textarea,select,[contenteditable='true'],[contenteditable='']")) return;
-    const node = raw.closest("button,a,[role='button'],[role='link']") || raw.closest("img");
+    const node = raw.closest("button,a,[role='button'],[role='link']") || raw.closest("img,[role='img']");
     if (!node) return;
     const target = descriptor(node);
     // Labels are optional: a user click can still identify a unique unlabeled button through its semantic ancestry.
@@ -157,7 +157,7 @@
 
   function resolveTarget(wanted) {
     if (!validSemanticTarget(wanted)) return null;
-    const candidates = document.querySelectorAll("button,a,[role='button'],[role='link'],img");
+    const candidates = document.querySelectorAll("button,a,[role='button'],[role='link'],img,[role='img']");
     const found = [];
     for (const node of candidates) if (matches(node, wanted)) found.push(node);
     return found.length === 1 ? found[0] : null;
