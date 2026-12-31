@@ -352,7 +352,7 @@ fun PromptScreen(controller: PromptController, model: LocalModelHost, study: Stu
             OrbAction.CloseImageReview -> closeImageReview()
             OrbAction.ReviewFeedback -> {
                 if (reviewingFeedback) { reviewingFeedback = false; orb.collapse() }
-                else { addingChunk = false; editing = false; reviewingFeedback = true; orb.openDialog() }
+                else { addingChunk = false; reviewingFeedback = true; orb.openDialog() }
             }
             OrbAction.SwitchProvider -> entry.arg?.let(controller::setProvider)
             OrbAction.OpenBookmark -> entry.arg?.let(host::loadUrl)
