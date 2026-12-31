@@ -185,7 +185,11 @@ object DownloadWorkflowInference {
         }
         val imageStepIndex = steps.indexOfFirst { it.kind == WorkflowStepKind.SELECT_IMAGE }
         val initialStateIndex = steps.indexOfFirst { it.kind == WorkflowStepKind.WAIT_FOR_PAGE }
-        val focusedStateIndex = (imageStepIndex + 1 until steps.size).firstOrNull { steps[it].kind == WorkflowStepKind.WAIT_FOR_PAGE } ?: -1
+        val downloadStepIndex = steps.indexOfFirst { it.kind == WorkflowStepKind.ACTIVATE_CONTROL }
+        val firstActionAfterImage = (imageStepIndex + 1 until downloadStepIndex)
+            .firstOrNull { steps[it].kind != WorkflowStepKind.WAIT_FOR_PAGE } ?: downloadStepIndex
+        val focusedStateIndex = (imageStepIndex + 1 until firstActionAfterImage)
+            .lastOrNull { steps[it].kind == WorkflowStepKind.WAIT_FOR_PAGE } ?: -1
         if (initialStateIndex < 0 || focusedStateIndex < 0 || initialStateIndex > imageStepIndex) {
             return WorkflowInference.Rejected("The image-list and image-focused page states could not be distinguished.")
         }
