@@ -375,8 +375,8 @@ class GeckoProviderHost(
                         message = "The Orb could not identify one unique semantic page element.",
                     )
                     currentStatus.phase == DownloadLearningStatus.Phase.CALIBRATING && accepted.isImageChoice() -> {
-                        val learnedTarget = currentStatus.workflow?.steps?.firstOrNull { it.kind == WorkflowStepKind.SELECT_IMAGE }?.target
-                        if (accepted == learnedTarget) currentStatus.copy(
+                        val sampleTargets = currentStatus.workflow?.sampleImageTargets.orEmpty()
+                        if (accepted in sampleTargets) currentStatus.copy(
                             targetedElement = accepted,
                             calibrationTarget = null,
                             message = "Select a different third image from the two learning samples.",
@@ -387,11 +387,11 @@ class GeckoProviderHost(
                         )
                     }
                     currentStatus.phase == DownloadLearningStatus.Phase.SELECTING_BATCH && accepted.isImageChoice() -> {
-                        val learnedTarget = currentStatus.workflow?.steps?.firstOrNull { it.kind == WorkflowStepKind.SELECT_IMAGE }?.target
+                        val sampleTargets = currentStatus.workflow?.sampleImageTargets.orEmpty()
                         when {
-                            accepted == learnedTarget -> currentStatus.copy(
+                            accepted in sampleTargets -> currentStatus.copy(
                                 targetedElement = accepted,
-                                message = "That is the learning sample's image target. Select a different image.",
+                                message = "That image was used in a learning sample. Select a different image.",
                             )
                             accepted in currentStatus.selectedImages -> currentStatus.copy(
                                 targetedElement = accepted,
@@ -559,8 +559,8 @@ class GeckoProviderHost(
     override fun validateDownloadWorkflow(): Boolean {
         val status = _downloadLearning.value
         val target = status.calibrationTarget ?: return false
-        val learned = status.workflow?.steps?.firstOrNull { it.kind == WorkflowStepKind.SELECT_IMAGE }?.target
-        if (status.phase != DownloadLearningStatus.Phase.CALIBRATING || target == learned) return false
+        val sampleTargets = status.workflow?.sampleImageTargets.orEmpty()
+        if (status.phase != DownloadLearningStatus.Phase.CALIBRATING || target in sampleTargets) return false
         return startAutomationRun(listOf(target), calibration = true)
     }
 
@@ -659,8 +659,7 @@ class GeckoProviderHost(
             targets.isEmpty() || targets.any { !it.isImageChoice() } ||
             targets.distinct().size != targets.size || startIndex !in targets.indices
         ) return false
-        val learnedTarget = workflow.steps.firstOrNull { it.kind == WorkflowStepKind.SELECT_IMAGE }?.target
-        if (targets.any { it == learnedTarget }) return false
+        if (targets.any { it in workflow.sampleImageTargets }) return false
         val plan = when (val result = DownloadWorkflowPlanner.create(workflow)) {
             is DownloadPlanResult.Success -> result.plan
             is DownloadPlanResult.Rejected -> {
