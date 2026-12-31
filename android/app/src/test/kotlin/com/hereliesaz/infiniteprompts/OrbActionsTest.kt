@@ -26,6 +26,15 @@ class OrbActionsTest {
     private fun acts(c: OrbContext) = orbActions(c).map { it.action }
     private fun gen(c: OrbContext) = generationActions(c).map { it.action }
 
+    @Test fun generateHeroLongPressOffersPreviewWithoutChangingTheNormalSendAction() {
+        val hero = OrbEntry(OrbAction.Generate).toButton()
+        val preview = requireNotNull(hero.longPress)
+        assertEquals(OrbAction.Generate, OrbEntry.of(hero).action)
+        assertEquals(OrbAction.NewPrompt, OrbEntry.of(preview).action)
+        assertEquals("Generate a premise only", preview.label)
+        assertEquals(ConveyWeight.Primary, preview.weight)
+    }
+
     @Test fun customSiteIconsHaveStableIdentityAcrossRecomposition() {
         val entry = OrbEntry(OrbAction.SwitchProvider, "provider-id", "Switch provider")
         assertEquals(entry.toButton().icon, entry.toButton().icon)
