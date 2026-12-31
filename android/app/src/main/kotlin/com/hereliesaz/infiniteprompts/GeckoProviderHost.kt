@@ -101,6 +101,7 @@ class GeckoProviderHost(
     private var learningAwaitingReturn = false
     private val learningSamples = mutableListOf<DownloadSample>()
     private val learningObservations = mutableListOf<WorkflowObservation>()
+    private var learningTimeout: Runnable? = null
 
     private var session: GeckoSession = newSession()
     private val _views = MutableStateFlow<View>(GeckoView(context).also { it.setSession(session) })
@@ -268,6 +269,15 @@ class GeckoProviderHost(
         return SemanticTarget(tag, role, safe("accessibleName", 100), safe("testId", 80), safe("imageAlt", 100), value.optBoolean("containsImage"))
     }
 
+    private fun armLearningTimeout(captureId: String) {
+        learningTimeout?.let(main::removeCallbacks)
+        val timeout = Runnable {
+            if (learningCaptureId == captureId) cancelDownloadLearning("Downloader learning timed out and was discarded.")
+        }
+        learningTimeout = timeout
+        main.postDelayed(timeout, 5 * 60_000L)
+    }
+
     override fun beginDownloadLearning(): Boolean {
         val provider = current ?: return false
         if (!authorized || !Providers.onProviderHost(provider, url) || automationPort == null || learningCaptureId != null) return false
@@ -277,6 +287,7 @@ class GeckoProviderHost(
         learningSamples.clear()
         learningObservations.clear()
         learningAwaitingReturn = false
+        armLearningTimeout(id)
         _downloadLearning.value = DownloadLearningStatus(DownloadLearningStatus.Phase.CAPTURING_FIRST, 0, "Download two images through the site's own controls. Return to the image list after each download.")
         automationPort?.postMessage(JSONObject().put("command", "capture-start").put("captureId", id))
         return true
@@ -287,6 +298,8 @@ class GeckoProviderHost(
     private fun cancelDownloadLearning(reason: String) {
         val id = learningCaptureId ?: return
         learningCaptureId = null
+        learningTimeout?.let(main::removeCallbacks)
+        learningTimeout = null
         learningAwaitingReturn = false
         learningObservations.clear()
         learningSamples.clear()
@@ -311,12 +324,15 @@ class GeckoProviderHost(
             val nextCaptureId = java.util.UUID.randomUUID().toString()
             learningCaptureId = nextCaptureId
             learningSequence = 0
+            armLearningTimeout(nextCaptureId)
             _downloadLearning.value = DownloadLearningStatus(DownloadLearningStatus.Phase.CAPTURING_SECOND, 1, "First download captured. Select and download a different image, then return to the image list.")
             automationPort?.postMessage(JSONObject().put("command", "capture-start").put("captureId", nextCaptureId))
             return
         }
         val id = learningCaptureId
         learningCaptureId = null
+        learningTimeout?.let(main::removeCallbacks)
+        learningTimeout = null
         runCatching { automationPort?.postMessage(JSONObject().put("command", "capture-stop").put("captureId", id)) }
         when (val inferred = DownloadWorkflowInference.infer(learningSamples[0], learningSamples[1])) {
             is WorkflowInference.Success -> _downloadLearning.value = DownloadLearningStatus(DownloadLearningStatus.Phase.READY, 2, "The site's workflow was inferred and is ready for validation.", inferred.workflow)
