@@ -106,4 +106,24 @@ class DownloadWorkflowTest {
         val target = SemanticTarget("button", "button", "Feedback", null, null, false)
         assertTrue(!target.isBackControl())
     }
+    @Test fun semanticTargetShapeIncludesBoundedAncestorRolesWithoutCoordinates() {
+        val target = SemanticTarget(
+            "img", "img", "A study", "image-card", "A study", true,
+            listOf(SemanticAnchor("article", "article", null, "gallery-card")),
+        )
+        assertEquals(listOf("img", "img", "article", "article"), target.stableShape())
+        assertTrue(target.isImageChoice())
+        assertTrue(!target.isDownloadControl())
+    }
+
+    @Test fun semanticControlClassificationDoesNotTreatFeedbackAsReturnOrDownload() {
+        val feedback = SemanticTarget("button", "button", "Feedback", null, null, false)
+        val download = SemanticTarget("button", "button", "Download image", null, null, false)
+        val close = SemanticTarget("button", "button", "Close image", null, null, false)
+        assertTrue(!feedback.isBackControl())
+        assertTrue(!feedback.isDownloadControl())
+        assertTrue(download.isDownloadControl())
+        assertTrue(close.isBackControl())
+    }
+
 }
