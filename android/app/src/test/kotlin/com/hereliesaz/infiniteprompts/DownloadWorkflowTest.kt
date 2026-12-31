@@ -143,7 +143,7 @@ class DownloadWorkflowTest {
             it[3] = WorkflowObservation(ObservationKind.ACTIVATE, SemanticTarget("button", "button", null, null, null, false))
         })
         val second = sample("second").copy(observations = sample("second").observations.toMutableList().also {
-            it[5] = WorkflowObservation(ObservationKind.ACTIVATE, SemanticTarget("button", "button", null, null, null, false))
+            it[3] = WorkflowObservation(ObservationKind.ACTIVATE, SemanticTarget("button", "button", null, null, null, false))
         })
         val result = DownloadWorkflowInference.infer(first, second) as WorkflowInference.Success
         assertEquals(WorkflowStepKind.ACTIVATE_CONTROL, result.workflow.steps[3].kind)
