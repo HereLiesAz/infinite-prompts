@@ -251,11 +251,25 @@ class GeckoProviderHost(
                         targetReply = null
                         targetRequestId = null
                         val captureAtDisconnect = learningCaptureId
-                        // A full-page image view may replace the content script. Give the same provider origin
-                        // time to reconnect; a provider switch or closed session still cancels below.
+                        val runAtDisconnect = automationRun
+                        runAtDisconnect?.stateTimeout?.let(main::removeCallbacks)
+                        runAtDisconnect?.stateTimeout = null
+                        runAtDisconnect?.stateRequestId = null
+                        runAtDisconnect?.commandTimeout?.let(main::removeCallbacks)
+                        runAtDisconnect?.commandTimeout = null
+                        runAtDisconnect?.commandRequestId = null
+                        runAtDisconnect?.commandName = null
+                        runAtDisconnect?.commandReply = null
+                        // Full-page image/return navigation replaces the content script. Reconnect only
+                        // on the same selected provider and verify the expected semantic page state.
                         main.postDelayed({
-                            if (automationPort == null && captureAtDisconnect != null && learningCaptureId == captureAtDisconnect) {
-                                cancelDownloadLearning("The automation channel did not reconnect on the provider page.")
+                            if (automationPort == null) {
+                                if (captureAtDisconnect != null && learningCaptureId == captureAtDisconnect) {
+                                    cancelDownloadLearning("The automation channel did not reconnect on the provider page.")
+                                }
+                                if (runAtDisconnect != null && automationRun === runAtDisconnect) {
+                                    failAutomationRun(runAtDisconnect, "The provider automation channel did not reconnect.")
+                                }
                             }
                         }, 2_000)
                     }
@@ -265,6 +279,12 @@ class GeckoProviderHost(
         learningCaptureId?.let { id ->
             learningSequence = 0
             automationPort?.postMessage(JSONObject().put("command", "capture-start").put("captureId", id))
+        }
+        automationRun?.let { run ->
+            if (run.epoch == epoch && origin == automationOrigin) {
+                automationPort?.postMessage(JSONObject().put("command", "replay-start").put("replayId", run.id))
+                run.expectedState?.let { expected -> requestExpectedState(run, expected) }
+            }
         }
     }
 
