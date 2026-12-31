@@ -371,16 +371,17 @@ class GeckoProviderHost(
                         if (learningAwaitingReturn) return
                         val state = data.optJSONObject("pageState")
                             ?: return cancelDownloadLearning("The browser reported invalid page state.")
-                        if (!hasOnlyKeys(state, setOf("ready", "dialogPresent", "historyAvailable", "singleImageView"))) {
+                        if (!hasOnlyKeys(state, setOf("ready", "dialogPresent", "historyAvailable", "singleImageView", "menuPresent"))) {
                             return cancelDownloadLearning("The browser reported unexpected page-state fields.")
                         }
                         val ready = state.opt("ready") as? Boolean ?: return cancelDownloadLearning("Invalid page readiness state.")
                         val dialog = state.opt("dialogPresent") as? Boolean ?: return cancelDownloadLearning("Invalid dialog state.")
                         val history = state.opt("historyAvailable") as? Boolean ?: return cancelDownloadLearning("Invalid history state.")
                         val singleImage = state.opt("singleImageView") as? Boolean ?: return cancelDownloadLearning("Invalid image-view state.")
+                        val menu = state.opt("menuPresent") as? Boolean ?: return cancelDownloadLearning("Invalid menu state.")
                         learningObservations += WorkflowObservation(
                             ObservationKind.PAGE_STATE,
-                            pageState = PageState(ready, dialog, history, singleImage),
+                            pageState = PageState(ready, dialog, history, singleImage, menu),
                         )
                     }
                     else -> cancelDownloadLearning("The browser reported an unsupported observation.")
@@ -456,7 +457,7 @@ class GeckoProviderHost(
                 val ok = data.opt("ok") as? Boolean ?: return failAutomationRun(run, "The page-state result was malformed.")
                 val stateJson = data.optJSONObject("pageState")
                     ?: return failAutomationRun(run, "The page-state result was missing.")
-                if (!hasOnlyKeys(stateJson, setOf("ready", "dialogPresent", "historyAvailable", "singleImageView"))) {
+                if (!hasOnlyKeys(stateJson, setOf("ready", "dialogPresent", "historyAvailable", "singleImageView", "menuPresent"))) {
                     return failAutomationRun(run, "The page-state result contained unexpected fields.")
                 }
                 val state = PageState(
@@ -464,6 +465,7 @@ class GeckoProviderHost(
                     stateJson.opt("dialogPresent") as? Boolean ?: return failAutomationRun(run, "The dialog state was invalid."),
                     stateJson.opt("historyAvailable") as? Boolean ?: return failAutomationRun(run, "The history state was invalid."),
                     stateJson.opt("singleImageView") as? Boolean ?: return failAutomationRun(run, "The image-view state was invalid."),
+                    stateJson.opt("menuPresent") as? Boolean ?: return failAutomationRun(run, "The menu state was invalid."),
                 )
                 run.stateTimeout?.let(main::removeCallbacks)
                 run.stateTimeout = null
@@ -893,7 +895,8 @@ class GeckoProviderHost(
                     .put("expectedState", JSONObject().put("ready", expected.ready)
                         .put("dialogPresent", expected.dialogPresent)
                         .put("historyAvailable", expected.historyAvailable)
-                        .put("singleImageView", expected.singleImageView)),
+                        .put("singleImageView", expected.singleImageView)
+                        .put("menuPresent", expected.menuPresent)),
             )
         }.isSuccess
         if (!sent) {
