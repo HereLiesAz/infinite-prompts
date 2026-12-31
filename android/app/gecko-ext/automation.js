@@ -11,6 +11,8 @@
   let active = false;
   let captureId = null;
   let sequence = 0;
+  let targetingId = null;
+  let replayId = null;
 
   function roleOf(node) {
     const explicit = node.getAttribute("role");
@@ -22,8 +24,7 @@
     return tag;
   }
 
-  function descriptor(node) {
-    const image = node.tagName === "IMG" ? node : node.querySelector("img");
+  function semanticPart(node) {
     const label = node.getAttribute("aria-label") || node.getAttribute("title") ||
       (node.tagName === "IMG" ? node.getAttribute("alt") : null);
     const testId = node.getAttribute("data-testid");
@@ -31,10 +32,36 @@
       tag: node.tagName.toLowerCase(),
       role: roleOf(node),
       accessibleName: label ? label.trim().slice(0, 100) : null,
-      testId: testId ? testId.trim().slice(0, 80) : null,
-      imageAlt: image && image.getAttribute("alt") ? image.getAttribute("alt").trim().slice(0, 100) : null,
-      containsImage: !!image
+      testId: testId ? testId.trim().slice(0, 80) : null
     };
+  }
+
+  function descriptor(node) {
+    const image = node.tagName === "IMG" ? node : node.querySelector("img");
+    const ancestors = [];
+    for (let parent = node.parentElement; parent && ancestors.length < 4; parent = parent.parentElement) {
+      ancestors.push(semanticPart(parent));
+    }
+    return {
+      ...semanticPart(node),
+      imageAlt: image && image.getAttribute("alt") ? image.getAttribute("alt").trim().slice(0, 100) : null,
+      containsImage: !!image,
+      ancestors
+    };
+  }
+
+  function isImageChoice(target) {
+    return !!target && (target.containsImage || target.tag === "img" || target.role === "img");
+  }
+
+  function isDownloadControl(target) {
+    return !!target && /download/i.test((target.accessibleName || "") + " " + (target.testId || "")) &&
+      (target.tag === "button" || target.tag === "a" || target.role === "button" || target.role === "link");
+  }
+
+  function isReturnControl(target) {
+    return !!target && /\\b(back|close|return)\\b/i.test((target.accessibleName || "") + " " + (target.testId || "")) &&
+      (target.tag === "button" || target.tag === "a" || target.role === "button" || target.role === "link");
   }
 
   function pageState() {
@@ -70,12 +97,19 @@
 
   function matches(node, wanted) {
     const actual = descriptor(node);
-    return actual.tag === wanted.tag &&
-      actual.role === wanted.role &&
-      actual.accessibleName === wanted.accessibleName &&
-      actual.testId === wanted.testId &&
-      actual.imageAlt === wanted.imageAlt &&
-      actual.containsImage === wanted.containsImage;
+    if (actual.tag !== wanted.tag ||
+        actual.role !== wanted.role ||
+        actual.accessibleName !== wanted.accessibleName ||
+        actual.testId !== wanted.testId ||
+        actual.imageAlt !== wanted.imageAlt ||
+        actual.containsImage !== wanted.containsImage ||
+        !Array.isArray(wanted.ancestors) ||
+        actual.ancestors.length !== wanted.ancestors.length) return false;
+    return actual.ancestors.every((part, index) => {
+      const expected = wanted.ancestors[index];
+      return part.tag === expected.tag && part.role === expected.role &&
+        part.accessibleName === expected.accessibleName && part.testId === expected.testId;
+    });
   }
 
   function resolveTarget(wanted) {
@@ -87,32 +121,85 @@
   }
 
   port.onMessage.addListener(message => {
-    if (!message || typeof message !== "object") return;
-    if (message.command === "capture-start" && typeof message.captureId === "string") {
+    if (!message || typeof message !== "object" || typeof message.command !== "string") return;
+    if (message.command === "capture-start" && typeof message.captureId === "string" && message.captureId.length <= 80) {
       active = true;
-      captureId = message.captureId.slice(0, 80);
+      captureId = message.captureId;
       sequence = 0;
       report("page-state", { pageState: pageState() });
       port.postMessage({ type: "command-result", captureId, command: "capture-start", ok: true });
       return;
     }
-    if (message.command === "capture-stop") {
+    if (message.command === "capture-stop" && message.captureId === captureId) {
       const stoppedId = captureId;
       active = false;
       captureId = null;
       port.postMessage({ type: "command-result", captureId: stoppedId, command: "capture-stop", ok: true });
       return;
     }
-    if (message.command === "activate" && active && message.captureId === captureId) {
-      const node = resolveTarget(message.target);
-      if (!node) {
-        port.postMessage({ type: "command-result", captureId, command: "activate", ok: false, reason: "Target was missing or ambiguous." });
+    if (message.command === "targeting-start" && typeof message.targetingId === "string" && message.targetingId.length <= 80) {
+      targetingId = message.targetingId;
+      port.postMessage({ type: "command-result", targetingId, command: "targeting-start", ok: true });
+      return;
+    }
+    if (message.command === "targeting-stop" && message.targetingId === targetingId) {
+      const stoppedId = targetingId;
+      targetingId = null;
+      port.postMessage({ type: "command-result", targetingId: stoppedId, command: "targeting-stop", ok: true });
+      return;
+    }
+    if (message.command === "inspect-at-point" && targetingId && message.targetingId === targetingId) {
+      const requestId = typeof message.requestId === "string" ? message.requestId.slice(0, 80) : "";
+      const x = Number(message.x);
+      const y = Number(message.y);
+      if (!requestId || !Number.isFinite(x) || !Number.isFinite(y) || x < 0 || x >= 1 || y < 0 || y >= 1) {
+        port.postMessage({ type: "target-result", targetingId, requestId, ok: false });
         return;
       }
-      // Synthetic activation may be rejected by a site requiring a trusted user gesture.
-      // The host must wait for an actual native download completion before advancing.
-      node.click();
-      port.postMessage({ type: "command-result", captureId, command: "activate", ok: true });
+      const raw = document.elementFromPoint(Math.floor(x * innerWidth), Math.floor(y * innerHeight));
+      const node = raw instanceof Element ? raw.closest("button,a,[role='button'],[role='link'],img") : null;
+      const target = node ? descriptor(node) : null;
+      if (!isImageChoice(target)) {
+        port.postMessage({ type: "target-result", targetingId, requestId, ok: false });
+        return;
+      }
+      const candidates = document.querySelectorAll("button,a,[role='button'],[role='link'],img");
+      let matchesCount = 0;
+      for (const candidate of candidates) if (matches(candidate, target)) matchesCount++;
+      if (matchesCount !== 1) {
+        port.postMessage({ type: "target-result", targetingId, requestId, ok: false, ambiguous: true });
+        return;
+      }
+      port.postMessage({ type: "target-result", targetingId, requestId, ok: true, target });
+      return;
     }
+    if (message.command === "replay-start" && typeof message.replayId === "string" && message.replayId.length <= 80) {
+      replayId = message.replayId;
+      port.postMessage({ type: "command-result", replayId, command: "replay-start", ok: true });
+      return;
+    }
+    if (message.command === "replay-stop" && message.replayId === replayId) {
+      const stoppedId = replayId;
+      replayId = null;
+      port.postMessage({ type: "command-result", replayId: stoppedId, command: "replay-stop", ok: true });
+      return;
+    }
+    const command = message.command;
+    if (!replayId || message.replayId !== replayId ||
+        !["activate-image", "activate-download", "activate-return"].includes(command)) return;
+    const node = resolveTarget(message.target);
+    const target = node ? descriptor(node) : null;
+    const permitted =
+      command === "activate-image" ? isImageChoice(target) :
+      command === "activate-download" ? isDownloadControl(target) :
+      isReturnControl(target);
+    if (!node || !permitted) {
+      port.postMessage({ type: "command-result", replayId, command, ok: false, reason: "Target was missing, ambiguous, or not valid for this operation." });
+      return;
+    }
+    // This acknowledgement only confirms a unique semantic target was activated.
+    // Native code must await a non-empty native download before marking an item complete.
+    node.click();
+    port.postMessage({ type: "command-result", replayId, command, ok: true });
   });
 })();
