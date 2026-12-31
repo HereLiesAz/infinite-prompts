@@ -155,8 +155,6 @@ data class OrbContext(
     val hasUnlinkedDownload: Boolean = false,
     val hasDispatch: Boolean = false,
     val hasDownload: Boolean = false,
-    val learningDownloader: Boolean = false,
-    val desktopMode: Boolean = false,
     val studyRunning: Boolean = false,
     val hasBlind: Boolean = false,
     val hasKey: Boolean = false,
@@ -170,6 +168,8 @@ data class OrbContext(
     val hasFeedback: Boolean = false,
     val reviewingImage: Boolean = false,
     val imageVote: Int? = null,
+    val learningDownloader: Boolean = false,
+    val desktopMode: Boolean = false,
 )
 
 /** Stable visual state for the orb's 0.10.1 morph pipeline, ordered from most specific task to its host. */
