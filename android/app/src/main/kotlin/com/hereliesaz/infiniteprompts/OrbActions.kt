@@ -86,6 +86,7 @@ enum class OrbAction(val label: String, val weight: ConveyWeight, val icon: Imag
     LearnDownloader("Learn this site's downloader", ConveyWeight.Secondary, Icons.Filled.Download),
     CancelLearning("Cancel downloader learning", ConveyWeight.Secondary, Icons.Filled.Delete, destructive = true),
     DesktopView("Switch to desktop view", ConveyWeight.Secondary, Icons.Filled.Language),
+    ChooseDownloadFolder("Choose download folder", ConveyWeight.Secondary, Icons.Filled.Download),
     RunStudy("Run the artistic quality study", ConveyWeight.Secondary, Icons.Filled.PlayArrow),
     ExportBlind("Export the study's blind packet", ConveyWeight.Secondary, Icons.Filled.FileDownload),
     ExportKey("Export the study's private key", ConveyWeight.Secondary, Icons.Filled.Key),
@@ -213,6 +214,7 @@ fun orbActions(c: OrbContext): List<OrbEntry> {
             if (c.providerOpen) {
                 for (u in c.bookmarks) add(OrbEntry(OrbAction.OpenBookmark, u, "Open ${bookmarkLabel(u)}"))
                 add(e(OrbAction.SaveBookmark))
+                add(e(OrbAction.ChooseDownloadFolder))
             }
         }
         c.sending -> listOf(e(OrbAction.Sending))
