@@ -232,7 +232,7 @@ class GeckoProviderHost(
                 topLevel = p.sender.isTopLevel,
                 providerSelected = provider != null,
                 httpsOriginAllowed = origin != null && origin in Providers.allOrigins,
-                providerHostAllowed = provider != null && origin?.removePrefix("https://") in provider.hosts,
+                providerHostAllowed = provider != null && origin != null && origin.removePrefix("https://") in provider.hosts,
             )
         ) { p.disconnect(); return }
         automationPort?.let { previous ->
