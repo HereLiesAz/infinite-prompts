@@ -47,7 +47,7 @@ object DownloadWorkflowPlanner {
             return DownloadPlanResult.Rejected("The workflow still contains an unclassified control.")
         }
         val beforeImage = steps.subList(initialStateIndex + 1, imageIndex)
-        val beforeDownload = steps.subList(imageIndex + 1, downloadIndex)
+        val beforeDownload = steps.subList(focusedStateIndex + 1, downloadIndex)
         val allowedPreparatory = setOf(WorkflowStepKind.NAVIGATE, WorkflowStepKind.OPEN_MENU, WorkflowStepKind.WAIT_FOR_PAGE)
         if (beforeImage.any { it.kind !in allowedPreparatory } || beforeDownload.any { it.kind !in allowedPreparatory }) {
             return DownloadPlanResult.Rejected("The workflow contains an unsupported action before the download.")
