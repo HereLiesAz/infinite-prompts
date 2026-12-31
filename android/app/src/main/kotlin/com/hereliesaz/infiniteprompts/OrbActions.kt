@@ -195,6 +195,7 @@ fun orbActions(c: OrbContext): List<OrbEntry> {
             e(OrbAction.DislikeImage, if (c.imageVote == -1) "Disliked image; save review" else "Dislike selected image"),
             e(OrbAction.LinkImage), e(OrbAction.CloseImageReview),
         )
+        c.dialogOpen && c.sending -> listOf(e(OrbAction.Sending))
         c.dialogOpen && c.reviewingFeedback -> listOf(e(OrbAction.ReviewFeedback, "Close feedback"))
         c.dialogOpen && c.addingChunk -> listOf(e(OrbAction.Prompt, "Return to premise"))
         // The editor owns the orb action state as soon as it opens, before Compose reports text-field focus.
