@@ -200,6 +200,7 @@ fun PromptScreen(controller: PromptController, model: LocalModelHost, study: Stu
         reviewingFeedback = reviewingFeedback, hasFeedback = prompt.ratings.isNotEmpty() || evidence.photos.isNotEmpty() || prompt.canUndoFeedback,
         reviewingImage = imageDigest != null, imageVote = imageVote,
         learningDownloader = downloadLearning.phase == DownloadLearningStatus.Phase.CAPTURING_FIRST || downloadLearning.phase == DownloadLearningStatus.Phase.CAPTURING_SECOND,
+        supportsDownloadAutomation = host is DownloadAutomationHost,
         downloadPhase = downloadLearning.phase,
         hasCalibrationTarget = downloadLearning.calibrationTarget != null,
         selectedBatchImages = downloadLearning.selectedImages.size,
