@@ -303,12 +303,21 @@ class GeckoProviderHost(
                 }
             }
             "target-result" -> {
-                if (!hasOnlyKeys(data, setOf("type", "targetingId", "requestId", "ok", "target", "ambiguous")) ||
+                if (!hasOnlyKeys(data, setOf("type", "targetingId", "requestId", "ok", "target", "targetType", "ambiguous")) ||
                     data.opt("targetingId") != targetRequestId || data.opt("requestId") != targetRequestId
                 ) return
                 val ok = data.opt("ok") as? Boolean ?: false
                 val target = if (ok) parseSemanticTarget(data.optJSONObject("target")) else null
-                val accepted = target?.takeIf { it.isImageChoice() }
+                val accepted = target?.takeIf {
+                    it.isImageChoice() || it.tag in setOf("button", "a") || it.role in setOf("button", "link")
+                }
+                if (accepted != null) {
+                    val label = accepted.accessibleName ?: accepted.imageAlt ?: accepted.testId ?: accepted.tag
+                    _downloadLearning.value = _downloadLearning.value.copy(
+                        targetedElement = accepted,
+                        message = "Orb targeted: $label",
+                    )
+                }
                 val callback = targetReply
                 targetReply = null
                 targetRequestId = null
@@ -333,7 +342,8 @@ class GeckoProviderHost(
         val tag = value.opt("tag") as? String ?: return null
         val role = value.opt("role") as? String ?: return null
         val tags = setOf("a", "button", "img", "div", "span", "main", "section", "li", "ul", "article", "figure", "nav")
-        if (tag !in tags || role !in tags) return null
+        val roles = tags + setOf("group", "list", "listitem", "region", "dialog", "navigation", "presentation", "generic")
+        if (tag !in tags || role !in roles) return null
         fun safe(key: String, max: Int): String? {
             val raw = value.opt(key) as? String ?: return null
             if (raw.isEmpty()) return null
@@ -357,10 +367,9 @@ class GeckoProviderHost(
         val containsImage = value.opt("containsImage") as? Boolean ?: return null
         val ancestorsJson = value.opt("ancestors") as? JSONArray ?: return null
         if (ancestorsJson.length() > 4) return null
-        val ancestors = buildList {
-            for (index in 0 until ancestorsJson.length()) {
-                add(parseSemanticAnchor(ancestorsJson.optJSONObject(index)) ?: return null)
-            }
+        val ancestors = mutableListOf<SemanticAnchor>()
+        for (index in 0 until ancestorsJson.length()) {
+            ancestors += parseSemanticAnchor(ancestorsJson.optJSONObject(index)) ?: return null
         }
         return SemanticTarget(
             tag, role, safe("accessibleName", 100), safe("testId", 80),
@@ -368,7 +377,7 @@ class GeckoProviderHost(
         )
     }
 
-    override fun inspectImageAt(point: ComposerTarget, onResult: (SemanticTarget?) -> Unit) {
+    override fun inspectPageElementAt(point: ComposerTarget, onResult: (SemanticTarget?) -> Unit) {
         val provider = current
         val channel = automationPort
         if (!authorized || provider == null || channel == null ||
