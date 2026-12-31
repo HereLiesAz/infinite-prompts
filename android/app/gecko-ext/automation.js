@@ -88,6 +88,8 @@
     // Labels are optional: a user click can still identify a unique unlabeled button through its semantic ancestry.
     const isBack = /\b(back|close|return)\b/i.test((target.accessibleName || "") + " " + (target.testId || ""));
     report(isBack ? "back" : "activate", { target });
+    // Sample the coarse state after the site's own trusted click has settled, including SPA dialogs.
+    setTimeout(onPageState, 350);
   }
 
   function onPageState() { report("page-state", { pageState: pageState() }); }
