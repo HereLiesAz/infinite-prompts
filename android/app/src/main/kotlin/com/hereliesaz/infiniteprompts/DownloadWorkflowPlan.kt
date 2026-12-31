@@ -50,6 +50,9 @@ object DownloadWorkflowPlanner {
             return DownloadPlanResult.Rejected("The workflow still contains an unclassified control.")
         }
         val beforeImage = steps.subList(initialStateIndex + 1, imageIndex)
+        if (beforeImage.isNotEmpty()) {
+            return DownloadPlanResult.Rejected("Start the workflow on the image listing; no pre-image navigation is replayed.")
+        }
         val beforeDownload = steps.subList(focusedStateIndex + 1, downloadIndex)
         val allowedPreparatory = setOf(WorkflowStepKind.NAVIGATE, WorkflowStepKind.OPEN_MENU, WorkflowStepKind.WAIT_FOR_PAGE)
         if (beforeImage.any { it.kind !in allowedPreparatory } || beforeDownload.any { it.kind !in allowedPreparatory }) {
