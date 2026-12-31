@@ -124,6 +124,7 @@ class GeckoProviderHost(
         var stateTimeout: Runnable? = null,
         var commandRequestId: String? = null,
         var commandName: String? = null,
+        var commandReply: ((Boolean) -> Unit)? = null,
         var commandTimeout: Runnable? = null,
         var awaitingDownload: Boolean = false,
         var downloadAcknowledged: Boolean = false,
