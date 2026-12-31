@@ -484,6 +484,413 @@ class GeckoProviderHost(
         }, 2_500)
     }
 
+    override fun validateDownloadWorkflow(): Boolean {
+        val status = _downloadLearning.value
+        val target = status.calibrationTarget ?: return false
+        val learned = status.workflow?.steps?.firstOrNull { it.kind == WorkflowStepKind.SELECT_IMAGE }?.target
+        if (status.phase != DownloadLearningStatus.Phase.CALIBRATING || target == learned) return false
+        return startAutomationRun(listOf(target), calibration = true)
+    }
+
+    override fun beginBatchSelection(): Boolean {
+        val status = _downloadLearning.value
+        if (status.phase != DownloadLearningStatus.Phase.READY) return false
+        _downloadLearning.value = status.copy(
+            phase = DownloadLearningStatus.Phase.SELECTING_BATCH,
+            selectedImages = emptyList(),
+            targetedElement = null,
+            completedItems = 0,
+            totalItems = 0,
+            failedIndex = null,
+            message = "Drop the Orb onto each image to add it to the batch.",
+        )
+        return true
+    }
+
+    override fun clearBatchSelection() {
+        val status = _downloadLearning.value
+        if (status.phase == DownloadLearningStatus.Phase.SELECTING_BATCH) {
+            _downloadLearning.value = status.copy(
+                selectedImages = emptyList(),
+                targetedElement = null,
+                message = "Batch selection cleared. Drop the Orb onto images to select them.",
+            )
+        }
+    }
+
+    override fun runBatch(): Boolean {
+        val status = _downloadLearning.value
+        if (status.phase != DownloadLearningStatus.Phase.SELECTING_BATCH || status.selectedImages.isEmpty()) return false
+        return startAutomationRun(status.selectedImages, calibration = false)
+    }
+
+    override fun retryFailedBatchItem(): Boolean {
+        val status = _downloadLearning.value
+        val failed = status.failedIndex ?: return false
+        if (status.phase != DownloadLearningStatus.Phase.FAILED || status.selectedImages.isEmpty()) return false
+        return startAutomationRun(status.selectedImages, calibration = false, startIndex = failed, completedBefore = status.completedItems)
+    }
+
+    override fun skipFailedBatchItem(): Boolean {
+        val status = _downloadLearning.value
+        val failed = status.failedIndex ?: return false
+        if (status.phase != DownloadLearningStatus.Phase.FAILED) return false
+        val next = failed + 1
+        val completed = status.completedItems + 1
+        if (next >= status.selectedImages.size) {
+            _downloadLearning.value = status.copy(
+                phase = DownloadLearningStatus.Phase.COMPLETE,
+                completedItems = completed,
+                message = "Batch finished. " + completed + " of " + status.selectedImages.size + " images completed; the failed item was skipped.",
+                failedIndex = null,
+            )
+            return true
+        }
+        return startAutomationRun(status.selectedImages, calibration = false, startIndex = next, completedBefore = completed)
+    }
+
+    private fun startAutomationRun(
+        targets: List<SemanticTarget>,
+        calibration: Boolean,
+        startIndex: Int = 0,
+        completedBefore: Int = 0,
+    ): Boolean {
+        val provider = current ?: return false
+        val status = _downloadLearning.value
+        val workflow = status.workflow ?: return false
+        val channel = automationPort ?: return false
+        if (!authorized || !Providers.onProviderHost(provider, url) || originOf(url) != workflow.providerOrigin ||
+            automationSession !== session || automationEpoch != epoch || automationProviderId != provider.id ||
+            targets.isEmpty() || targets.any { !it.isImageChoice() } ||
+            targets.distinct().size != targets.size || startIndex !in targets.indices
+        ) return false
+        val learnedTarget = workflow.steps.firstOrNull { it.kind == WorkflowStepKind.SELECT_IMAGE }?.target
+        if (targets.any { it == learnedTarget }) return false
+        val plan = when (val result = DownloadWorkflowPlanner.create(workflow)) {
+            is DownloadPlanResult.Success -> result.plan
+            is DownloadPlanResult.Rejected -> {
+                _downloadLearning.value = status.copy(message = result.reason)
+                return false
+            }
+        }
+        if (automationRun != null) return false
+        val run = AutomationRun(
+            id = java.util.UUID.randomUUID().toString(),
+            epoch = epoch,
+            targets = targets,
+            plan = plan,
+            calibration = calibration,
+            index = startIndex,
+            completedBefore = completedBefore,
+        )
+        automationRun = run
+        _downloadLearning.value = status.copy(
+            phase = if (calibration) DownloadLearningStatus.Phase.RUNNING_CALIBRATION else DownloadLearningStatus.Phase.RUNNING_BATCH,
+            completedItems = completedBefore,
+            totalItems = targets.size,
+            failedIndex = null,
+            message = if (calibration) "Validating the learned workflow on a third image."
+                else "Downloading image " + (startIndex + 1) + " of " + targets.size + ".",
+        )
+        val started = runCatching {
+            channel.postMessage(JSONObject().put("command", "replay-start").put("replayId", run.id))
+        }.isSuccess
+        if (!started) {
+            clearAutomationRun(run)
+            _downloadLearning.value = _downloadLearning.value.copy(
+                phase = if (calibration) DownloadLearningStatus.Phase.CALIBRATING else DownloadLearningStatus.Phase.FAILED,
+                message = "The automation channel could not start replay.",
+                failedIndex = if (calibration) null else startIndex,
+            )
+            return false
+        }
+        runCurrentTarget(run)
+        return true
+    }
+
+    private fun runCurrentTarget(run: AutomationRun) {
+        if (automationRun !== run || run.epoch != epoch) return
+        if (run.index >= run.targets.size) {
+            finishAutomationRun(run)
+            return
+        }
+        run.awaitingDownload = false
+        run.downloadAcknowledged = false
+        run.downloadReceived = false
+        requestExpectedState(run, run.plan.initialState) {
+            executePreparationSteps(run, run.plan.beforeImage, 0) {
+                activateAndWait(run, "activate-image", run.targets[run.index], run.plan.focusedState) {
+                    executePreparationSteps(run, run.plan.beforeDownload, 0) {
+                        activateDownloadForRun(run)
+                    }
+                }
+            }
+        }
+    }
+
+    private fun executePreparationSteps(
+        run: AutomationRun,
+        steps: List<WorkflowStep>,
+        index: Int,
+        onComplete: () -> Unit,
+    ) {
+        if (automationRun !== run) return
+        if (index >= steps.size) return onComplete()
+        val step = steps[index]
+        when (step.kind) {
+            WorkflowStepKind.WAIT_FOR_PAGE -> {
+                val expected = step.expectedState ?: return failAutomationRun(run, "A required page state was incomplete.")
+                requestExpectedState(run, expected) { executePreparationSteps(run, steps, index + 1, onComplete) }
+            }
+            WorkflowStepKind.NAVIGATE, WorkflowStepKind.OPEN_MENU -> {
+                val target = step.target ?: return failAutomationRun(run, "A required navigation control was missing.")
+                val command = if (step.kind == WorkflowStepKind.NAVIGATE) "activate-navigation" else "activate-menu"
+                val nextWait = (index + 1 until steps.size).firstOrNull { steps[it].kind == WorkflowStepKind.WAIT_FOR_PAGE }
+                if (nextWait == index + 1) {
+                    val expected = steps[nextWait].expectedState
+                        ?: return failAutomationRun(run, "A navigation state was incomplete.")
+                    activateAndWait(run, command, target, expected) {
+                        executePreparationSteps(run, steps, nextWait + 1, onComplete)
+                    }
+                } else {
+                    sendAutomationCommand(run, command, target) { ok ->
+                        if (!ok) failAutomationRun(run, "The site's navigation control could not be activated.")
+                        else executePreparationSteps(run, steps, index + 1, onComplete)
+                    }
+                }
+            }
+            else -> failAutomationRun(run, "The inferred workflow contains an unsupported preparation step.")
+        }
+    }
+
+    private fun activateAndWait(
+        run: AutomationRun,
+        command: String,
+        target: SemanticTarget,
+        expected: PageState,
+        onComplete: () -> Unit,
+    ) {
+        run.expectedState = expected
+        run.resumeAfterState = onComplete
+        sendAutomationCommand(run, command, target) { ok ->
+            if (!ok) failAutomationRun(run, "The site's " + command.removePrefix("activate-") + " control could not be uniquely resolved.")
+            else requestExpectedState(run, expected)
+        }
+    }
+
+    private fun activateDownloadForRun(run: AutomationRun) {
+        if (automationRun !== run) return
+        run.awaitingDownload = true
+        run.downloadAcknowledged = false
+        run.downloadReceived = false
+        val timeout = Runnable {
+            if (automationRun === run && run.awaitingDownload && !run.downloadReceived) {
+                failAutomationRun(run, "The site's download action did not produce a native image download.")
+            }
+        }
+        run.downloadTimeout = timeout
+        main.postDelayed(timeout, 25_000)
+        sendAutomationCommand(run, "activate-download", run.plan.downloadTarget) { ok ->
+            if (!ok) {
+                failAutomationRun(run, "The site's download control could not be activated.")
+            } else {
+                run.downloadAcknowledged = true
+                if (run.downloadReceived) completeNativeDownload(run)
+            }
+        }
+    }
+
+    private fun onNativeDownloadForRun(run: AutomationRun) {
+        if (automationRun !== run || !run.awaitingDownload) return
+        run.downloadReceived = true
+        // A real native image response is stronger evidence than the extension's activation acknowledgement.
+        run.downloadAcknowledged = true
+        completeNativeDownload(run)
+    }
+
+    private fun completeNativeDownload(run: AutomationRun) {
+        if (automationRun !== run || !run.awaitingDownload || !run.downloadReceived || !run.downloadAcknowledged) return
+        run.awaitingDownload = false
+        run.downloadTimeout?.let(main::removeCallbacks)
+        run.downloadTimeout = null
+        val returnTarget = run.plan.returnTarget
+        if (returnTarget != null) {
+            activateAndWait(run, "activate-return", returnTarget, run.plan.initialState) {
+                completeAutomationItem(run)
+            }
+        } else {
+            if (!canGoBack()) return failAutomationRun(run, "The learned workflow needs browser history to return to the image list.")
+            run.expectedState = run.plan.initialState
+            run.resumeAfterState = { completeAutomationItem(run) }
+            session.goBack()
+            requestExpectedState(run, run.plan.initialState)
+        }
+    }
+
+    private fun completeAutomationItem(run: AutomationRun) {
+        if (automationRun !== run) return
+        run.completedBefore += 1
+        run.index += 1
+        _downloadLearning.value = _downloadLearning.value.copy(
+            completedItems = run.completedBefore,
+            message = if (run.calibration) "Third-image calibration download verified." else
+                "Downloaded " + run.completedBefore + " of " + run.targets.size + " selected images.",
+        )
+        runCurrentTarget(run)
+    }
+
+    private fun requestExpectedState(run: AutomationRun, expected: PageState, onComplete: (() -> Unit)? = null) {
+        if (automationRun !== run) return
+        if (onComplete != null) run.resumeAfterState = onComplete
+        run.expectedState = expected
+        val channel = automationPort ?: return
+        if (run.stateRequestId != null) return
+        val requestId = java.util.UUID.randomUUID().toString()
+        run.stateRequestId = requestId
+        val timeout = Runnable {
+            if (automationRun === run && run.stateRequestId == requestId) {
+                run.stateRequestId = null
+                failAutomationRun(run, "The page did not reach the expected state.")
+            }
+        }
+        run.stateTimeout = timeout
+        main.postDelayed(timeout, 10_000)
+        val sent = runCatching {
+            channel.postMessage(
+                JSONObject().put("command", "wait-for-page-state")
+                    .put("replayId", run.id).put("requestId", requestId)
+                    .put("expectedState", JSONObject().put("ready", expected.ready)
+                        .put("dialogPresent", expected.dialogPresent)
+                        .put("historyAvailable", expected.historyAvailable)),
+            )
+        }.isSuccess
+        if (!sent) {
+            main.removeCallbacks(timeout)
+            run.stateTimeout = null
+            run.stateRequestId = null
+            failAutomationRun(run, "The page-state request could not be sent.")
+        }
+    }
+
+    private fun sendAutomationCommand(
+        run: AutomationRun,
+        command: String,
+        target: SemanticTarget,
+        onResult: (Boolean) -> Unit,
+    ) {
+        if (automationRun !== run) return
+        val channel = automationPort ?: return failAutomationRun(run, "The page automation channel is disconnected.")
+        val requestId = java.util.UUID.randomUUID().toString()
+        run.commandRequestId = requestId
+        run.commandName = command
+        run.commandReply = onResult
+        val timeout = Runnable {
+            if (automationRun === run && run.commandRequestId == requestId) {
+                run.commandRequestId = null
+                run.commandName = null
+                run.commandReply = null
+                if (run.awaitingDownload) {
+                    // The native response is the success signal; it may arrive after the DOM acknowledgement timeout.
+                    return@Runnable
+                }
+                if (run.expectedState != null) requestExpectedState(run, run.expectedState!!)
+                else failAutomationRun(run, "The site did not acknowledge the semantic action.")
+            }
+        }
+        run.commandTimeout = timeout
+        main.postDelayed(timeout, 4_000)
+        val sent = runCatching {
+            channel.postMessage(
+                JSONObject().put("command", command).put("replayId", run.id)
+                    .put("requestId", requestId).put("target", semanticTargetJson(target)),
+            )
+        }.isSuccess
+        if (!sent) {
+            main.removeCallbacks(timeout)
+            run.commandTimeout = null
+            run.commandRequestId = null
+            run.commandName = null
+            run.commandReply = null
+            failAutomationRun(run, "The semantic action could not be sent.")
+        }
+    }
+
+    private fun semanticTargetJson(target: SemanticTarget): JSONObject {
+        val ancestors = JSONArray()
+        target.ancestors.forEach { anchor ->
+            ancestors.put(
+                JSONObject().put("tag", anchor.tag).put("role", anchor.role)
+                    .put("accessibleName", anchor.accessibleName).put("testId", anchor.testId),
+            )
+        }
+        return JSONObject().put("tag", target.tag).put("role", target.role)
+            .put("accessibleName", target.accessibleName).put("testId", target.testId)
+            .put("imageAlt", target.imageAlt).put("containsImage", target.containsImage)
+            .put("ancestors", ancestors)
+    }
+
+    private fun clearAutomationRun(run: AutomationRun) {
+        if (automationRun !== run) return
+        run.stateTimeout?.let(main::removeCallbacks)
+        run.commandTimeout?.let(main::removeCallbacks)
+        run.downloadTimeout?.let(main::removeCallbacks)
+        runCatching { automationPort?.postMessage(JSONObject().put("command", "replay-stop").put("replayId", run.id)) }
+        run.stateRequestId = null
+        run.commandRequestId = null
+        run.commandReply = null
+        run.expectedState = null
+        run.resumeAfterState = null
+        automationRun = null
+    }
+
+    private fun failAutomationRun(run: AutomationRun, reason: String) {
+        if (automationRun !== run) return
+        clearAutomationRun(run)
+        val status = _downloadLearning.value
+        _downloadLearning.value = if (run.calibration) {
+            status.copy(
+                phase = DownloadLearningStatus.Phase.CALIBRATING,
+                targetedElement = run.targets.firstOrNull(),
+                calibrationTarget = run.targets.firstOrNull(),
+                message = reason,
+            )
+        } else {
+            status.copy(
+                phase = DownloadLearningStatus.Phase.FAILED,
+                completedItems = run.completedBefore,
+                totalItems = run.targets.size,
+                failedIndex = run.index,
+                message = reason + " Retry, skip, or cancel this item.",
+            )
+        }
+    }
+
+    private fun finishAutomationRun(run: AutomationRun) {
+        if (automationRun !== run) return
+        clearAutomationRun(run)
+        val status = _downloadLearning.value
+        _downloadLearning.value = if (run.calibration) {
+            status.copy(
+                phase = DownloadLearningStatus.Phase.READY,
+                calibrationTarget = null,
+                targetedElement = null,
+                selectedImages = emptyList(),
+                completedItems = 0,
+                totalItems = 0,
+                failedIndex = null,
+                message = "Third image validated. Select images for a batch.",
+            )
+        } else {
+            status.copy(
+                phase = DownloadLearningStatus.Phase.COMPLETE,
+                completedItems = run.completedBefore,
+                totalItems = run.targets.size,
+                failedIndex = null,
+                message = "Batch complete: " + run.completedBefore + " images downloaded.",
+            )
+        }
+    }
+
     private fun armLearningTimeout(captureId: String) {
         learningTimeout?.let(main::removeCallbacks)
         val timeout = Runnable {
