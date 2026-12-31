@@ -145,12 +145,11 @@ fun PromptScreen(controller: PromptController, model: LocalModelHost, study: Stu
     var choosingImagePrompt by remember { mutableStateOf(false) }
     // The orb's center follows the active task: provider, premise editing, feedback, or image review.
     // Convey 0.10.1 morphs between these keyed arbitrary icons; the app icon remains its separate face.
-    val workflowIconKey = when {
-        imageDigest != null -> "image-review"
-        reviewingFeedback -> "feedback-review"
-        orb.dialogOpen -> "premise-editor"
-        else -> "provider"
-    }
+    val workflowIconKey = orbWorkflowIconKey(
+        imageReviewActive = imageDigest != null,
+        feedbackReviewActive = reviewingFeedback,
+        dialogOpen = orb.dialogOpen,
+    )
     val workflowIcon = remember(workflowIconKey, prompt.provider, providerIcon) {
         OrbIcon.Draw.keyed("workflow:$workflowIconKey:${prompt.provider}:${providerIcon?.let { System.identityHashCode(it) } ?: 0}") { ink ->
             when (workflowIconKey) {
