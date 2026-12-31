@@ -774,7 +774,6 @@ class GeckoProviderHost(
     private fun activateDownloadForRun(run: AutomationRun) {
         if (automationRun !== run) return
         run.awaitingDownload = true
-        run.downloadAcknowledged = false
         run.downloadReceived = false
         val timeout = Runnable {
             if (automationRun === run && run.awaitingDownload && !run.downloadReceived) {
