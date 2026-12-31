@@ -45,7 +45,7 @@ class OrbActionsTest {
         val scope = object : SaverScope {
             override fun canBeSaved(value: Any): Boolean = true
         }
-        val saved = with(scope) { OrbState.Saver.save(orb) }
+        val saved = with(OrbState.Saver) { scope.save(orb) }
         val restored = saved?.let { OrbState.Saver.restore(it) }
         assertEquals(expected, restored?.dropPoint)
     }
