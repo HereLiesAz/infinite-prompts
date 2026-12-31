@@ -267,8 +267,13 @@ class GeckoProviderHost(
                 if (!hasOnlyKeys(data, setOf("type", "captureId", "sequence", "kind", "target", "pageState")) ||
                     data.opt("captureId") != learningCaptureId
                 ) return
-                val sequence = (data.opt("sequence") as? Number)?.toInt()
+                val rawSequence = data.opt("sequence") as? Number
                     ?: return cancelDownloadLearning("The automation sequence was invalid.")
+                val sequenceLong = rawSequence.toLong()
+                if (rawSequence.toDouble() != sequenceLong.toDouble() ||
+                    sequenceLong !in 1..DownloadWorkflowInference.MAX_OBSERVATIONS.toLong()
+                ) return cancelDownloadLearning("The automation sequence was invalid.")
+                val sequence = sequenceLong.toInt()
                 if (sequence <= learningSequence || learningObservations.size >= DownloadWorkflowInference.MAX_OBSERVATIONS) {
                     cancelDownloadLearning("The observed interaction sequence was invalid or too long.")
                     return
@@ -328,7 +333,9 @@ class GeckoProviderHost(
             }
             "command-result" -> {
                 // Command acknowledgements are not evidence of a completed download.
-                if (!hasOnlyKeys(data, setOf("type", "captureId", "targetingId", "replayId", "command", "ok", "reason"))) {
+                if (!hasOnlyKeys(data, setOf("type", "captureId", "targetingId", "replayId", "command", "ok", "reason")) ||
+                    data.opt("command") !is String || data.opt("ok") !is Boolean
+                ) {
                     cancelDownloadLearning("The automation channel returned an unexpected command result.")
                 }
             }
@@ -398,12 +405,20 @@ class GeckoProviderHost(
                     automationPort === channel && originOf(url) == automationOrigin
             })
         }
-        channel.postMessage(JSONObject().put("command", "targeting-start").put("targetingId", requestId))
-        channel.postMessage(
-            JSONObject().put("command", "inspect-at-point")
-                .put("targetingId", requestId).put("requestId", requestId)
-                .put("x", point.x).put("y", point.y),
-        )
+        val sent = runCatching {
+            channel.postMessage(JSONObject().put("command", "targeting-start").put("targetingId", requestId))
+            channel.postMessage(
+                JSONObject().put("command", "inspect-at-point")
+                    .put("targetingId", requestId).put("requestId", requestId)
+                    .put("x", point.x).put("y", point.y),
+            )
+        }.isSuccess
+        if (!sent) {
+            targetRequestId = null
+            targetReply = null
+            onResult(null)
+            return
+        }
         main.postDelayed({
             if (targetRequestId == requestId) {
                 targetRequestId = null
