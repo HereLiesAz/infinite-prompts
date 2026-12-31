@@ -23,6 +23,9 @@ import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Language
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -51,10 +54,23 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.graphics.drawable.toBitmap
+import com.hereliesaz.conveyance.Act
+import com.hereliesaz.conveyance.ActEmphasis
+import com.hereliesaz.conveyance.ActState
+import com.hereliesaz.conveyance.ElementId
+import com.hereliesaz.conveyance.Gate
+import com.hereliesaz.conveyance.Outcome
+import com.hereliesaz.conveyance.Place
+import com.hereliesaz.conveyance.Refusal
+import com.hereliesaz.conveyance.SubjectId
 import compose.conveyance.foundation.ConveyChip
+import compose.conveyance.foundation.LocalConveyEscortRegistry
+import compose.conveyance.foundation.conveyGateLocation
 import compose.conveyance.orb.OrbBounds
 import compose.conveyance.orb.OrbDefaults
 import compose.conveyance.orb.OrbDialog
+import compose.conveyance.orb.OrbIcon
+import compose.conveyance.orb.orbBackdrop
 import compose.conveyance.orb.OrbShell
 import compose.conveyance.orb.OrbState
 import kotlinx.coroutines.coroutineScope
@@ -81,6 +97,7 @@ fun PromptScreen(controller: PromptController, model: LocalModelHost, study: Stu
     val focusManager = LocalFocusManager.current
     val keyboard = LocalSoftwareKeyboardController.current
     val orb = remember { OrbState() }
+    val escortRegistry = LocalConveyEscortRegistry.current
     val providerView by host.views.collectAsState()
     val popup by host.popup.collectAsState()
     // History is not observable; read it when the panel opens or the page reports something.
@@ -93,6 +110,13 @@ fun PromptScreen(controller: PromptController, model: LocalModelHost, study: Stu
     var saved by remember { mutableStateOf(bookmarks.all()) }
     val iconCache = remember(context) { BookmarkIcons(context.applicationContext) }
     val siteIcons by iconCache.icons.collectAsState()
+    val providerIcon = BookmarkIcons.origin(Providers.get(prompt.provider)?.url)?.let(siteIcons::get)
+    val providerBackdropIcon = remember(prompt.provider, providerIcon) {
+        OrbIcon.Draw.keyed("provider:${prompt.provider}:${providerIcon?.let { System.identityHashCode(it) } ?: 0}") { ink ->
+            if (providerIcon != null) Image(providerIcon.asImageBitmap(), contentDescription = null, modifier = Modifier.size(26.dp))
+            else Icon(Icons.Filled.Language, contentDescription = null, tint = ink)
+        }
+    }
     val iconLoad by host.iconLoads.collectAsState()
     val knownPages = Providers.all.values.map { it.url } + saved
     // Cache misses are fetched once when Places first opens. A successful main-page load refreshes only its own origin.
@@ -212,18 +236,84 @@ fun PromptScreen(controller: PromptController, model: LocalModelHost, study: Stu
         delay(200) // the page reflows to the full viewport
     }
 
+    suspend fun openProviderThroughAct() {
+        val act = Act.enter(
+            id = "provider.open",
+            place = Place.from("provider:${prompt.provider}", origin = ElementId("orb")),
+            emphasis = ActEmphasis.Heroic,
+            crossesNetwork = true,
+            perform = {
+                controller.workspace.open(prompt.provider)
+                Outcome.Done
+            },
+        )
+        if (act.engage() is ActState.Refused) controller.workspace.closeBrowser()
+    }
+
+    suspend fun confirmThroughAct() {
+        val composer = ElementId("provider.composer")
+        val providerPage = ElementId("provider.page")
+        val act = Act.alter(
+            id = "provider.confirm-sign-in",
+            subject = SubjectId("provider.session"),
+            property = "authorized",
+            target = composer,
+            requires = listOf(
+                Gate("composer.target", livesAt = providerPage) {
+                    controller.workspace.state.value.confirmEnabled && orbTarget() != null
+                },
+            ),
+            emphasis = ActEmphasis.Heroic,
+            crossesNetwork = true,
+            perform = {
+                val target = orbTarget()
+                if (target == null) Outcome.Failed(Refusal.Invalid)
+                else {
+                    host.selectComposerTarget(target)
+                    controller.workspace.confirm()
+                    Outcome.Done
+                }
+            },
+        )
+        when (val state = act.engage()) {
+            is ActState.Blocked -> escortRegistry.escortTo(state.gate.livesAt.value)
+            else -> Unit
+        }
+    }
+
+    suspend fun sendThroughAct(generateNew: Boolean) {
+        val composer = ElementId("provider.composer")
+        val providerPage = ElementId("provider.page")
+        val act = Act.send(
+            id = if (generateNew) "prompt.generate-and-send" else "prompt.send-current",
+            subject = SubjectId(if (generateNew) "generated-prompt" else "current-prompt"),
+            to = composer,
+            requires = listOf(
+                Gate("provider.confirmed", livesAt = providerPage) {
+                    controller.workspace.state.value.authorized &&
+                        controller.workspace.state.value.confirmEnabled && orbTarget() != null
+                },
+            ),
+            emphasis = ActEmphasis.Heroic,
+            perform = {
+                controller.send(generateNew = generateNew)
+                Outcome.Done
+            },
+        )
+        when (val state = act.engage()) {
+            is ActState.Blocked -> escortRegistry.escortTo(state.gate.livesAt.value)
+            else -> Unit
+        }
+    }
+
     fun perform(entry: OrbEntry) {
         when (entry.action) {
-            OrbAction.OpenProvider, OrbAction.Retry -> runCatching { controller.workspace.open(prompt.provider) }.onFailure { controller.workspace.closeBrowser() }
-            OrbAction.SignedIn -> if (ws.confirmEnabled) {
-                orbTarget()?.let { target ->
-                    host.selectComposerTarget(target)
-                    scope.launch { controller.workspace.confirm() }
-                }
-            }
+            OrbAction.OpenProvider -> scope.launch { openProviderThroughAct() }
+            OrbAction.Retry -> runCatching { controller.workspace.open(prompt.provider) }.onFailure { controller.workspace.closeBrowser() }
+            OrbAction.SignedIn -> scope.launch { confirmThroughAct() }
             // The composer point is a fraction of the page's viewport: the keyboard must be gone before it is used.
-            OrbAction.Generate -> scope.launch { settleViewport(); controller.send(generateNew = true) }
-            OrbAction.SendCurrent -> scope.launch { settleViewport(); controller.send(generateNew = false) }
+            OrbAction.Generate -> scope.launch { settleViewport(); sendThroughAct(generateNew = true) }
+            OrbAction.SendCurrent -> scope.launch { settleViewport(); sendThroughAct(generateNew = false) }
             // Every time the text area opens it shows a new premise (generated, never sent).
             OrbAction.Prompt -> if (addingChunk) { addingChunk = false } else { orb.openDialog(); scope.launch { controller.generateSelected(controller.workspace.session()) } }
             OrbAction.NewPrompt -> scope.launch { controller.generateSelected(controller.workspace.session()) }
@@ -284,7 +374,7 @@ fun PromptScreen(controller: PromptController, model: LocalModelHost, study: Stu
     Column(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).safeDrawingPadding()) {
         Guidance(guidance(ws, prompt.provider), prompt.provider)
         Box(Modifier.weight(1f).fillMaxWidth()) {
-            key(providerView) { ProviderPage(providerView, orb) { if (imageDigest != null) closeImageReview() else dropSequence++ } }
+            key(providerView) { ProviderPage(providerView, orb, providerBackdropIcon) { if (imageDigest != null) closeImageReview() else dropSequence++ } }
             OrbShell(
                 state = orb,
                 sheetClearance = 0.dp,
@@ -298,6 +388,7 @@ fun PromptScreen(controller: PromptController, model: LocalModelHost, study: Stu
                     entry.toButton(BookmarkIcons.origin(url)?.let(siteIcons::get))
                 },
                 face = { _ -> AppIcon() },
+                fillOpacity = 0.88f,
                 dialog = dialog,
                 onAction = { button ->
                     val entry = OrbEntry.of(button)
@@ -395,11 +486,13 @@ private fun AppIcon() {
 /** The page under the orb. Any touch on it fades the orb (a double tap on the orb brings it back); the touch is never consumed. */
 @SuppressLint("ClickableViewAccessibility")
 @Composable
-private fun ProviderPage(view: View, orb: OrbState, onTouch: () -> Unit) {
+private fun ProviderPage(view: View, orb: OrbState, backdropIcon: OrbIcon, onTouch: () -> Unit) {
     AndroidView(
         factory = { view },
         update = { it.setOnTouchListener { _, e -> if (e.actionMasked == MotionEvent.ACTION_DOWN) { onTouch(); orb.appTouched() }; false } },
-        modifier = Modifier.fillMaxSize().testTag("provider-web"),
+        modifier = Modifier.fillMaxSize().testTag("provider-web")
+            .orbBackdrop(orb, backdropIcon)
+            .conveyGateLocation(ElementId("provider.page")),
     )
 }
 

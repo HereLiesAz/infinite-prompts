@@ -65,4 +65,4 @@ No task is complete merely because a source file or planned workflow exists. Upd
 
 - Native orb image-review follow-up (2026-12-15): source implements a stable non-overlapping help strip, direct image drop targeting, signed prompt/image reviews, and persisted one-step undo. Full Android/Convey compilation, live-provider acceptance, model-quality evaluation and release remain unverified.
 
-The Android app now depends on `convey:0.8.16`, a release tag containing the previously SHA-pinned orb-target commits; earlier notes naming 0.8.13 or a SHA pin are superseded.
+The Android app now pins `convey:0.10.1` and `conveyance-core:0.7.0`, and its Kotlin Compose compiler plugin is aligned to 2.5.0. The orb uses keyed custom provider/bookmark icons, a live provider-favicon backdrop with liquid morphs on identity changes, and independently tuned fill opacity. Provider entry, sign-in confirmation and both prompt dispatch paths are Conveyance Acts; dispatch/confirmation require the `provider.page` Gate and escort to its resolver when stale. The existing `PromptController.send` path remains the only dispatch path. CI and device acceptance for this upgrade are pending.

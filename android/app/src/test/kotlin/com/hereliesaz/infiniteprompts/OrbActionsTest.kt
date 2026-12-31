@@ -1,6 +1,15 @@
 package com.hereliesaz.infiniteprompts
 
+import com.hereliesaz.conveyance.Act
+import com.hereliesaz.conveyance.ActEmphasis
+import com.hereliesaz.conveyance.ActState
+import com.hereliesaz.conveyance.ElementId
+import com.hereliesaz.conveyance.Gate
+import com.hereliesaz.conveyance.Outcome
+import com.hereliesaz.conveyance.SubjectId
 import compose.conveyance.ConveyWeight
+import compose.conveyance.toConveyGate
+import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -16,6 +25,36 @@ class OrbActionsTest {
 
     private fun acts(c: OrbContext) = orbActions(c).map { it.action }
     private fun gen(c: OrbContext) = generationActions(c).map { it.action }
+
+    @Test fun customSiteIconsHaveStableIdentityAcrossRecomposition() {
+        val entry = OrbEntry(OrbAction.SwitchProvider, "provider-id", "Switch provider")
+        assertEquals(entry.toButton().icon, entry.toButton().icon)
+    }
+
+    @Test fun sendActBlocksUntilTheComposerGateIsSatisfiedAndKeepsItsEscortAddress() = runBlocking {
+        val composer = ElementId("provider.composer")
+        val providerPage = ElementId("provider.page")
+        var confirmed = false
+        var sent = false
+        val gate = Gate("provider.confirmed", providerPage) { confirmed }
+        val act = Act.send(
+            id = "prompt.send-current",
+            subject = SubjectId("current-prompt"),
+            to = composer,
+            requires = listOf(gate),
+            emphasis = ActEmphasis.Heroic,
+            perform = { sent = true; Outcome.Done },
+        )
+        val conveyedGate = gate.toConveyGate()
+        assertEquals("provider.page", conveyedGate.identity)
+        assertFalse(conveyedGate.isSatisfied())
+        assertTrue(act.engage() is ActState.Blocked)
+        assertFalse(sent)
+        confirmed = true
+        assertTrue(conveyedGate.isSatisfied())
+        assertEquals(ActState.Settled, act.engage())
+        assertTrue(sent)
+    }
 
     @Test fun noProviderOffersOpenFirst() = assertEquals(listOf(OrbAction.OpenProvider, OrbAction.Places), acts(ctx(open = false)))
     @Test fun blankPageOffersRetryFirst() = assertEquals(OrbAction.Retry, acts(ctx(blank = true)).first())

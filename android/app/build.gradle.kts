@@ -17,7 +17,7 @@ val webOut = layout.buildDirectory.dir("generated/web")
 
 android {
     namespace = "com.hereliesaz.infiniteprompts"
-    // Compose 1.13 (BOM 2026.11.01) requires compileSdk 37.1 or later and GeckoView 161 needs 37.2; convey 0.7.0 needs 37 or later. AGP downloads the platform if the runner lacks it.
+    // Compose 1.13, GeckoView 161, convey 0.10.1 and conveyance-core 0.7.0 are built against compileSdk 37.2. AGP downloads it if the runner lacks it.
     compileSdk { version = release(37) { minorApiLevel = 2 } }
     defaultConfig {
         applicationId = "com.hereliesaz.infiniteprompts"
@@ -65,9 +65,9 @@ dependencies {
     implementation("androidx.compose.ui:ui")
     implementation("androidx.compose.material3:material3")
     implementation("androidx.compose.material:material-icons-extended:1.7.8")
-    // The design system and the action model. conveyance-core is the pin HereLiesAz/ideaz uses; convey is its release tag.
-    implementation("com.github.HereLiesAz.convey:convey:0.8.16")
-    implementation("com.github.HereLiesAz.Conveyance:conveyance-core:4a02b42")
+    // Orb rendering/morphing and the semantic action model are pinned to their published releases.
+    implementation("com.github.HereLiesAz.convey:convey:0.10.1")
+    implementation("com.github.HereLiesAz.Conveyance:conveyance-core:0.7.0")
     implementation("androidx.activity:activity-compose:1.11.0")
     implementation("androidx.lifecycle:lifecycle-runtime-ktx:2.9.4")
     implementation("androidx.core:core-ktx:1.16.0")
