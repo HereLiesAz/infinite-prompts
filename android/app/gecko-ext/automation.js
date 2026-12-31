@@ -58,7 +58,7 @@
     if (!node) return;
     const target = descriptor(node);
     if (!target.accessibleName && !target.testId && !target.imageAlt && !target.containsImage) return;
-    const isBack = /back|close|return/i.test((target.accessibleName || "") + " " + (target.testId || ""));
+    const isBack = /\\b(back|close|return)\\b/i.test((target.accessibleName || "") + " " + (target.testId || ""));
     report(isBack ? "back" : "activate", { target });
   }
 
