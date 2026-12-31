@@ -46,6 +46,7 @@ class DownloadStoragePolicyTest {
         assertTrue(source.contains("activate-image") && source.contains("activate-download") && source.contains("activate-return"))
         assertTrue(source.contains("activate-navigation") && source.contains("activate-menu"))
         assertTrue(source.contains("wait-for-page-state") && source.contains("page-state-result"))
+        assertTrue(source.contains("scheduleSettledPageState") && source.contains("lastPageStateKey"))
         assertFalse(source.contains("command === \"activate\""))
     }
 
