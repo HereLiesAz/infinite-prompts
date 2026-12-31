@@ -168,15 +168,15 @@ class OrbActionsTest {
             assertTrue(orbActions(ctx(open, blank, confirm, auth, sending, places)).count { it.action.weight == ConveyWeight.Heroic } <= 1)
     }
     @Test fun chunkEntryCannotExposeGenerationOrSend() {
-        val entries = orbActions(ctx(auth = true, premise = true).copy(dialogOpen = true, editing = true, addingChunk = true))
+        val entries = orbActions(ctx(auth = true, premise = true).copy(dialogOpen = true, addingChunk = true))
         assertEquals(listOf(OrbAction.Prompt), entries.map { it.action })
         assertEquals("Return to premise", entries.single().label)
     }
     @Test fun savedFeedbackCanBeReviewedWhileLockedButCannotExposeGeneration() {
         val locked = ctx().copy(hasFeedback = true)
         assertTrue(OrbAction.ReviewFeedback in acts(locked))
-        assertEquals(listOf(OrbAction.ReviewFeedback), acts(locked.copy(dialogOpen = true, reviewingFeedback = true, editing = true)))
-        val unlocked = ctx(auth = true, premise = true).copy(dialogOpen = true, reviewingFeedback = true, editing = true)
+        assertEquals(listOf(OrbAction.ReviewFeedback), acts(locked.copy(dialogOpen = true, reviewingFeedback = true)))
+        val unlocked = ctx(auth = true, premise = true).copy(dialogOpen = true, reviewingFeedback = true)
         assertEquals(listOf(OrbAction.ReviewFeedback), acts(unlocked))
         assertTrue(OrbAction.ReviewFeedback in gen(ctx(auth = true, premise = true)))
     }
