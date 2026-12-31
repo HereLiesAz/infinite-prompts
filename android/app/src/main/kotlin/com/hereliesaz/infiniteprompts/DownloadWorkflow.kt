@@ -53,7 +53,7 @@ data class SemanticTarget(
 enum class ObservationKind { ACTIVATE, BACK, PAGE_STATE, DOWNLOAD_COMPLETED }
 
 /** Only coarse page-state facts are allowed. Never add URLs, titles, text, or form state here. */
-data class PageState(val ready: Boolean, val dialogPresent: Boolean, val historyAvailable: Boolean, val singleImageView: Boolean = false)
+data class PageState(val ready: Boolean, val dialogPresent: Boolean, val historyAvailable: Boolean, val singleImageView: Boolean = false, val menuPresent: Boolean = false)
 
 data class WorkflowObservation(
     val kind: ObservationKind,
