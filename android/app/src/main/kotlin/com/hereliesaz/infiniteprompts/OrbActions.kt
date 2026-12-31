@@ -158,8 +158,6 @@ data class OrbContext(
     val bookmarks: List<String> = emptyList(),
     /** The orb's dialog is open. */
     val dialogOpen: Boolean = false,
-    /** The user tapped the dialog's text area: the orb offers prompt generation instead of navigation. */
-    val editing: Boolean = false,
     /** The premise field is temporarily being used to add a saved suffix chunk. */
     val addingChunk: Boolean = false,
     /** Local review never grants generation or submission authorization. */
