@@ -127,8 +127,14 @@ object DownloadWorkflowInference {
                             sawDownloadControl = true
                             steps += WorkflowStep(WorkflowStepKind.ACTIVATE_CONTROL, left)
                         }
-                        left.isNavigationControl() -> steps += WorkflowStep(WorkflowStepKind.NAVIGATE, left)
-                        left.isMenuControl() -> steps += WorkflowStep(WorkflowStepKind.OPEN_MENU, left)
+                        left.isNavigationControl() -> {
+                            if (!sawImage) return WorkflowInference.Rejected("Start learning on the image listing; navigation before image selection cannot be replayed safely.")
+                            steps += WorkflowStep(WorkflowStepKind.NAVIGATE, left)
+                        }
+                        left.isMenuControl() -> {
+                            if (!sawImage) return WorkflowInference.Rejected("Start learning on the image listing; open menus only after selecting an image.")
+                            steps += WorkflowStep(WorkflowStepKind.OPEN_MENU, left)
+                        }
                         else -> {
                             if (!sawImage) return WorkflowInference.Rejected("An unrecognized control changed before image selection.")
                             pendingControlIndices += steps.size
