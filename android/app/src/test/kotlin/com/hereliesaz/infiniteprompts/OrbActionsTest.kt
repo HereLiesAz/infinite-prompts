@@ -135,13 +135,20 @@ class OrbActionsTest {
         // Nothing to bookmark without a page open.
         assertFalse(OrbAction.SaveBookmark in acts(ctx(open = false, places = true)))
     }
-    @Test fun theTextAreaSwapsNavigationForPromptGeneration() {
-        val c = ctx(auth = true, premise = true).copy(dialogOpen = true, editing = true)
-        assertEquals(OrbAction.NewPrompt, acts(c).first())
-        for (nav in listOf(OrbAction.Back, OrbAction.Reload, OrbAction.Places, OrbAction.OpenProvider)) assertFalse(nav in acts(c))
-        // Not editing: the usual buttons, but no second way to open the dialog already open.
-        assertFalse(OrbAction.Prompt in acts(c.copy(editing = false)))
-        assertTrue(OrbAction.Reload in acts(c.copy(editing = false)))
+    @Test fun openingThePremiseEditorImmediatelyMakesSendCurrentTheHero() {
+        val openBeforeFocus = ctx(auth = true, premise = true).copy(dialogOpen = true, editing = false)
+        val focused = openBeforeFocus.copy(editing = true)
+        for (state in listOf(openBeforeFocus, focused)) {
+            val entries = orbActions(state)
+            assertEquals(listOf(OrbAction.SendCurrent, OrbAction.NewPrompt), entries.take(2).map { it.action })
+            assertEquals("Send prompt", entries.first().label)
+            assertEquals(ConveyWeight.Heroic, entries.first().action.weight)
+            assertEquals("Send prompt", entries.first().toButton().caption)
+            assertEquals(ConveyWeight.Secondary, entries[1].action.weight)
+            assertFalse(OrbAction.Generate in entries.map { it.action })
+            for (nav in listOf(OrbAction.Back, OrbAction.Reload, OrbAction.Places, OrbAction.OpenProvider))
+                assertFalse(nav in entries.map { it.action })
+        }
     }
     @Test fun theHeroIsCaptionedInWordsAndNothingElseIs() {
         assertEquals("I'm signed in", OrbEntry(OrbAction.SignedIn).toButton().caption)
