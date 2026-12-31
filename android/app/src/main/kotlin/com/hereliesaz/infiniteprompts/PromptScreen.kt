@@ -241,7 +241,7 @@ fun PromptScreen(controller: PromptController, model: LocalModelHost, study: Stu
                 Outcome.Done
             },
         )
-        act.engage()
+        if (act.engage() is ActState.Refused) controller.workspace.closeBrowser()
     }
 
     suspend fun confirmThroughAct() {
@@ -281,7 +281,8 @@ fun PromptScreen(controller: PromptController, model: LocalModelHost, study: Stu
             to = composer,
             requires = listOf(
                 Gate("provider.confirmed", livesAt = composer) {
-                    controller.workspace.state.value.authorized
+                    controller.workspace.state.value.authorized &&
+                        controller.workspace.state.value.confirmEnabled && orbTarget() != null
                 },
             ),
             emphasis = ActEmphasis.Heroic,
