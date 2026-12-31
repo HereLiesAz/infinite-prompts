@@ -536,12 +536,12 @@ class GeckoProviderHost(
         val failed = status.failedIndex ?: return false
         if (status.phase != DownloadLearningStatus.Phase.FAILED) return false
         val next = failed + 1
-        val completed = status.completedItems + 1
+        val completed = status.completedItems
         if (next >= status.selectedImages.size) {
             _downloadLearning.value = status.copy(
                 phase = DownloadLearningStatus.Phase.COMPLETE,
                 completedItems = completed,
-                message = "Batch finished. " + completed + " of " + status.selectedImages.size + " images completed; the failed item was skipped.",
+                message = "Batch finished with the failed item skipped. " + completed + " of " + status.selectedImages.size + " images downloaded.",
                 failedIndex = null,
             )
             return true
