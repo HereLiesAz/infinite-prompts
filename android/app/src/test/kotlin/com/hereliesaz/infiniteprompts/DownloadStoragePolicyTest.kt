@@ -41,6 +41,8 @@ class DownloadStoragePolicyTest {
         assertTrue(source.contains("event.isTrusted"))
         assertTrue(source.contains("inspect-at-point"))
         assertTrue(source.contains("activate-image") && source.contains("activate-download") && source.contains("activate-return"))
+        assertTrue(source.contains("activate-navigation") && source.contains("activate-menu"))
+        assertTrue(source.contains("wait-for-page-state") && source.contains("page-state-result"))
         assertFalse(source.contains("command === \"activate\""))
     }
 
