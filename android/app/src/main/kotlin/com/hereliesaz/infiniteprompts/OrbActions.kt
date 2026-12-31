@@ -85,6 +85,7 @@ enum class OrbAction(val label: String, val weight: ConveyWeight, val icon: Imag
     RemoveDownload("Remove the latest download record", ConveyWeight.Secondary, Icons.Filled.Delete, destructive = true),
     LearnDownloader("Learn this site's downloader", ConveyWeight.Secondary, Icons.Filled.Download),
     CancelLearning("Cancel downloader learning", ConveyWeight.Secondary, Icons.Filled.Delete, destructive = true),
+    DesktopView("Switch to desktop view", ConveyWeight.Secondary, Icons.Filled.Language),
     RunStudy("Run the artistic quality study", ConveyWeight.Secondary, Icons.Filled.PlayArrow),
     ExportBlind("Export the study's blind packet", ConveyWeight.Secondary, Icons.Filled.FileDownload),
     ExportKey("Export the study's private key", ConveyWeight.Secondary, Icons.Filled.Key),
@@ -155,6 +156,7 @@ data class OrbContext(
     val hasDispatch: Boolean = false,
     val hasDownload: Boolean = false,
     val learningDownloader: Boolean = false,
+    val desktopMode: Boolean = false,
     val studyRunning: Boolean = false,
     val hasBlind: Boolean = false,
     val hasKey: Boolean = false,
@@ -222,7 +224,10 @@ fun orbActions(c: OrbContext): List<OrbEntry> {
             } else if (c.confirmEnabled) add(e(OrbAction.SignedIn))
             if (c.canGoBack) add(e(OrbAction.Back))
             add(e(OrbAction.Reload))
-            if (c.authorized) add(e(OrbAction.LearnDownloader)); add(e(OrbAction.Places))
+            if (c.authorized) {
+                add(e(OrbAction.LearnDownloader))
+                add(e(OrbAction.DesktopView, if (c.desktopMode) "Switch to mobile view" else "Switch to desktop view"))
+            } add(e(OrbAction.Places))
             if (c.hasFeedback || c.hasDispatch || c.hasPremise) add(e(OrbAction.ReviewFeedback))
         }
     }
@@ -253,7 +258,10 @@ fun generationActions(c: OrbContext): List<OrbEntry> {
         }
         if (c.hasUnlinkedDownload && c.hasDispatch) add(e(OrbAction.LinkDownload))
         if (c.hasDownload) add(e(OrbAction.RemoveDownload))
-        if (c.authorized) add(e(OrbAction.LearnDownloader))
+        if (c.authorized) {
+            add(e(OrbAction.LearnDownloader))
+            add(e(OrbAction.DesktopView, if (c.desktopMode) "Switch to mobile view" else "Switch to desktop view"))
+        }
         if (c.authorized && c.modelLoaded && !c.studyRunning) add(e(OrbAction.RunStudy))
         if (c.hasBlind && !c.studyRunning) add(e(OrbAction.ExportBlind))
         if (c.hasKey && !c.studyRunning) add(e(OrbAction.ExportKey))
