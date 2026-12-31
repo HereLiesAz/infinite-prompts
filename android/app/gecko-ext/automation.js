@@ -81,7 +81,9 @@
     return {
       ready: document.readyState === "complete" || document.readyState === "interactive",
       dialogPresent: !!document.querySelector('[role="dialog"],dialog[open]'),
-      historyAvailable: history.length > 1
+      historyAvailable: history.length > 1,
+      singleImageView: document.querySelectorAll("img").length === 1 &&
+        !document.querySelector("a[href],button,[role='button']")
     };
   }
 
@@ -200,7 +202,8 @@
       const expected = message.expectedState;
       if (!requestId || !expected || typeof expected.ready !== "boolean" ||
           typeof expected.dialogPresent !== "boolean" || typeof expected.historyAvailable !== "boolean" ||
-          Object.keys(expected).some(key => !["ready", "dialogPresent", "historyAvailable"].includes(key))) {
+          typeof expected.singleImageView !== "boolean" ||
+          Object.keys(expected).some(key => !["ready", "dialogPresent", "historyAvailable", "singleImageView"].includes(key))) {
         port.postMessage({ type: "page-state-result", replayId, requestId, ok: false, pageState: pageState() });
         return;
       }
@@ -210,7 +213,8 @@
         const actual = pageState();
         const matched = actual.ready === expected.ready &&
           actual.dialogPresent === expected.dialogPresent &&
-          actual.historyAvailable === expected.historyAvailable;
+          actual.historyAvailable === expected.historyAvailable &&
+          actual.singleImageView === expected.singleImageView;
         if (matched || Date.now() >= deadline) {
           port.postMessage({ type: "page-state-result", replayId, requestId, ok: matched, pageState: actual });
         } else {
