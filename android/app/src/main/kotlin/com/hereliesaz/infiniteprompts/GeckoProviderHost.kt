@@ -245,46 +245,164 @@ class GeckoProviderHost(
         }
     }
 
+    private fun hasOnlyKeys(value: JSONObject, allowed: Set<String>): Boolean =
+        value.keys().asSequence().all { it in allowed }
+
     private fun onAutomationMessage(message: Any, from: WebExtension.Port) {
         if (from !== automationPort) return
-        val data = message as? JSONObject ?: return
-        if (data.optString("type") != "observation" || data.optString("captureId") != learningCaptureId) return
-        val sequence = data.optInt("sequence", -1)
-        if (sequence <= learningSequence || learningObservations.size >= DownloadWorkflowInference.MAX_OBSERVATIONS) {
-            cancelDownloadLearning("The observed interaction sequence was invalid or too long.")
+        val provider = current ?: return
+        if (automationSession !== session || automationEpoch != epoch ||
+            automationProviderId != provider.id || originOf(url) != automationOrigin ||
+            !Providers.onProviderHost(provider, url)
+        ) {
+            cancelDownloadLearning("The automation session or provider origin changed.")
+            targetReply?.invoke(null)
+            targetReply = null
+            targetRequestId = null
             return
         }
-        learningSequence = sequence
-        when (data.optString("kind")) {
-            "activate", "back" -> {
-                val target = parseSemanticTarget(data.optJSONObject("target"))
-                    ?: return cancelDownloadLearning("The browser reported an invalid semantic target.")
-                learningObservations += WorkflowObservation(ObservationKind.ACTIVATE, target)
-                if (data.optString("kind") == "back" && learningAwaitingReturn) {
-                    val capture = learningCaptureId
-                    main.postDelayed({ if (learningCaptureId == capture) recordLearningBack() }, 500)
+        val data = message as? JSONObject ?: return cancelDownloadLearning("The automation channel returned an invalid message.")
+        when (data.opt("type")) {
+            "observation" -> {
+                if (!hasOnlyKeys(data, setOf("type", "captureId", "sequence", "kind", "target", "pageState")) ||
+                    data.opt("captureId") != learningCaptureId
+                ) return
+                val sequence = (data.opt("sequence") as? Number)?.toInt()
+                    ?: return cancelDownloadLearning("The automation sequence was invalid.")
+                if (sequence <= learningSequence || learningObservations.size >= DownloadWorkflowInference.MAX_OBSERVATIONS) {
+                    cancelDownloadLearning("The observed interaction sequence was invalid or too long.")
+                    return
+                }
+                learningSequence = sequence
+                when (data.opt("kind")) {
+                    "activate", "back" -> {
+                        val target = parseSemanticTarget(data.optJSONObject("target"))
+                            ?: return cancelDownloadLearning("The browser reported an invalid semantic target.")
+                        learningObservations += WorkflowObservation(ObservationKind.ACTIVATE, target)
+                        if (data.opt("kind") == "back" && learningAwaitingReturn) {
+                            val capture = learningCaptureId
+                            main.postDelayed({ if (learningCaptureId == capture) recordLearningBack() }, 500)
+                        }
+                    }
+                    "page-state" -> {
+                        if (learningAwaitingReturn) return
+                        val state = data.optJSONObject("pageState")
+                            ?: return cancelDownloadLearning("The browser reported invalid page state.")
+                        if (!hasOnlyKeys(state, setOf("ready", "dialogPresent", "historyAvailable"))) {
+                            return cancelDownloadLearning("The browser reported unexpected page-state fields.")
+                        }
+                        val ready = state.opt("ready") as? Boolean ?: return cancelDownloadLearning("Invalid page readiness state.")
+                        val dialog = state.opt("dialogPresent") as? Boolean ?: return cancelDownloadLearning("Invalid dialog state.")
+                        val history = state.opt("historyAvailable") as? Boolean ?: return cancelDownloadLearning("Invalid history state.")
+                        learningObservations += WorkflowObservation(
+                            ObservationKind.PAGE_STATE,
+                            pageState = PageState(ready, dialog, history),
+                        )
+                    }
+                    else -> cancelDownloadLearning("The browser reported an unsupported observation.")
                 }
             }
-            "page-state" -> {
-                // Page-state events after download belong to the return transition, not the next sample.
-                if (learningAwaitingReturn) return
-                val state = data.optJSONObject("pageState") ?: return
-                learningObservations += WorkflowObservation(
-                    ObservationKind.PAGE_STATE,
-                    pageState = PageState(state.optBoolean("ready"), state.optBoolean("dialogPresent"), state.optBoolean("historyAvailable")),
-                )
+            "target-result" -> {
+                if (!hasOnlyKeys(data, setOf("type", "targetingId", "requestId", "ok", "target", "ambiguous")) ||
+                    data.opt("targetingId") != targetRequestId || data.opt("requestId") != targetRequestId
+                ) return
+                val ok = data.opt("ok") as? Boolean ?: false
+                val target = if (ok) parseSemanticTarget(data.optJSONObject("target")) else null
+                val accepted = target?.takeIf { it.isImageChoice() }
+                val callback = targetReply
+                targetReply = null
+                targetRequestId = null
+                runCatching {
+                    automationPort?.postMessage(JSONObject().put("command", "targeting-stop").put("targetingId", data.optString("targetingId")))
+                }
+                callback?.invoke(accepted)
             }
+            "command-result" -> {
+                // Command acknowledgements are not evidence of a completed download.
+                if (!hasOnlyKeys(data, setOf("type", "captureId", "targetingId", "replayId", "command", "ok", "reason"))) {
+                    cancelDownloadLearning("The automation channel returned an unexpected command result.")
+                }
+            }
+            else -> cancelDownloadLearning("The automation channel returned an unsupported message type.")
         }
+    }
+
+    private fun parseSemanticAnchor(value: JSONObject?): SemanticAnchor? {
+        value ?: return null
+        if (!hasOnlyKeys(value, setOf("tag", "role", "accessibleName", "testId"))) return null
+        val tag = value.opt("tag") as? String ?: return null
+        val role = value.opt("role") as? String ?: return null
+        val tags = setOf("a", "button", "img", "div", "span", "main", "section", "li", "ul", "article", "figure", "nav")
+        if (tag !in tags || role !in tags) return null
+        fun safe(key: String, max: Int): String? {
+            val raw = value.opt(key) as? String ?: return null
+            if (raw.isEmpty()) return null
+            return raw.takeIf { it.length <= max && it.none(Char::isISOControl) }
+        }
+        return SemanticAnchor(tag, role, safe("accessibleName", 100), safe("testId", 80))
     }
 
     private fun parseSemanticTarget(value: JSONObject?): SemanticTarget? {
         value ?: return null
-        val tag = value.optString("tag").takeIf { it in setOf("a", "button", "img", "div", "span") } ?: return null
-        val role = value.optString("role").takeIf { it.length in 1..32 } ?: return null
-        fun safe(key: String, max: Int): String? = value.optString(key).takeIf {
-            it.isNotBlank() && it.length <= max && it.none(Char::isISOControl)
+        if (!hasOnlyKeys(value, setOf("tag", "role", "accessibleName", "testId", "imageAlt", "containsImage", "ancestors"))) return null
+        val tag = value.opt("tag") as? String ?: return null
+        val role = value.opt("role") as? String ?: return null
+        val tags = setOf("a", "button", "img", "div", "span", "main", "section", "li", "ul", "article", "figure", "nav")
+        if (tag !in tags || role !in tags) return null
+        fun safe(key: String, max: Int): String? {
+            val raw = value.opt(key) as? String ?: return null
+            if (raw.isEmpty()) return null
+            return raw.takeIf { it.length <= max && it.none(Char::isISOControl) }
         }
-        return SemanticTarget(tag, role, safe("accessibleName", 100), safe("testId", 80), safe("imageAlt", 100), value.optBoolean("containsImage"))
+        val containsImage = value.opt("containsImage") as? Boolean ?: return null
+        val ancestorsJson = value.opt("ancestors") as? JSONArray ?: return null
+        if (ancestorsJson.length() > 4) return null
+        val ancestors = buildList {
+            for (index in 0 until ancestorsJson.length()) {
+                add(parseSemanticAnchor(ancestorsJson.optJSONObject(index)) ?: return null)
+            }
+        }
+        return SemanticTarget(
+            tag, role, safe("accessibleName", 100), safe("testId", 80),
+            safe("imageAlt", 100), containsImage, ancestors,
+        )
+    }
+
+    override fun inspectImageAt(point: ComposerTarget, onResult: (SemanticTarget?) -> Unit) {
+        val provider = current
+        val channel = automationPort
+        if (!authorized || provider == null || channel == null ||
+            !Providers.onProviderHost(provider, url) || automationSession !== session ||
+            automationEpoch != epoch || automationProviderId != provider.id ||
+            originOf(url) != automationOrigin || targetRequestId != null
+        ) {
+            onResult(null)
+            return
+        }
+        val requestId = java.util.UUID.randomUUID().toString()
+        val requestEpoch = epoch
+        targetRequestId = requestId
+        targetReply = { target ->
+            onResult(target.takeIf {
+                epoch == requestEpoch && authorized && current === provider &&
+                    automationPort === channel && originOf(url) == automationOrigin
+            })
+        }
+        channel.postMessage(JSONObject().put("command", "targeting-start").put("targetingId", requestId))
+        channel.postMessage(
+            JSONObject().put("command", "inspect-at-point")
+                .put("targetingId", requestId).put("requestId", requestId)
+                .put("x", point.x).put("y", point.y),
+        )
+        main.postDelayed({
+            if (targetRequestId == requestId) {
+                targetRequestId = null
+                val callback = targetReply
+                targetReply = null
+                runCatching { channel.postMessage(JSONObject().put("command", "targeting-stop").put("targetingId", requestId)) }
+                callback?.invoke(null)
+            }
+        }, 2_500)
     }
 
     private fun armLearningTimeout(captureId: String) {
