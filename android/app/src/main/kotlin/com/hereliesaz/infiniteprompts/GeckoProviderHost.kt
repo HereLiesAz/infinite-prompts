@@ -127,6 +127,7 @@ class GeckoProviderHost(
         var commandReply: ((Boolean) -> Unit)? = null,
         var commandTimeout: Runnable? = null,
         var awaitingDownload: Boolean = false,
+        var downloadCommandSent: Boolean = false,
         var downloadAcknowledged: Boolean = false,
         var downloadReceived: Boolean = false,
         var downloadTimeout: Runnable? = null,
@@ -709,6 +710,7 @@ class GeckoProviderHost(
             return
         }
         run.awaitingDownload = false
+        run.downloadCommandSent = false
         run.downloadAcknowledged = false
         run.downloadReceived = false
         requestExpectedState(run, run.plan.initialState) {
@@ -780,7 +782,7 @@ class GeckoProviderHost(
         }
         run.downloadTimeout = timeout
         main.postDelayed(timeout, 25_000)
-        sendAutomationCommand(run, "activate-download", run.plan.downloadTarget) { ok ->
+        val sent = sendAutomationCommand(run, "activate-download", run.plan.downloadTarget) { ok ->
             if (!ok) {
                 failAutomationRun(run, "The site's download control could not be activated.")
             } else {
@@ -788,13 +790,14 @@ class GeckoProviderHost(
                 if (run.downloadReceived) completeNativeDownload(run)
             }
         }
+        run.downloadCommandSent = sent
+        if (sent && run.downloadReceived) completeNativeDownload(run)
     }
 
     private fun onNativeDownloadForRun(run: AutomationRun) {
         if (automationRun !== run || !run.awaitingDownload) return
         run.downloadReceived = true
-        // A real native image response is stronger evidence than the extension's activation acknowledgement.
-        run.downloadAcknowledged = true
+        // A real native image response is the only success signal; the command acknowledgement is not.
         run.commandTimeout?.let(main::removeCallbacks)
         run.commandTimeout = null
         run.commandRequestId = null
@@ -804,7 +807,7 @@ class GeckoProviderHost(
     }
 
     private fun completeNativeDownload(run: AutomationRun) {
-        if (automationRun !== run || !run.awaitingDownload || !run.downloadReceived || !run.downloadAcknowledged) return
+        if (automationRun !== run || !run.awaitingDownload || !run.downloadCommandSent || !run.downloadReceived) return
         run.awaitingDownload = false
         run.downloadTimeout?.let(main::removeCallbacks)
         run.downloadTimeout = null
@@ -873,9 +876,12 @@ class GeckoProviderHost(
         command: String,
         target: SemanticTarget,
         onResult: (Boolean) -> Unit,
-    ) {
+    ): Boolean {
         if (automationRun !== run) return
-        val channel = automationPort ?: return failAutomationRun(run, "The page automation channel is disconnected.")
+        val channel = automationPort ?: run {
+            failAutomationRun(run, "The page automation channel is disconnected.")
+            return false
+        }
         val requestId = java.util.UUID.randomUUID().toString()
         run.commandRequestId = requestId
         run.commandName = command
@@ -908,7 +914,8 @@ class GeckoProviderHost(
             run.commandName = null
             run.commandReply = null
             failAutomationRun(run, "The semantic action could not be sent.")
-        }
+            false
+        } else true
     }
 
     private fun semanticTargetJson(target: SemanticTarget): JSONObject {
