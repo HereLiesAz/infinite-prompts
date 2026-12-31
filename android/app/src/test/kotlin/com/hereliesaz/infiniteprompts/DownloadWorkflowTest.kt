@@ -178,4 +178,12 @@ class DownloadWorkflowTest {
         assertTrue(DownloadWorkflowPlanner.create(reordered) is DownloadPlanResult.Rejected)
     }
 
+    @Test fun plannerRejectsPageStatesThatCannotDistinguishTheFocusedImage() {
+        val workflow = (DownloadWorkflowInference.infer(sample("first"), sample("second")) as WorkflowInference.Success).workflow
+        val statesCollapsed = workflow.copy(steps = workflow.steps.map {
+            if (it.kind == WorkflowStepKind.WAIT_FOR_PAGE) it.copy(expectedState = PageState(true, false, true, false)) else it
+        })
+        assertTrue(DownloadWorkflowPlanner.create(statesCollapsed) is DownloadPlanResult.Rejected)
+    }
+
 }
