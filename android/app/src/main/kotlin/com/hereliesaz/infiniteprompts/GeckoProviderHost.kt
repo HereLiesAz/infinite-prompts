@@ -128,7 +128,7 @@ class GeckoProviderHost(
         var commandTimeout: Runnable? = null,
         var awaitingDownload: Boolean = false,
         var downloadCommandSent: Boolean = false,
-        var downloadCommandSentAtNanos: Long = 0,
+        var downloadCommandSentAtNanos: Long? = null,
         var downloadReceived: Boolean = false,
         var downloadTimeout: Runnable? = null,
     )
@@ -711,7 +711,7 @@ class GeckoProviderHost(
         }
         run.awaitingDownload = false
         run.downloadCommandSent = false
-        run.downloadCommandSentAtNanos = 0
+        run.downloadCommandSentAtNanos = null
         run.downloadReceived = false
         requestExpectedState(run, run.plan.initialState) {
             executePreparationSteps(run, run.plan.beforeImage, 0) {
@@ -795,8 +795,9 @@ class GeckoProviderHost(
     }
 
     private fun onNativeDownloadForRun(run: AutomationRun) {
-        if (automationRun !== run || run.epoch != epoch || !run.awaitingDownload || run.downloadCommandSentAtNanos == 0L) return
-        val elapsed = System.nanoTime() - run.downloadCommandSentAtNanos
+        if (automationRun !== run || run.epoch != epoch || !run.awaitingDownload) return
+        val sentAt = run.downloadCommandSentAtNanos ?: return
+        val elapsed = System.nanoTime() - sentAt
         if (elapsed < 0L || elapsed > 25_000_000_000L) return
         run.downloadReceived = true
         // A real native image response is the only success signal; the command acknowledgement is not.
