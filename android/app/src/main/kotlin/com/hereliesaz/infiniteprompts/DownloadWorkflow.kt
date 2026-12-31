@@ -111,8 +111,8 @@ object DownloadWorkflowInference {
                     steps += WorkflowStep(WorkflowStepKind.WAIT_FOR_PAGE, expectedState = a.pageState)
                 }
                 ObservationKind.DOWNLOAD_COMPLETED -> {
-                    if (index != first.observations.lastIndex || a.target != null || b.target != null) {
-                        return WorkflowInference.Rejected("Download completion must be the final observation.")
+                    if (a.target != null || b.target != null) {
+                        return WorkflowInference.Rejected("Download completion cannot carry a page target.")
                     }
                     steps += WorkflowStep(WorkflowStepKind.WAIT_FOR_DOWNLOAD)
                 }
