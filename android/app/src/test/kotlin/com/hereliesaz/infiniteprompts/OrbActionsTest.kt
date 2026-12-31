@@ -235,4 +235,9 @@ class OrbActionsTest {
         )
     }
 
+    @Test fun downloaderLearningIsHiddenOnHostsWithoutTheAutomationPort() {
+        val actions = acts(ctx(auth = true).copy(supportsDownloadAutomation = false))
+        assertTrue(OrbAction.LearnDownloader !in actions)
+    }
+
 }
