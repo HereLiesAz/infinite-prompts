@@ -153,6 +153,9 @@ object DownloadWorkflowInference {
                     }
                 }
                 ObservationKind.BACK -> {
+                    if (a.target != b.target) {
+                        return WorkflowInference.Rejected("The return control changed between learning samples.")
+                    }
                     if (a.target != null && !a.target.isInteractiveControl()) {
                         return WorkflowInference.Rejected("The observed return control was not interactive.")
                     }
