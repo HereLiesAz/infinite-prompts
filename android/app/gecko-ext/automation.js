@@ -125,6 +125,13 @@
     setTimeout(poll, 350);
   }
 
+  function reportUserInterference(event) {
+    if (replayId && event.isTrusted) port.postMessage({ type: "user-interference", replayId });
+  }
+
+  function onPointerDown(event) { reportUserInterference(event); }
+  function onKeyDown(event) { reportUserInterference(event); }
+
   function onClick(event) {
     if (!event.isTrusted || !(event instanceof MouseEvent)) return;
     if (replayId) {
@@ -146,6 +153,8 @@
 
   function onPageState() { reportPageState(); }
   document.addEventListener("click", onClick, true);
+  document.addEventListener("pointerdown", onPointerDown, true);
+  document.addEventListener("keydown", onKeyDown, true);
   window.addEventListener("pageshow", onPageState, true);
   window.addEventListener("popstate", onPageState, true);
   window.addEventListener("hashchange", onPageState, true);
