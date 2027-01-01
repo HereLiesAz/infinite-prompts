@@ -427,6 +427,7 @@ fun PromptScreen(controller: PromptController, model: LocalModelHost, study: Stu
             OrbAction.RunBatch -> if ((host as? DownloadAutomationHost)?.runBatch() != true)
                 Toast.makeText(context, "Select at least one uniquely identifiable image before starting the batch.", Toast.LENGTH_LONG).show()
             OrbAction.ClearBatchSelection -> (host as? DownloadAutomationHost)?.clearBatchSelection()
+            OrbAction.CancelBatchSelection -> (host as? DownloadAutomationHost)?.cancelBatchSelection()
             OrbAction.RetryBatchItem -> if ((host as? DownloadAutomationHost)?.retryFailedBatchItem() != true)
                 Toast.makeText(context, "The failed image could not be retried.", Toast.LENGTH_LONG).show()
             OrbAction.SkipBatchItem -> if ((host as? DownloadAutomationHost)?.skipFailedBatchItem() != true)
