@@ -54,8 +54,8 @@ object DownloadWorkflowPlanner {
             return DownloadPlanResult.Rejected("The native download target is not an interactive control.")
         }
         val returnTarget = steps[returnIndex].target
-        if (returnTarget != null && !returnTarget.isBackControl()) {
-            return DownloadPlanResult.Rejected("The return target is not a learned close/back control.")
+        if (returnTarget != null && !returnTarget.isInteractiveControl()) {
+            return DownloadPlanResult.Rejected("The return target is not a verified interactive control.")
         }
         if (returnTarget == null && !focusedState.historyAvailable) {
             return DownloadPlanResult.Rejected("The focused-image view has no verified browser-history return path.")
