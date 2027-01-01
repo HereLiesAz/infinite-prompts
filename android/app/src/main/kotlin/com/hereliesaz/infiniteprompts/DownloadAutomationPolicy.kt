@@ -25,4 +25,6 @@ object DownloadAutomationPolicy {
     fun requestMatches(expected: String?, received: String?): Boolean =
         !expected.isNullOrBlank() && expected == received
 
+    fun validBatchSize(size: Int, maximum: Int): Boolean = size in 1..maximum
+
 }
