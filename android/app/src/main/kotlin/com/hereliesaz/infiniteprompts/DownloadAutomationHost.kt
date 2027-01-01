@@ -18,6 +18,8 @@ data class DownloadLearningStatus(
         IDLE, CAPTURING_FIRST, CAPTURING_SECOND, CALIBRATING, READY,
         SELECTING_BATCH, RUNNING_CALIBRATION, RUNNING_BATCH, FAILED, COMPLETE
     }
+
+    companion object { const val MAX_BATCH_ITEMS = 50 }
 }
 
 /** Implemented only by a page engine with the isolated, native-initiated automation channel. */
