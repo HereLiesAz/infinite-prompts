@@ -994,8 +994,9 @@ class GeckoProviderHost(
             run.commandName = null
             run.commandReply = null
             failAutomationRun(run, "The semantic action could not be sent.")
-            false
-        } else true
+            return false
+        }
+        return true
     }
 
     private fun semanticTargetJson(target: SemanticTarget): JSONObject {
