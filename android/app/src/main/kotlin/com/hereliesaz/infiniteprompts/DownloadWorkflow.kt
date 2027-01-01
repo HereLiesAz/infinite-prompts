@@ -53,7 +53,12 @@ data class SemanticTarget(
 enum class ObservationKind { ACTIVATE, BACK, PAGE_STATE, DOWNLOAD_COMPLETED }
 
 /** Only coarse page-state facts are allowed. Never add URLs, titles, text, or form state here. */
-data class PageState(val ready: Boolean, val dialogPresent: Boolean, val historyAvailable: Boolean, val singleImageView: Boolean = false, val menuPresent: Boolean = false)
+data class PageState(val ready: Boolean, val dialogPresent: Boolean, val historyAvailable: Boolean, val singleImageView: Boolean = false, val menuPresent: Boolean = false) {
+    /** Browser history length may increase during a full-page image view; compare visible listing state only. */
+    fun matchesListing(other: PageState): Boolean =
+        ready == other.ready && dialogPresent == other.dialogPresent &&
+            singleImageView == other.singleImageView && menuPresent == other.menuPresent
+}
 
 data class WorkflowObservation(
     val kind: ObservationKind,
@@ -148,9 +153,18 @@ object DownloadWorkflowInference {
                     }
                 }
                 ObservationKind.BACK -> {
-                    if (a.target != null || b.target != null) return WorkflowInference.Rejected("Back observations cannot carry page targets.")
-                    if (steps.lastOrNull()?.let { it.kind == WorkflowStepKind.RETURN_TO_LIST && it.target != null } != true) {
-                        steps += WorkflowStep(WorkflowStepKind.RETURN_TO_LIST)
+                    if (a.target != null && !a.target.isInteractiveControl()) {
+                        return WorkflowInference.Rejected("The observed return control was not interactive.")
+                    }
+                    if (b.target != null && !b.target.isInteractiveControl()) {
+                        return WorkflowInference.Rejected("The observed return control was not interactive.")
+                    }
+                    val returnTarget = a.target ?: b.target
+                    val lastReturn = steps.lastOrNull()?.takeIf { it.kind == WorkflowStepKind.RETURN_TO_LIST }
+                    when {
+                        lastReturn == null -> steps += WorkflowStep(WorkflowStepKind.RETURN_TO_LIST, returnTarget)
+                        lastReturn.target == null && returnTarget != null -> steps[steps.lastIndex] =
+                            WorkflowStep(WorkflowStepKind.RETURN_TO_LIST, returnTarget)
                     }
                 }
                 ObservationKind.PAGE_STATE -> {
