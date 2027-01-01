@@ -39,4 +39,11 @@ class DownloadAutomationPolicyTest {
         assertFalse(DownloadAutomationPolicy.requestMatches("", ""))
 
     }
+    @Test fun batchSizeIsPositiveAndBounded() {
+        assertTrue(DownloadAutomationPolicy.validBatchSize(1, 50))
+        assertTrue(DownloadAutomationPolicy.validBatchSize(50, 50))
+        assertFalse(DownloadAutomationPolicy.validBatchSize(0, 50))
+        assertFalse(DownloadAutomationPolicy.validBatchSize(51, 50))
+    }
+
 }
