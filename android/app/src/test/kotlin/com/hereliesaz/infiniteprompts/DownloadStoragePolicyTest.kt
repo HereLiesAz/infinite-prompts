@@ -63,10 +63,10 @@ class DownloadStoragePolicyTest {
     @Test fun nativeAutomationMessagesRemainSessionAndOriginBound() {
         val host = File("src/main/kotlin/com/hereliesaz/infiniteprompts/GeckoProviderHost.kt").readText()
         assertTrue(host.contains("p.sender.isTopLevel"))
-        assertTrue(host.contains("automationSession !== session"))
-        assertTrue(host.contains("automationProviderId != provider.id"))
-        assertTrue(host.contains("automationEpoch != epoch"))
-        assertTrue(host.contains("originOf(url) != automationOrigin"))
+        assertTrue(host.contains("sessionMatches = automationSession === session"))
+        assertTrue(host.contains("providerMatches = automationProviderId == provider.id"))
+        assertTrue(host.contains("epochMatches = automationEpoch == epoch"))
+        assertTrue(host.contains("originMatches = originOf(url) == automationOrigin"))
         assertTrue(host.contains("Providers.onProviderHost(provider, url)"))
     }
 
