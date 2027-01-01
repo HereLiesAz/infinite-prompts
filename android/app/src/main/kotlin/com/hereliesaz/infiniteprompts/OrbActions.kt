@@ -89,6 +89,7 @@ enum class OrbAction(val label: String, val weight: ConveyWeight, val icon: Imag
     SelectBatchImages("Select images for batch", ConveyWeight.Secondary, Icons.Filled.Add),
     RunBatch("Download selected images", ConveyWeight.Heroic, Icons.Filled.Download),
     ClearBatchSelection("Clear selected images", ConveyWeight.Secondary, Icons.Filled.Close),
+    CancelBatchSelection("Cancel image selection", ConveyWeight.Secondary, Icons.Filled.Close),
     RetryBatchItem("Retry failed image", ConveyWeight.Heroic, Icons.Filled.Refresh),
     SkipBatchItem("Skip failed image", ConveyWeight.Secondary, Icons.Filled.PlayArrow),
     CancelBatch("Cancel batch", ConveyWeight.Secondary, Icons.Filled.Delete, destructive = true),
@@ -220,7 +221,7 @@ fun orbActions(c: OrbContext): List<OrbEntry> {
                 add(e(OrbAction.RunBatch, "Download " + c.selectedBatchImages + " selected images"))
                 add(e(OrbAction.ClearBatchSelection))
             }
-            add(e(OrbAction.CancelLearning))
+            add(e(OrbAction.CancelBatchSelection))
         }
         c.downloadPhase == DownloadLearningStatus.Phase.RUNNING_CALIBRATION ||
             c.downloadPhase == DownloadLearningStatus.Phase.RUNNING_BATCH -> listOf(e(OrbAction.CancelBatch))
