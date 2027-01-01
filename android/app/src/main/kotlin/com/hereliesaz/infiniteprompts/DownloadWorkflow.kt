@@ -200,6 +200,9 @@ object DownloadWorkflowInference {
             first.observations[variableImageIndices.single()].target!!,
             second.observations[variableImageIndices.single()].target!!,
         ).distinct()
+        if (sampleImageTargets.size != 2) {
+            return WorkflowInference.Rejected("The two sample images did not have distinct semantic locators. Choose two distinguishable images.")
+        }
         return WorkflowInference.Success(InferredDownloadWorkflow(first.providerOrigin, steps, sampleImageTargets))
     }
 }
