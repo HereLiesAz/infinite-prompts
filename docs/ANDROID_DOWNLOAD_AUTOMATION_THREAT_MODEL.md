@@ -48,6 +48,7 @@ Never collect or transmit: raw page text or HTML, CSS/XPath selectors, href/src/
 - Each target must be re-resolved against the live DOM and match the entire semantic descriptor/ancestry uniquely. Zero or multiple matches fail closed.
 - Image activation accepts only a selected image target. Navigation and menu activation accept only controls whose bounded semantic labels match the fixed safe vocabulary. Download activation accepts only the unique control tied to the native download event. Return activation accepts only the learned close/back control. Browser history return is a separate native operation.
 - Require a third-image calibration run before multi-image batch is offered.
+- Cap each batch at 50 semantic image targets; selection cannot exceed the cap and each item remains sequential.
 - A command acknowledgement means only that a unique DOM node was found and activation was attempted. It is never success evidence.
 - Advance only after the native Gecko download callback saves a non-empty image and the expected return/listing state is verified. Never fetch the image URL directly or silently substitute another download mechanism.
 - Execute one image at a time. On timeout, mismatch, ambiguous target, unexpected navigation or missing native download, pause with retry/skip/cancel. Never advance automatically after uncertainty.
