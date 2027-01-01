@@ -1168,10 +1168,9 @@ class GeckoProviderHost(
                 url = newUrl
                 val provider = current
                 val nextOrigin = originOf(newUrl)
-                val workflowActive = _downloadLearning.value.phase !in setOf(
-                    DownloadLearningStatus.Phase.IDLE,
-                    DownloadLearningStatus.Phase.FAILED,
-                )
+                val learningStatus = _downloadLearning.value
+                val workflowActive = learningStatus.phase != DownloadLearningStatus.Phase.IDLE &&
+                    (learningStatus.workflow != null || learningStatus.phase != DownloadLearningStatus.Phase.FAILED)
                 if ((learningCaptureId != null || automationRun != null || workflowActive) &&
                     (provider == null || !Providers.onProviderHost(provider, newUrl) || nextOrigin != automationOrigin)
                 ) cancelDownloadLearning("The page left the learned provider origin.")
