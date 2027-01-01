@@ -220,4 +220,8 @@ class DownloadWorkflowTest {
         assertTrue(plan.beforeDownload.last().expectedState?.menuPresent == true)
     }
 
+    @Test fun rejectsTwoSamplesWithTheSameImageLocator() {
+        assertTrue(DownloadWorkflowInference.infer(sample("same.png"), sample("same.png")) is WorkflowInference.Rejected)
+    }
+
 }
