@@ -1119,11 +1119,16 @@ class GeckoProviderHost(
 
     private fun recordDownloadCompleted() {
         val run = automationRun
-        if (run != null && run.awaitingDownload) {
-            onNativeDownloadForRun(run)
+        if (run != null) {
+            if (run.awaitingDownload) onNativeDownloadForRun(run)
+            else failAutomationRun(run, "An unexpected native download occurred outside the learned download step.")
             return
         }
-        if (learningCaptureId == null || learningAwaitingReturn) return
+        if (learningCaptureId == null) return
+        if (learningAwaitingReturn) {
+            cancelDownloadLearning("A second native download occurred before returning to the image listing.")
+            return
+        }
         learningObservations += WorkflowObservation(ObservationKind.DOWNLOAD_COMPLETED)
         learningAwaitingReturn = true
         learningReturnRequested = false
