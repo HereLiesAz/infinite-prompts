@@ -234,5 +234,6 @@ Preserve the existing composer result-only channel and all probe/authorization/d
 ## Android GitHub Release compile failures (2027-01-01)
 
 - [x] Fix `sendAutomationCommand` to return its Boolean result explicitly from the block-bodied Kotlin function.
+- [x] Align the GeckoView host epoch counter with its `Long` consumers and reject a missing selected provider before dereferencing it.
 - [x] Import `android.net.Uri` in `PromptScreen.kt` for the persisted Storage Access Framework folder URI.
 - [ ] Verify Android unit tests and Debug/Release builds on CI, then confirm the central Android GitHub Release workflow is green.
