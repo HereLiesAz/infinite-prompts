@@ -624,6 +624,17 @@ class GeckoProviderHost(
         }
     }
 
+    override fun cancelBatchSelection() {
+        val status = _downloadLearning.value
+        if (status.phase != DownloadLearningStatus.Phase.SELECTING_BATCH) return
+        _downloadLearning.value = status.copy(
+            phase = DownloadLearningStatus.Phase.READY,
+            selectedImages = emptyList(),
+            targetedElement = null,
+            message = "Batch selection cancelled. The validated workflow is still available.",
+        )
+    }
+
     override fun runBatch(): Boolean {
         val status = _downloadLearning.value
         if (status.phase != DownloadLearningStatus.Phase.SELECTING_BATCH || status.selectedImages.isEmpty()) return false
