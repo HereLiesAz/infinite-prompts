@@ -450,6 +450,13 @@ class GeckoProviderHost(
                 }
                 callback?.invoke(accepted)
             }
+            "user-interference" -> {
+                if (!hasOnlyKeys(data, setOf("type", "replayId"))) return
+                val run = automationRun ?: return
+                if (run.epoch == epoch && data.opt("replayId") == run.id) {
+                    failAutomationRun(run, "Replay paused because you interacted with the page.")
+                }
+            }
             "page-state-result" -> {
                 if (!hasOnlyKeys(data, setOf("type", "replayId", "requestId", "ok", "pageState"))) return
                 val run = automationRun ?: return
@@ -1320,12 +1327,14 @@ class GeckoProviderHost(
     }
 
     override fun canGoBack(): Boolean = current != null && canBack
-    override fun goBack(): Boolean = if (canGoBack()) {
+    override fun goBack(): Boolean {
+        automationRun?.let { failAutomationRun(it, "Replay paused because you used browser back.") }
+        if (!canGoBack()) return false
         val capture = learningCaptureId
         session.goBack()
         main.postDelayed({ if (learningCaptureId == capture) recordLearningBack() }, 500)
-        true
-    } else false
+        return true
+    }
     override fun reload() { session.reload() }
     override fun setDesktopMode(enabled: Boolean): Boolean {
         val provider = current ?: return false
