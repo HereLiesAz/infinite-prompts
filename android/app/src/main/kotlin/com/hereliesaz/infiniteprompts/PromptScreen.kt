@@ -1,5 +1,6 @@
 package com.hereliesaz.infiniteprompts
 
+import android.net.Uri
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
