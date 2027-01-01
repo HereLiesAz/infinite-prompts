@@ -241,4 +241,14 @@ class DownloadWorkflowTest {
         assertTrue(!PageState(true, false, false).matchesListing(PageState(true, true, true)))
     }
 
+    @Test fun rejectsReturnControlsThatDifferBetweenSamples() {
+        val first = sample("first").copy(observations = sample("first").observations.toMutableList().also {
+            it[it.lastIndex] = WorkflowObservation(ObservationKind.BACK, SemanticTarget("button", "button", "Close image", null, null, false))
+        })
+        val second = sample("second").copy(observations = sample("second").observations.toMutableList().also {
+            it[it.lastIndex] = WorkflowObservation(ObservationKind.BACK, SemanticTarget("button", "button", "Back to gallery", null, null, false))
+        })
+        assertTrue(DownloadWorkflowInference.infer(first, second) is WorkflowInference.Rejected)
+    }
+
 }
