@@ -101,6 +101,7 @@ class DownloadStoragePolicyTest {
         assertTrue(host.contains("downloadCommandSentAtNanos"))
         assertTrue(host.contains("DownloadLearningStatus.MAX_BATCH_ITEMS"))
         assertTrue(host.contains("bytes <= 0L"))
+        assertTrue(host.contains("unexpected native download occurred outside the learned download step"))
     }
 
     private fun assertTrue(value: Boolean) = org.junit.Assert.assertTrue(value)
