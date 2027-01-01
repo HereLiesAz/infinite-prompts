@@ -51,6 +51,7 @@ class DownloadStoragePolicyTest {
         assertTrue(source.contains("matchesCount !== 1") && source.contains("ambiguous: true"))
         assertTrue(source.contains("scrollIntoView") && source.contains("aria-disabled"))
         assertTrue(source.contains("user-interference") && source.contains("pointerdown") && source.contains("keydown"))
+        assertTrue(source.contains("stopImmediatePropagation") && source.contains("preventDefault"))
         assertTrue(host.contains("\"user-interference\""))
         assertFalse(source.contains("command === \"activate\""))
     }
