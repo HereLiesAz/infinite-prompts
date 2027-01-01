@@ -327,6 +327,10 @@
     }
     // Scroll only the uniquely resolved target into view. This is not stored as a macro coordinate.
     node.scrollIntoView({ block: "center", inline: "nearest" });
+    if (!node.isConnected) {
+      port.postMessage({ type: "command-result", replayId, requestId, command, ok: false, reason: "Target changed while scrolling." });
+      return;
+    }
     // This acknowledgement only confirms a unique semantic target was activated.
     // Native code must await a non-empty native download before marking an item complete.
     node.click();
