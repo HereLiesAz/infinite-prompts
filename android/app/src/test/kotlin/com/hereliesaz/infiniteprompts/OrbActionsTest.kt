@@ -218,7 +218,11 @@ class OrbActionsTest {
             acts(base.copy(downloadPhase = DownloadLearningStatus.Phase.READY)),
         )
         assertEquals(
-            listOf(OrbAction.RunBatch, OrbAction.ClearBatchSelection, OrbAction.CancelLearning),
+            listOf(OrbAction.CancelBatchSelection),
+            acts(base.copy(downloadPhase = DownloadLearningStatus.Phase.SELECTING_BATCH)),
+        )
+        assertEquals(
+            listOf(OrbAction.RunBatch, OrbAction.ClearBatchSelection, OrbAction.CancelBatchSelection),
             acts(base.copy(downloadPhase = DownloadLearningStatus.Phase.SELECTING_BATCH, selectedBatchImages = 3)),
         )
         assertEquals(
