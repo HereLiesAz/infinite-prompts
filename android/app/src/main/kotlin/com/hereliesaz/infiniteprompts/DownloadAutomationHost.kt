@@ -31,6 +31,7 @@ interface DownloadAutomationHost {
     fun validateDownloadWorkflow(): Boolean
     fun beginBatchSelection(): Boolean
     fun clearBatchSelection()
+    fun cancelBatchSelection()
     fun runBatch(): Boolean
     fun retryFailedBatchItem(): Boolean
     fun skipFailedBatchItem(): Boolean
