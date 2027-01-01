@@ -108,6 +108,8 @@ class GeckoProviderHost(
     private var learningAwaitingReturn = false
     private var learningReturnRequested = false
     private var learningReturnCandidate: SemanticTarget? = null
+    private var learningDownloadCandidate: SemanticTarget? = null
+    private var learningDownloadCandidateAtNanos: Long? = null
     private val learningSamples = mutableListOf<DownloadSample>()
     private val learningObservations = mutableListOf<WorkflowObservation>()
     private var learningTimeout: Runnable? = null
@@ -367,6 +369,14 @@ class GeckoProviderHost(
                         if (learningAwaitingReturn) {
                             learningReturnRequested = true
                             learningReturnCandidate = target
+                        } else if (target.isImageChoice() || target.isBackControl()) {
+                            learningDownloadCandidate = null
+                            learningDownloadCandidateAtNanos = null
+                        } else if (learningObservations.any { it.kind == ObservationKind.ACTIVATE && it.target?.isImageChoice() == true } &&
+                            target.isInteractiveControl()
+                        ) {
+                            learningDownloadCandidate = target
+                            learningDownloadCandidateAtNanos = System.nanoTime()
                         }
                     }
                     "page-state" -> {
@@ -1087,6 +1097,8 @@ class GeckoProviderHost(
         learningAwaitingReturn = false
         learningReturnRequested = false
         learningReturnCandidate = null
+        learningDownloadCandidate = null
+        learningDownloadCandidateAtNanos = null
         armLearningTimeout(id)
         _downloadLearning.value = DownloadLearningStatus(DownloadLearningStatus.Phase.CAPTURING_FIRST, 0, "Start on the image listing. Select and download one image using the site's own controls, then return to the listing. Repeat with a different image.")
         automationPort?.postMessage(JSONObject().put("command", "capture-start").put("captureId", id))
@@ -1105,6 +1117,8 @@ class GeckoProviderHost(
         learningAwaitingReturn = false
         learningReturnRequested = false
         learningReturnCandidate = null
+        learningDownloadCandidate = null
+        learningDownloadCandidateAtNanos = null
         learningObservations.clear()
         learningSamples.clear()
         targetReply?.invoke(null)
@@ -1129,10 +1143,18 @@ class GeckoProviderHost(
             cancelDownloadLearning("A second native download occurred before returning to the image listing.")
             return
         }
+        if (learningDownloadCandidate == null ||
+            !DownloadAutomationPolicy.withinWindow(learningDownloadCandidateAtNanos, System.nanoTime(), 25_000_000_000L)
+        ) {
+            cancelDownloadLearning("The native image download was not tied to a recent site control activation.")
+            return
+        }
         learningObservations += WorkflowObservation(ObservationKind.DOWNLOAD_COMPLETED)
         learningAwaitingReturn = true
         learningReturnRequested = false
         learningReturnCandidate = null
+        learningDownloadCandidate = null
+        learningDownloadCandidateAtNanos = null
     }
 
     private fun recordLearningBack(returnTarget: SemanticTarget? = null) {
@@ -1151,6 +1173,8 @@ class GeckoProviderHost(
         learningAwaitingReturn = false
         learningReturnRequested = false
         learningReturnCandidate = null
+        learningDownloadCandidate = null
+        learningDownloadCandidateAtNanos = null
         if (learningSamples.size == 1) {
             val nextCaptureId = java.util.UUID.randomUUID().toString()
             learningCaptureId = nextCaptureId
