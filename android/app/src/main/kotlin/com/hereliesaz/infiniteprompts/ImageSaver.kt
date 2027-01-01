@@ -81,7 +81,7 @@ object ImageSaver {
         resolver.query(children, arrayOf(DocumentsContract.Document.COLUMN_DISPLAY_NAME), null, null, null)
             ?.use { cursor ->
                 val column = cursor.getColumnIndexOrThrow(DocumentsContract.Document.COLUMN_DISPLAY_NAME)
-                while (cursor.moveToNext()) names += cursor.getString(column).lowercase(Locale.ROOT)
+                while (cursor.moveToNext()) cursor.getString(column)?.lowercase(Locale.ROOT)?.let(names::add)
             } ?: throw IOException("could not inspect selected download folder")
         val dot = name.lastIndexOf('.').takeIf { it > 0 } ?: name.length
         var candidate = name
