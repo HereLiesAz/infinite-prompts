@@ -99,6 +99,7 @@ class DownloadStoragePolicyTest {
         assertTrue(host.contains("The site's download action did not produce a native image download."))
         assertTrue(host.contains("completeAutomationItem(run)"))
         assertTrue(host.contains("downloadCommandSentAtNanos"))
+        assertTrue(host.contains("learningDownloadCandidateAtNanos") && host.contains("25_000_000_000L"))
         assertTrue(host.contains("DownloadLearningStatus.MAX_BATCH_ITEMS"))
         assertTrue(host.contains("bytes <= 0L"))
         assertTrue(host.contains("unexpected native download occurred outside the learned download step"))
