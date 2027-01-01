@@ -229,3 +229,10 @@ Preserve the existing composer result-only channel and all probe/authorization/d
 - [x] Hardened SAF duplicate-name handling, empty-file rejection, partial-file cleanup, and replacement of persisted folder grants.
 - [x] Added policy, inference, planner, Orb-action and static protocol/storage regression tests.
 - [ ] Verification remains incomplete: latest CI must pass; Android unit tests and debug/release packaging must be confirmed on JDK 21; real provider workflows require device testing. No claim of device acceptance is made.
+
+
+## Android GitHub Release compile failures (2027-01-01)
+
+- [x] Fix `sendAutomationCommand` to return its Boolean result explicitly from the block-bodied Kotlin function.
+- [x] Import `android.net.Uri` in `PromptScreen.kt` for the persisted Storage Access Framework folder URI.
+- [ ] Verify Android unit tests and Debug/Release builds on CI, then confirm the central Android GitHub Release workflow is green.
