@@ -236,4 +236,5 @@ Preserve the existing composer result-only channel and all probe/authorization/d
 - [x] Fix `sendAutomationCommand` to return its Boolean result explicitly from the block-bodied Kotlin function.
 - [x] Align the GeckoView host epoch counter with its `Long` consumers and reject a missing selected provider before dereferencing it.
 - [x] Import `android.net.Uri` in `PromptScreen.kt` for the persisted Storage Access Framework folder URI.
+- [x] Hide the downloader-learning action unless the host exposes the automation port; retain the existing regression test for unsupported hosts.
 - [ ] Verify Android unit tests and Debug/Release builds on CI, then confirm the central Android GitHub Release workflow is green.

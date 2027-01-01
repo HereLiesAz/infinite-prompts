@@ -32,3 +32,5 @@
 - 2027-01-01: In Kotlin, a block-bodied function with an explicit non-`Unit` return type must use `return`; a trailing `if` expression inside the block is not an implicit return. Also check Android framework imports when adding `Uri`-based persisted SAF state. Verify both Debug and Release compilation because the same source error can fail both variants.
 
 - 2027-01-01: Keep a shared lifecycle epoch's numeric type consistent across the host, asynchronous run state, and callback guards. When an SDK callback exposes a nullable provider, validate it once before passing it into authorization logic or reading its ID.
+
+- 2027-01-01: Gate capability-specific UI actions on the capability flag as well as authorization. A signed-in user must not be offered a feature the current host cannot execute; keep a pure action-table test for unsupported hosts.
