@@ -9,6 +9,7 @@ import android.provider.DocumentsContract
 import android.net.Uri
 import java.io.File
 import java.io.IOException
+import java.util.Locale
 import java.io.InputStream
 import java.net.HttpURLConnection
 import java.net.URL
@@ -80,12 +81,12 @@ object ImageSaver {
         resolver.query(children, arrayOf(DocumentsContract.Document.COLUMN_DISPLAY_NAME), null, null, null)
             ?.use { cursor ->
                 val column = cursor.getColumnIndexOrThrow(DocumentsContract.Document.COLUMN_DISPLAY_NAME)
-                while (cursor.moveToNext()) names += cursor.getString(column)
+                while (cursor.moveToNext()) names += cursor.getString(column).lowercase(Locale.ROOT)
             } ?: throw IOException("could not inspect selected download folder")
         val dot = name.lastIndexOf('.').takeIf { it > 0 } ?: name.length
         var candidate = name
         var suffix = 1
-        while (candidate in names) {
+        while (candidate.lowercase(Locale.ROOT) in names) {
             candidate = name.substring(0, dot) + "-" + suffix++ + name.substring(dot)
         }
         return candidate
