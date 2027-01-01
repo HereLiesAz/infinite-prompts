@@ -106,6 +106,8 @@ class GeckoProviderHost(
     private var learningCaptureId: String? = null
     private var learningSequence = 0
     private var learningAwaitingReturn = false
+    private var learningReturnRequested = false
+    private var learningReturnCandidate: SemanticTarget? = null
     private val learningSamples = mutableListOf<DownloadSample>()
     private val learningObservations = mutableListOf<WorkflowObservation>()
     private var learningTimeout: Runnable? = null
@@ -362,9 +364,9 @@ class GeckoProviderHost(
                         val target = parseSemanticTarget(data.optJSONObject("target"))
                             ?: return cancelDownloadLearning("The browser reported an invalid semantic target.")
                         learningObservations += WorkflowObservation(ObservationKind.ACTIVATE, target)
-                        if (data.opt("kind") == "back" && learningAwaitingReturn) {
-                            val capture = learningCaptureId
-                            main.postDelayed({ if (learningCaptureId == capture) recordLearningBack(target) }, 500)
+                        if (learningAwaitingReturn) {
+                            learningReturnRequested = true
+                            learningReturnCandidate = target
                         }
                     }
                     "page-state" -> {
@@ -381,13 +383,8 @@ class GeckoProviderHost(
                         val pageState = PageState(ready, dialog, history, singleImage, menu)
                         if (learningAwaitingReturn) {
                             val initialState = learningObservations.firstOrNull { it.kind == ObservationKind.PAGE_STATE }?.pageState
-                            val lastObservation = learningObservations.lastOrNull()
-                            val returnTarget = lastObservation?.target
-                            if (initialState != null && pageState.matchesListing(initialState) &&
-                                lastObservation?.kind == ObservationKind.ACTIVATE &&
-                                returnTarget?.isInteractiveControl() == true && !returnTarget.isBackControl()
-                            ) {
-                                recordLearningBack(returnTarget)
+                            if (learningReturnRequested && initialState != null && pageState.matchesListing(initialState)) {
+                                recordLearningBack(learningReturnCandidate)
                             }
                             return
                         }
@@ -1088,6 +1085,8 @@ class GeckoProviderHost(
         learningSamples.clear()
         learningObservations.clear()
         learningAwaitingReturn = false
+        learningReturnRequested = false
+        learningReturnCandidate = null
         armLearningTimeout(id)
         _downloadLearning.value = DownloadLearningStatus(DownloadLearningStatus.Phase.CAPTURING_FIRST, 0, "Start on the image listing. Select and download one image using the site's own controls, then return to the listing. Repeat with a different image.")
         automationPort?.postMessage(JSONObject().put("command", "capture-start").put("captureId", id))
@@ -1104,6 +1103,8 @@ class GeckoProviderHost(
         learningTimeout?.let(main::removeCallbacks)
         learningTimeout = null
         learningAwaitingReturn = false
+        learningReturnRequested = false
+        learningReturnCandidate = null
         learningObservations.clear()
         learningSamples.clear()
         targetReply?.invoke(null)
@@ -1125,11 +1126,16 @@ class GeckoProviderHost(
         if (learningCaptureId == null || learningAwaitingReturn) return
         learningObservations += WorkflowObservation(ObservationKind.DOWNLOAD_COMPLETED)
         learningAwaitingReturn = true
+        learningReturnRequested = false
+        learningReturnCandidate = null
     }
 
     private fun recordLearningBack(returnTarget: SemanticTarget? = null) {
         if (learningCaptureId == null || !learningAwaitingReturn) return
-        if (returnTarget != null && learningObservations.lastOrNull()?.kind == ObservationKind.ACTIVATE) {
+        if (returnTarget != null && learningObservations.lastOrNull()?.let {
+                it.kind == ObservationKind.ACTIVATE && it.target == returnTarget
+            } == true
+        ) {
             learningObservations[learningObservations.lastIndex] = WorkflowObservation(ObservationKind.BACK, returnTarget)
         } else {
             learningObservations += WorkflowObservation(ObservationKind.BACK, returnTarget)
@@ -1138,6 +1144,8 @@ class GeckoProviderHost(
         learningSamples += DownloadSample(providerOrigin, learningObservations.toList(), completed = true)
         learningObservations.clear()
         learningAwaitingReturn = false
+        learningReturnRequested = false
+        learningReturnCandidate = null
         if (learningSamples.size == 1) {
             val nextCaptureId = java.util.UUID.randomUUID().toString()
             learningCaptureId = nextCaptureId
@@ -1352,9 +1360,8 @@ class GeckoProviderHost(
     override fun goBack(): Boolean {
         automationRun?.let { failAutomationRun(it, "Replay paused because you used browser back.") }
         if (!canGoBack()) return false
-        val capture = learningCaptureId
+        if (learningAwaitingReturn) learningReturnRequested = true
         session.goBack()
-        main.postDelayed({ if (learningCaptureId == capture) recordLearningBack() }, 500)
         return true
     }
     override fun reload() { session.reload() }
