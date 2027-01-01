@@ -430,6 +430,10 @@ class GeckoProviderHost(
                                 selectedImages = currentStatus.selectedImages - accepted,
                                 message = "Image removed. " + (currentStatus.selectedImages.size - 1) + " remain selected.",
                             )
+                            currentStatus.selectedImages.size >= DownloadLearningStatus.MAX_BATCH_ITEMS -> currentStatus.copy(
+                                targetedElement = accepted,
+                                message = "Batch limit reached (" + DownloadLearningStatus.MAX_BATCH_ITEMS + " images). Remove one before adding another.",
+                            )
                             else -> currentStatus.copy(
                                 targetedElement = accepted,
                                 selectedImages = currentStatus.selectedImages + accepted,
@@ -708,7 +712,9 @@ class GeckoProviderHost(
         val channel = automationPort ?: return false
         if (!authorized || !Providers.onProviderHost(provider, url) || originOf(url) != workflow.providerOrigin ||
             automationSession !== session || automationEpoch != epoch || automationProviderId != provider.id ||
-            targets.isEmpty() || targets.any { !it.isImageChoice() } ||
+            targets.isEmpty() ||
+            (!calibration && !DownloadAutomationPolicy.validBatchSize(targets.size, DownloadLearningStatus.MAX_BATCH_ITEMS)) ||
+            targets.any { !it.isImageChoice() } ||
             targets.distinct().size != targets.size || startIndex !in targets.indices
         ) return false
         if (targets.any { it in workflow.sampleImageTargets }) return false
