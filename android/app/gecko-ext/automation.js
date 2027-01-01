@@ -126,7 +126,12 @@
   }
 
   function onClick(event) {
-    if (!active || !event.isTrusted || !(event instanceof MouseEvent)) return;
+    if (!event.isTrusted || !(event instanceof MouseEvent)) return;
+    if (replayId) {
+      port.postMessage({ type: "user-interference", replayId });
+      return;
+    }
+    if (!active) return;
     const raw = event.target instanceof Element ? event.target : null;
     if (!raw || raw.closest("input,textarea,select,[contenteditable='true'],[contenteditable='']")) return;
     const node = raw.closest("button,a,[role='button'],[role='link']") || raw.closest("img,[role='img']");
