@@ -38,6 +38,7 @@ class DownloadStoragePolicyTest {
 
     @Test fun automationObserverDoesNotReadFormValuesPageTextOrResourceUrls() {
         val source = File("gecko-ext/automation.js").readText()
+        val host = File("src/main/kotlin/com/hereliesaz/infiniteprompts/GeckoProviderHost.kt").readText()
         for (forbidden in listOf(".value", "textContent", "innerText", ".href", ".src", "eval(", "fetch(")) {
             assertFalse("Automation must not read or execute $forbidden", source.contains(forbidden))
         }
