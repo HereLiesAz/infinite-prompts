@@ -73,11 +73,6 @@
     ) && isInteractiveControl(target);
   }
 
-  function isReturnControl(target) {
-    return !!target && /\b(back|close|return)\b/i.test((target.accessibleName || "") + " " + (target.testId || "")) &&
-      (target.tag === "button" || target.tag === "a" || target.role === "button" || target.role === "link");
-  }
-
   function pageState() {
     return {
       ready: document.readyState === "complete" || document.readyState === "interactive",
@@ -313,7 +308,7 @@
       command === "activate-menu" ? isMenuControl(target) :
       command === "activate-image" ? isImageChoice(target) :
       command === "activate-download" ? isInteractiveControl(target) :
-      isReturnControl(target);
+      isInteractiveControl(target);
     if (!node || !permitted) {
       port.postMessage({ type: "command-result", replayId, requestId, command, ok: false, reason: "Target was missing, ambiguous, or not valid for this operation." });
       return;
