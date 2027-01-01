@@ -251,4 +251,11 @@ class DownloadWorkflowTest {
         assertTrue(DownloadWorkflowInference.infer(first, second) is WorkflowInference.Rejected)
     }
 
+    @Test fun downloadIconButtonsAreNotMistakenForImageTargets() {
+        val iconButton = SemanticTarget("button", "button", "Download", null, null, true)
+        val imageLink = SemanticTarget("a", "a", null, null, null, true)
+        assertTrue(!iconButton.isImageChoice())
+        assertTrue(imageLink.isImageChoice())
+    }
+
 }
