@@ -27,4 +27,10 @@ object DownloadAutomationPolicy {
 
     fun validBatchSize(size: Int, maximum: Int): Boolean = size in 1..maximum
 
+    fun withinWindow(startNanos: Long?, nowNanos: Long, maximumNanos: Long): Boolean {
+        val start = startNanos ?: return false
+        val elapsed = nowNanos - start
+        return elapsed in 0..maximumNanos
+    }
+
 }
