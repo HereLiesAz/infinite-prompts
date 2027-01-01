@@ -24,13 +24,13 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AutoAwesome
+import androidx.compose.material.icons.filled.EditNote
+import androidx.compose.material.icons.filled.Photo
 import androidx.compose.material.icons.filled.Feedback
 import androidx.compose.material.icons.filled.ImageSearch
-import androidx.compose.material.icons.filled.Language
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -43,15 +43,15 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.res.vectorResource
 import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.semantics.clearAndSetSemantics
-import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
@@ -61,7 +61,6 @@ import kotlin.math.roundToInt
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
-import androidx.core.graphics.drawable.toBitmap
 import com.hereliesaz.conveyance.Act
 import com.hereliesaz.conveyance.ActEmphasis
 import com.hereliesaz.conveyance.ActState
@@ -174,26 +173,29 @@ fun PromptScreen(controller: PromptController, model: LocalModelHost, study: Stu
     var imageReview by remember { mutableStateOf("") }
     var dropSequence by remember { mutableStateOf(0L) }
     var choosingImagePrompt by remember { mutableStateOf(false) }
-    // The orb's center follows the active task: provider, premise editing, feedback, or image review.
-    // Convey 0.10.1 morphs between these keyed arbitrary icons; the app icon remains its separate face.
+    // What the page has under the orb's center, asked as the orb moves. Read-only.
+    var hover by remember { mutableStateOf(HoverKind.NONE) }
+    // The orb's center follows the active task, then what it is over; convey morphs between these.
     val workflowIconKey = orbWorkflowIconKey(
         imageReviewActive = imageDigest != null,
         feedbackReviewActive = reviewingFeedback,
         dialogOpen = orb.dialogOpen,
+        hover = hover,
+        authorized = ws.authorized,
+        confirmEnabled = ws.confirmEnabled,
     )
-    val providerIconIdentity = if (workflowIconKey == "provider") providerIcon?.let { System.identityHashCode(it) } ?: 0 else 0
-    val workflowIcon = remember(workflowIconKey, prompt.provider, providerIcon) {
-        OrbIcon.Draw.keyed("workflow:$workflowIconKey:${prompt.provider}:$providerIconIdentity") { ink ->
-            when (workflowIconKey) {
-                "image-review" -> Icon(Icons.Filled.ImageSearch, contentDescription = null, tint = ink)
-                "feedback-review" -> Icon(Icons.Filled.Feedback, contentDescription = null, tint = ink)
-                "premise-editor" -> Icon(Icons.Filled.AutoAwesome, contentDescription = null, tint = ink)
-                else -> if (providerIcon != null) {
-                    Image(providerIcon.asImageBitmap(), contentDescription = null, modifier = Modifier.size(26.dp))
-                } else Icon(Icons.Filled.Language, contentDescription = null, tint = ink)
-            }
+    // Vectors, not pictures: only a Vector icon is tinted with the orb's ink and morphs cleanly.
+    val appMark = ImageVector.vectorResource(R.drawable.ic_orb)
+    val workflowIcon = OrbIcon.Vector(
+        when (workflowIconKey) {
+            "image-review" -> Icons.Filled.ImageSearch
+            "feedback-review" -> Icons.Filled.Feedback
+            "premise-editor" -> Icons.Filled.AutoAwesome
+            "text-target" -> Icons.Filled.EditNote
+            "image-target" -> Icons.Filled.Photo
+            else -> appMark
         }
-    }
+    )
     fun closeImageReview() {
         dropSequence++
         imageDigest = null; imageDispatch = null; imageVote = null; imageReview = ""; choosingImagePrompt = false
@@ -256,6 +258,22 @@ fun PromptScreen(controller: PromptController, model: LocalModelHost, study: Stu
         val x = (if (rtl) width - centerX else centerX).toDouble() / width
         val y = centerY.toDouble() / height
         return if (x >= 0.0 && x < 1.0 && y >= 0.0 && y < 1.0) ComposerTarget(x, y) else null
+    }
+
+    // Ask only while a drop could mean something: a loaded page, the closed orb, nothing in flight or on top of it.
+    val hoverActive = ws.provider != null && !ws.blank && !prompt.sending && popup == null && !orb.expanded
+    LaunchedEffect(hoverActive, providerView, ws.authorized, iconLoad) {
+        hover = HoverKind.NONE
+        if (!hoverActive) return@LaunchedEffect
+        var asked = 0
+        // Asked on a steady beat, not only on movement: the page scrolls and re-renders under a resting orb.
+        while (true) {
+            val mine = ++asked
+            val target = orbTarget()
+            if (target == null) hover = HoverKind.NONE
+            else host.hover(target) { kind -> if (mine == asked) hover = kind }
+            delay(HOVER_INTERVAL_MS)
+        }
     }
 
     fun openImageText() {
@@ -349,8 +367,7 @@ fun PromptScreen(controller: PromptController, model: LocalModelHost, study: Stu
             to = composer,
             requires = listOf(
                 Gate("provider.confirmed", livesAt = providerPage) {
-                    controller.workspace.state.value.authorized &&
-                        controller.workspace.state.value.confirmEnabled && orbTarget() != null
+                    sendGateOpen(controller.workspace.state.value)
                 },
             ),
             emphasis = ActEmphasis.Heroic,
@@ -472,7 +489,6 @@ fun PromptScreen(controller: PromptController, model: LocalModelHost, study: Stu
                     }
                     entry.toButton(BookmarkIcons.origin(url)?.let(siteIcons::get))
                 },
-                face = { _ -> AppIcon() },
                 icon = workflowIcon,
                 fillOpacity = 0.88f,
                 dialog = dialog,
@@ -486,6 +502,13 @@ fun PromptScreen(controller: PromptController, model: LocalModelHost, study: Stu
                 onDrop = {
                     closeImageReview()
                     val target = orbTarget()
+                    // Before confirmation a drop on the box offers the check; it never confirms by itself.
+                    if (target != null && !ws.authorized && ws.confirmEnabled && popup == null) {
+                        val sequence = dropSequence
+                        host.hover(target) { kind ->
+                            if (sequence == dropSequence && kind == HoverKind.TEXT && !orb.expanded) orb.toggle()
+                        }
+                    }
                     if (target != null && ws.authorized && !prompt.sending && popup == null) {
                         if (downloadLearning.phase == DownloadLearningStatus.Phase.CALIBRATING ||
                             downloadLearning.phase == DownloadLearningStatus.Phase.SELECTING_BATCH
@@ -496,14 +519,19 @@ fun PromptScreen(controller: PromptController, model: LocalModelHost, study: Stu
                             }
                         } else {
                             val sequence = dropSequence
-                            host.inspectImage(target) { digest ->
-                                if (sequence == dropSequence && digest != null && controller.workspace.state.value.authorized) {
-                                    val previous = controller.state.value.evidence.photos.firstOrNull { it.digest == digest }
-                                    imageDigest = digest
-                                    imageDispatch = previous?.attribution?.id
-                                    imageVote = previous?.vote
-                                    imageReview = previous?.reason.orEmpty()
-                                    openImageText()
+                            host.hover(target) { kind ->
+                                if (sequence != dropSequence) return@hover
+                                if (kind == HoverKind.TEXT) host.retargetComposer(target) { ok ->
+                                    Toast.makeText(context, if (ok) "Prompt box selected." else "That box was not selected. It must be an empty prompt box.", Toast.LENGTH_SHORT).show()
+                                } else host.inspectImage(target) { digest ->
+                                    if (sequence == dropSequence && digest != null && controller.workspace.state.value.authorized) {
+                                        val previous = controller.state.value.evidence.photos.firstOrNull { it.digest == digest }
+                                        imageDigest = digest
+                                        imageDispatch = previous?.attribution?.id
+                                        imageVote = previous?.vote
+                                        imageReview = previous?.reason.orEmpty()
+                                        openImageText()
+                                    }
                                 }
                             }
                         }
@@ -534,6 +562,9 @@ fun PromptScreen(controller: PromptController, model: LocalModelHost, study: Stu
         }
     }
 }
+
+/** The gap between two hit tests under the orb. */
+private const val HOVER_INTERVAL_MS = 250L
 
 /**
  * What to do now, in words, for the moments the screen would otherwise show nothing useful (a blank or still-loading
@@ -578,16 +609,6 @@ private fun Guidance(text: String, provider: String) {
                 style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurface)
         }
     }
-}
-
-/** The app's own launcher icon, drawn in the orb. */
-@Composable
-private fun AppIcon() {
-    val context = LocalContext.current
-    // A missing icon (Robolectric has none registered) draws nothing instead of crashing the face.
-    val bitmap = remember(context) { runCatching { context.packageManager.getApplicationIcon(context.packageName).toBitmap().asImageBitmap() }.getOrNull() }
-    if (bitmap == null) return
-    Image(bitmap, contentDescription = null, modifier = Modifier.size(40.dp).clip(CircleShape))
 }
 
 /** The page under the orb. Any touch on it fades the orb (a double tap on the orb brings it back); the touch is never consumed. */

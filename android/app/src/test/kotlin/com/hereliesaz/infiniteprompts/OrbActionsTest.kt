@@ -32,10 +32,22 @@ class OrbActionsTest {
     private fun gen(c: OrbContext) = generationActions(c).map { it.action }
 
     @Test fun workflowIconStatePrioritizesTheMostSpecificActiveTask() {
-        assertEquals("provider", orbWorkflowIconKey(imageReviewActive = false, feedbackReviewActive = false, dialogOpen = false))
+        assertEquals("app", orbWorkflowIconKey(imageReviewActive = false, feedbackReviewActive = false, dialogOpen = false))
         assertEquals("premise-editor", orbWorkflowIconKey(imageReviewActive = false, feedbackReviewActive = false, dialogOpen = true))
         assertEquals("feedback-review", orbWorkflowIconKey(imageReviewActive = false, feedbackReviewActive = true, dialogOpen = true))
         assertEquals("image-review", orbWorkflowIconKey(imageReviewActive = true, feedbackReviewActive = true, dialogOpen = true))
+    }
+
+    @Test fun theOrbWearsWhatItIsOverOnlyWhereADropWouldWork() {
+        fun key(hover: HoverKind, authorized: Boolean = false, confirm: Boolean = false, dialog: Boolean = false) =
+            orbWorkflowIconKey(false, false, dialog, hover, authorized, confirm)
+        assertEquals("text-target", key(HoverKind.TEXT, confirm = true))
+        assertEquals("text-target", key(HoverKind.TEXT, authorized = true))
+        assertEquals("app", key(HoverKind.TEXT))
+        assertEquals("image-target", key(HoverKind.IMAGE, authorized = true))
+        assertEquals("app", key(HoverKind.IMAGE, confirm = true))
+        assertEquals("app", key(HoverKind.NONE, authorized = true))
+        assertEquals("premise-editor", key(HoverKind.TEXT, authorized = true, dialog = true))
     }
 
     @Test fun orbSaverRestoresTheDroppedPosition() {

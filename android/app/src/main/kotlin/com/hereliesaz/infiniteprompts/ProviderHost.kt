@@ -53,6 +53,10 @@ class ProviderHost(
     private var pendingId: String? = null
     private var imageRequest: String? = null
     private var imageReply: ((String?) -> Unit)? = null
+    /** One slot per question, so the icon's polling can never swallow a drop's answer. */
+    private val hoverReplies = HashMap<String, (HoverKind) -> Unit>()
+    private var retargetRequest: String? = null
+    private var retargetReply: ((String) -> Unit)? = null
     private fun finishImage(digest: String?) {
         val reply = imageReply
         imageRequest = null; imageReply = null
@@ -342,6 +346,36 @@ class ProviderHost(
         if (!authorized && pendingId == null) composerTarget = target.copy(key = null)
     }
 
+    override fun hover(target: ComposerTarget, onResult: (HoverKind) -> Unit) {
+        val p = current ?: return onResult(HoverKind.NONE)
+        if (!listenerSupported || !Providers.onProviderHost(p, view.url)) return onResult(HoverKind.NONE)
+        val id = java.util.UUID.randomUUID().toString()
+        hoverReplies[id] = onResult
+        main.postDelayed({ hoverReplies.remove(id) }, 3000)
+        runCatching { view.evaluateJavascript(ComposerScript.hoverProbe(composer, p.id, id, target), null) }
+    }
+
+    override fun retargetComposer(target: ComposerTarget, onResult: (Boolean) -> Unit) {
+        val p = current ?: return onResult(false)
+        if (!authorized || pendingId != null || !Providers.onProviderHost(p, view.url)) return onResult(false)
+        val id = java.util.UUID.randomUUID().toString()
+        val originalEpoch = epoch
+        retargetRequest = id
+        retargetReply = { key ->
+            val ok = key.length in 1..4096 && authorized && pendingId == null && epoch == originalEpoch
+            if (ok) composerTarget = target.copy(key = key)
+            onResult(ok)
+        }
+        view.evaluateJavascript(ComposerScript.build(composer, p.id, "", submit = false, probe = true, id = id, target = target.copy(key = null)), null)
+        main.postDelayed({ if (retargetRequest == id) finishRetarget("") }, 3000)
+    }
+
+    private fun finishRetarget(key: String) {
+        val reply = retargetReply
+        retargetRequest = null; retargetReply = null
+        reply?.invoke(key)
+    }
+
     override fun check(requestId: String, provider: String) = probe(requestId, provider, attempt = 0)
 
     private fun result(id: String, ok: Boolean, state: String, message: String) { emit(WorkspaceEvent.Result(id, ok, state, message)) }
@@ -383,6 +417,10 @@ class ProviderHost(
         if (data.optString("id") == imageRequest) {
             val digest = data.optString("digest").takeIf { data.optString("state") == "image-hit" && it.matches(Regex("^[0-9a-f]{64}$")) }
             finishImage(digest); return
+        }
+        hoverReplies.remove(data.optString("id"))?.let { it(HoverKind.of(data.optString("kind"))); return }
+        if (data.optString("id") == retargetRequest) {
+            finishRetarget(data.optString("targetKey").takeIf { data.optString("state") == "ready" }.orEmpty()); return
         }
         val pending = pendingId ?: return
         if (data.optString("id") != pending) return

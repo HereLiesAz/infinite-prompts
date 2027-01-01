@@ -20,6 +20,9 @@
     if (msg.kind === "image") {
       inspectImage(adapter, msg.target).then(r => post(msg.id, r), () => post(msg.id, {state: "image-miss"})); return;
     }
+    if (msg.kind === "hover") {
+      underOrb(adapter, msg.target).then(r => post(msg.id, r), () => post(msg.id, {state: "hover", kind: "none"})); return;
+    }
     if (!adapter) { post(msg.id, { state: "stop", reason: "Unknown provider." }); return; }
     if (!msg.target || typeof msg.target !== "object") {
       post(msg.id, { state: "stop", reason: "Place the orb inside the empty prompt box and confirm." }); return;

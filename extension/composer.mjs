@@ -41,7 +41,7 @@ export async function fillAndMaybeSubmit(adapter,prompt,submit,probe=false,targe
     }
     key=JSON.stringify([location.href,path,input.tagName,input.getAttribute('type'),input.getAttribute('role'),input.getAttribute('contenteditable'),input.getAttribute('placeholder'),input.getAttribute('aria-label'),input.getAttribute('data-placeholder')]);
     if(key.length>4096||(!probe&&target.key!==key))
-      return {state:'stop',reason:'The selected prompt box changed. Place the orb over it and confirm again.'};
+      return {state:'stop',reason:'The selected prompt box changed. Drop the orb on it again.'};
   }else input=unique(adapter.inputs,writable);
   if(!input)return {state:'waiting'};
   const value=e=>e.isContentEditable?(e.innerText||e.textContent||''):e.value;
@@ -94,4 +94,26 @@ export async function inspectImage(adapter,target){
   const bytes=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(location.origin+'\n'+src.href));
   if(!image.isConnected||document.elementFromPoint(x,y)?.closest('img')!==image||new URL(image.currentSrc||image.src,location.href).href.split('#')[0]!==src.href)return {state:'image-miss'};
   return {state:'image-hit',digest:Array.from(new Uint8Array(bytes),b=>b.toString(16).padStart(2,'0')).join('')};
+}
+
+/**
+ * Read-only: what sits under the orb right now, so it can wear a matching icon and accept a drop. The reply is one of
+ * three words; no page text, address or element detail leaves the page. Thresholds for an image match [inspectImage].
+ */
+export async function underOrb(adapter,target){
+  const miss={state:'hover',kind:'none'};
+  if(!adapter||location.protocol!=='https:'||!adapter.hosts.includes(location.hostname))return miss;
+  if(!target||!Number.isFinite(target.x)||!Number.isFinite(target.y)||target.x<0||target.x>=1||target.y<0||target.y>=1)return miss;
+  const viewport=window.visualViewport;
+  const x=(viewport?.offsetLeft||0)+target.x*(viewport?.width||window.innerWidth);
+  const y=(viewport?.offsetTop||0)+target.y*(viewport?.height||window.innerHeight);
+  const top=document.elementFromPoint(x,y);
+  for(let e=top;e;e=e.parentElement){
+    const field=e.isContentEditable||e instanceof HTMLTextAreaElement||(e instanceof HTMLInputElement&&['text','search'].includes(e.type));
+    if(field&&!e.disabled&&!e.readOnly&&getComputedStyle(e).visibility==='visible'&&!e.closest('[aria-hidden="true"]'))return {state:'hover',kind:'text'};
+  }
+  const image=top?.closest('img');
+  if(!image||!image.complete||image.naturalWidth<128||image.naturalHeight<128||image.closest('[aria-hidden="true"]'))return miss;
+  const rect=image.getBoundingClientRect();
+  return rect.width<64||rect.height<64?miss:{state:'hover',kind:'image'};
 }

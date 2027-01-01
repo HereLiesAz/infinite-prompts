@@ -186,13 +186,29 @@ data class OrbContext(
     val desktopMode: Boolean = false,
 )
 
-/** Stable visual state for the orb's 0.10.1 morph pipeline, ordered from most specific task to its host. */
-fun orbWorkflowIconKey(imageReviewActive: Boolean, feedbackReviewActive: Boolean, dialogOpen: Boolean): String = when {
+/**
+ * The orb's center: the task it is on, else what it is over, else the app's own mark. Ordered most specific first.
+ * [hover] is only honoured where dropping would do something: a text box once sign-in can be or has been confirmed,
+ * an image once it has been confirmed.
+ */
+fun orbWorkflowIconKey(
+    imageReviewActive: Boolean,
+    feedbackReviewActive: Boolean,
+    dialogOpen: Boolean,
+    hover: HoverKind = HoverKind.NONE,
+    authorized: Boolean = false,
+    confirmEnabled: Boolean = false,
+): String = when {
     imageReviewActive -> "image-review"
     feedbackReviewActive -> "feedback-review"
     dialogOpen -> "premise-editor"
-    else -> "provider"
+    hover == HoverKind.TEXT && (authorized || confirmEnabled) -> "text-target"
+    hover == HoverKind.IMAGE && authorized -> "image-target"
+    else -> "app"
 }
+
+/** Whether a send may be attempted. Not `confirmEnabled`: that is true only while sign-in is still unconfirmed. */
+fun sendGateOpen(ws: WorkspaceState): Boolean = ws.authorized
 
 /** The grammar always; the model's modes only once a model is loaded. */
 fun sourceModes(modelLoaded: Boolean): List<String> = if (modelLoaded) listOf("pattern", "lfm", "hybrid", "adaptive") else listOf("pattern")
