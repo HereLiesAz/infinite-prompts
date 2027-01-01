@@ -173,12 +173,59 @@ Desktop/mobile mode is an Android page-host preference, not a provider switch. I
 **Authorization received (2026-12-31):** Az approved a separate, narrowly typed, native-initiated WebExtension automation channel and its security review. Proceed with a second native-messaging application name and separate delegate/port, provider-origin and active-session binding, strict message schemas, fixed semantic operations only, no arbitrary script payloads, no form-value access, and fail-closed behavior. Keep the existing composer port and message schema unchanged. Treat synthetic DOM activation as a compatibility risk: calibration must prove the site's actual download action completes, and the executor must stop rather than fall back to direct URL fetching or pretend a click succeeded.
 
 
-### Results review (2026-12-31, implementation in progress)
+### Historical results review (2026-12-31, pre-batch checkpoint)
 
-- Added `DownloadWorkflow.kt` and focused tests. The inference model accepts two bounded, completed traces from the same HTTPS origin, isolates exactly one image selection, requires a stable explicitly named download control, checks matching coarse page state, and requires the return/back transition after download completion.
-- Added `android/app/gecko-ext/automation.js`, registered it in the built-in extension, and updated `syncGecko` to package it. It connects through the separate `infiniteAutomation` native-messaging app name. The original `infiniteHost` composer port and its request/result schema are unchanged.
-- `GeckoProviderHost` now validates the separate port's main-frame provider origin, bounds and sanitizes observations, keeps capture in memory, handles user back/close transitions, waits for native-confirmed image download completion, and resumes observation after same-origin full-document navigation. The orb exposes **Learn this site's downloader** and **Cancel downloader learning**. This is passive learning, not a manual record button.
-- Added per-provider desktop/mobile settings. GeckoView sets both `USER_AGENT_MODE_*` and `VIEWPORT_MODE_*`; WebView sets a desktop Chrome UA and wide viewport. Switching reloads the current URL and emits a lock event so the composer must be confirmed again.
-- Added SAF folder selection and persisted tree URI support in `ImageSaver`; no media or all-files permission was added. Existing single-image download flow remains in place.
-- Still not complete: gallery candidate selection, third-image calibration, semantic macro replay, per-image progress/retry/skip, complete threat-model review, host-level tests, and CI/device verification. Do not describe this branch as having a working batch downloader yet.
-- The observer currently depends on accessible semantic labels for controls; sites with unlabeled controls or download flows requiring trusted user activation will fail closed. Synthetic DOM activation is never accepted as proof of download completion.
+- Added the initial bounded inference model, separate `infiniteAutomation` GeckoView extension port, session/origin checks, passive in-memory capture, and same-origin reconnect handling. The existing `infiniteHost` composer channel remains unchanged.
+- Added per-provider desktop/mobile settings and SAF folder selection in the earlier merged implementation. No media or all-files permission was added.
+- At this checkpoint, the Orb semantic target hit-test existed but calibration, replay and batch execution were not yet implemented. That status was superseded by the 2027-01-01 results review below.
+
+
+## Continue Android native-site batch downloader (2027-01-01)
+
+The approved implementation remains Android-only and continues from the squash-merged PR #57. Keep the Convey/Conveyance orb as the only interaction surface for app actions. Refine the batch workflow so the orb itself is the semantic page-element targeting tool: dragging and dropping the orb onto an image or site control asks the isolated extension to identify that visible element semantically. Coordinates are transient hit-test input only; they are never stored in the workflow or replayed.
+
+### Remaining work
+
+- [x] 0. Re-read repository instructions, lessons, design/architecture/testing/status docs, and the merged implementation on main; branch continuation from the merge commit.
+- [x] 1. Write and review the threat model for the separate native-initiated automation port, including hostile DOM, spoofed labels, native-message validation, session/origin binding, capture limits, replay side effects, and download completion correlation.
+- [x] 2. Add orb-drop semantic target inspection on the automation port. Return only bounded semantic descriptors (role, tag, accessible label, stable test ID, image alt, bounded semantic ancestry); never return selectors, URLs, page text, form values, pixels, or persist coordinates.
+- [x] 3. Let the orb target and select image elements for calibration and batch. Reject targets that cannot be uniquely re-resolved semantically. Provide clear selection count, duplicate prevention, toggle-to-remove/clear, and cancellation through orb actions.
+- [x] 4. Implement the typed, native-controlled replay state machine: activate selected image, wait for expected page state, replay learned menu/navigation controls, activate the observed download control, wait for native-confirmed image download completion, return using the observed close/back action or browser history, and verify the listing state before advancing.
+- [x] 5. Require a third-image calibration run before enabling multi-image batch. Only a non-empty native image download advances. No direct URL fallback. On ambiguity, mismatch, timeout, or download failure, pause and offer retry/skip/cancel without blind advancement.
+- [ ] 6. Test coverage is partial: added pure trust-boundary policy tests for session/epoch/provider/origin/top-frame binding, monotonic bounded sequences and stale request IDs; inference/planner tests for ambiguous targets and return flow; Orb action tests; static extension guardrails. Still needed: host-level per-item completion/recovery tests and executable extension tests for the real GeckoView port lifecycle.
+- [x] 7. Reviewed SAF save behavior for revoked grants, duplicate names, partial-file cleanup and native download compatibility. SAF now checks folder names before creating files, deletes partial/empty files, and releases replaced persisted grants. Desktop/mobile mode remains per-provider and re-probes after reload.
+- [ ] 8. Android docs and plan updated. CI and JDK 21 Android unit/debug/release packaging are pending; GLEE was not available in the installed tool set. Device-only GeckoView acceptance remains outstanding.
+
+### Orb targeting interaction
+
+- During calibration and batch selection, dragging the orb onto a visible page image identifies that image by DOM hit-testing and stores only its semantic locator in memory.
+- Dragging onto a site control may be used to disambiguate an inferred download/return control, but native replay remains limited to the learned control roles and explicit allowlisted operations.
+- The orb action panel shows the number of selected images and offers the next valid action. It never exposes a generic run-arbitrary-click action.
+- If a semantic locator is not unique when replayed, stop and ask the user to retarget; never use the old screen coordinate as a fallback.
+
+### Scope invariants
+
+Preserve the existing composer result-only channel and all probe/authorization/dispatch rules. Keep the automation port separate. No arbitrary JS, CSS selectors, URL navigation, form access, or direct URL downloads. Capture and batch state remain memory-only and are discarded on provider change, page departure, background, timeout, or cancellation. No PWA, desktop client, provider registry, model, licensing, or release workflow changes.
+
+
+### Results review (2027-01-01, Orb targeting and protocol hardening)
+
+- [x] Wrote and reviewed the first threat model in docs/ANDROID_DOWNLOAD_AUTOMATION_THREAT_MODEL.md. It covers the untrusted provider DOM, isolated extension/native port, strict message schemas, provider/session binding, data minimization, replay side effects, and the download-correlation release gate.
+- [x] Added a one-shot Orb drop hit test over the separate automation port. The extension resolves the visible point to a unique image or interactive element and returns only a bounded semantic descriptor with up to four semantic ancestors. Coordinates are never retained or replayed.
+- [x] Bound automation messages to the current GeckoSession, provider ID, HTTPS origin, host allowlist, and epoch. Added strict field allowlists, typed result checks, monotonic bounded observation sequences, pending target request invalidation, and main-frame-only download response handling.
+- [x] Added regression tests for semantic target ancestry/classification and static guardrails against reading form values, page text, resource URLs or executing dynamic code.
+- [x] Updated Android docs to describe Orb targeting and link the threat model.
+- [ ] Still incomplete: multi-image target selection, third-image calibration, semantic replay state machine, native download correlation for each batch item, retry/skip/cancel, host-level protocol tests, and device verification. No batch downloader is claimed.
+- GLEE was not available in the installed tool set. No local Android SDK build was run. CI has not yet been triggered for this continuation branch; create/keep a draft PR for CI feedback, then fix any failures before marking verification complete.
+
+
+### Results review (2027-01-01, calibration and sequential batch implementation)
+
+- [x] The two learning samples must begin on the same image-listing page. Pre-image navigation is rejected; both sample image locators are retained so neither learning image can be reused for calibration or batch.
+- [x] Added bounded, deduplicated post-click page-state sampling. The state model distinguishes a focused single-large-image view from the listing without recording URLs, text, selectors, or coordinates.
+- [x] Added typed replay for learned image selection, allowlisted navigation/menu controls, the one inferred download control, and the observed return control or browser history. Full-page same-origin navigation reconnects the extension and resumes only after the expected page state is verified.
+- [x] Added third-image calibration and sequential batch execution, capped at 50 selected images. Each item requires a successfully posted semantic download action and a non-empty native image save within the bounded activation window; only then does the runner return to the listing and advance.
+- [x] Added pause/retry/skip/cancel behavior, selected-image toggle removal, clear-all, non-destructive selection cancel, and explicit WebView fallback gating (macro learning is GeckoView-only). Trusted page pointer/keyboard interaction and browser Back pause replay so unrelated downloads cannot be attributed to a batch item.
+- [x] Hardened SAF duplicate-name handling, empty-file rejection, partial-file cleanup, and replacement of persisted folder grants.
+- [x] Added policy, inference, planner, Orb-action and static protocol/storage regression tests.
+- [ ] Verification remains incomplete: latest CI must pass; Android unit tests and debug/release packaging must be confirmed on JDK 21; real provider workflows require device testing. No claim of device acceptance is made.

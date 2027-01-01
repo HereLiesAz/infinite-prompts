@@ -9,6 +9,7 @@ import android.provider.DocumentsContract
 import android.net.Uri
 import java.io.File
 import java.io.IOException
+import java.util.Locale
 import java.io.InputStream
 import java.net.HttpURLConnection
 import java.net.URL
@@ -25,14 +26,17 @@ object ImageSaver {
                 destinationTree,
                 DocumentsContract.getTreeDocumentId(destinationTree),
             )
+            val uniqueName = uniqueDocumentName(resolver, destinationTree, name)
             val target = DocumentsContract.createDocument(
                 resolver,
                 parent,
                 mime ?: "application/octet-stream",
-                name,
+                uniqueName,
             ) ?: throw IOException("selected download folder did not create a file")
             return try {
-                (resolver.openOutputStream(target) ?: throw IOException("no stream")).use { input.copyTo(it) }
+                val bytes = (resolver.openOutputStream(target) ?: throw IOException("no stream")).use { input.copyTo(it) }
+                if (bytes <= 0L) throw IOException("empty image download")
+                bytes
             } catch (e: Exception) {
                 runCatching { DocumentsContract.deleteDocument(resolver, target) }
                 throw e
@@ -47,7 +51,9 @@ object ImageSaver {
             val resolver = context.contentResolver
             val target = resolver.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, values) ?: throw IOException("no target")
             return try {
-                (resolver.openOutputStream(target) ?: throw IOException("no stream")).use { input.copyTo(it) }
+                val bytes = (resolver.openOutputStream(target) ?: throw IOException("no stream")).use { input.copyTo(it) }
+                if (bytes <= 0L) throw IOException("empty image download")
+                bytes
             } catch (e: Exception) {
                 runCatching { resolver.delete(target, null, null) }
                 throw e
@@ -56,11 +62,34 @@ object ImageSaver {
         val dir = context.getExternalFilesDir(Environment.DIRECTORY_DOWNLOADS) ?: throw IOException("no directory")
         val file = uniqueFile(dir, name)
         return try {
-            file.outputStream().use { input.copyTo(it) }
+            val bytes = file.outputStream().use { input.copyTo(it) }
+            if (bytes <= 0L) throw IOException("empty image download")
+            bytes
         } catch (e: Exception) {
             file.delete()
             throw e
         }
+    }
+
+    /** Select a collision-free name in the user-granted folder without overwriting existing documents. */
+    private fun uniqueDocumentName(resolver: android.content.ContentResolver, tree: Uri, name: String): String {
+        val children = DocumentsContract.buildChildDocumentsUriUsingTree(
+            tree,
+            DocumentsContract.getTreeDocumentId(tree),
+        )
+        val names = HashSet<String>()
+        resolver.query(children, arrayOf(DocumentsContract.Document.COLUMN_DISPLAY_NAME), null, null, null)
+            ?.use { cursor ->
+                val column = cursor.getColumnIndexOrThrow(DocumentsContract.Document.COLUMN_DISPLAY_NAME)
+                while (cursor.moveToNext()) cursor.getString(column)?.lowercase(Locale.ROOT)?.let(names::add)
+            } ?: throw IOException("could not inspect selected download folder")
+        val dot = name.lastIndexOf('.').takeIf { it > 0 } ?: name.length
+        var candidate = name
+        var suffix = 1
+        while (candidate.lowercase(Locale.ROOT) in names) {
+            candidate = name.substring(0, dot) + "-" + suffix++ + name.substring(dot)
+        }
+        return candidate
     }
 
     /** A name not already taken in [dir]; the provider's suggested name never overwrites an earlier download. */

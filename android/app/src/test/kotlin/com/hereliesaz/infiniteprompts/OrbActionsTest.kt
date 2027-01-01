@@ -26,6 +26,7 @@ class OrbActionsTest {
         unlinked: Boolean = false, dispatch: Boolean = false, download: Boolean = false, running: Boolean = false, blind: Boolean = false, key: Boolean = false,
         provider: String = "midjourney",
     ) = OrbContext(open, blank, confirm, auth, sending, places, back, provider, premise, false, null, mode, "any", installed, loaded, busy, unlinked, dispatch, download, running, blind, key)
+        .copy(supportsDownloadAutomation = true)
 
     private fun acts(c: OrbContext) = orbActions(c).map { it.action }
     private fun gen(c: OrbContext) = generationActions(c).map { it.action }
@@ -202,4 +203,45 @@ class OrbActionsTest {
         assertFalse(OrbAction.LikeImage in acts(image.copy(authorized = false)))
         assertFalse(OrbAction.LikeImage in acts(image.copy(sending = true)))
     }
+    @Test fun downloaderOrbActionsFollowCalibrationSelectionAndBatchState() {
+        val base = ctx(auth = true)
+        assertEquals(
+            listOf(OrbAction.CancelLearning),
+            acts(base.copy(downloadPhase = DownloadLearningStatus.Phase.CALIBRATING)),
+        )
+        assertEquals(
+            listOf(OrbAction.ValidateDownloader, OrbAction.CancelLearning),
+            acts(base.copy(downloadPhase = DownloadLearningStatus.Phase.CALIBRATING, hasCalibrationTarget = true)),
+        )
+        assertEquals(
+            listOf(OrbAction.SelectBatchImages, OrbAction.CancelLearning),
+            acts(base.copy(downloadPhase = DownloadLearningStatus.Phase.READY)),
+        )
+        assertEquals(
+            listOf(OrbAction.CancelBatchSelection),
+            acts(base.copy(downloadPhase = DownloadLearningStatus.Phase.SELECTING_BATCH)),
+        )
+        assertEquals(
+            listOf(OrbAction.RunBatch, OrbAction.ClearBatchSelection, OrbAction.CancelBatchSelection),
+            acts(base.copy(downloadPhase = DownloadLearningStatus.Phase.SELECTING_BATCH, selectedBatchImages = 3)),
+        )
+        assertEquals(
+            listOf(OrbAction.CancelBatch),
+            acts(base.copy(downloadPhase = DownloadLearningStatus.Phase.RUNNING_BATCH)),
+        )
+        assertEquals(
+            listOf(OrbAction.RetryBatchItem, OrbAction.SkipBatchItem, OrbAction.CancelBatch),
+            acts(base.copy(downloadPhase = DownloadLearningStatus.Phase.FAILED, failedBatchItem = true)),
+        )
+        assertEquals(
+            listOf(OrbAction.SelectBatchImages, OrbAction.CancelLearning),
+            acts(base.copy(downloadPhase = DownloadLearningStatus.Phase.COMPLETE)),
+        )
+    }
+
+    @Test fun downloaderLearningIsHiddenOnHostsWithoutTheAutomationPort() {
+        val actions = acts(ctx(auth = true).copy(supportsDownloadAutomation = false))
+        assertTrue(OrbAction.LearnDownloader !in actions)
+    }
+
 }

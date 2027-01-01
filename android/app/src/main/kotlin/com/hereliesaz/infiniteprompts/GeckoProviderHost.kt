@@ -14,6 +14,7 @@ import androidx.activity.result.ActivityResultLauncher
 import androidx.activity.result.contract.ActivityResultContracts
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import org.json.JSONArray
 import org.json.JSONObject
 import org.mozilla.geckoview.AllowOrDeny
 import org.mozilla.geckoview.GeckoResult
@@ -89,6 +90,12 @@ class GeckoProviderHost(
     /** The content script's port in the main page; null until the page's script connects, and after it leaves. */
     private var port: WebExtension.Port? = null
     private var automationPort: WebExtension.Port? = null
+    private var automationSession: GeckoSession? = null
+    private var automationOrigin: String? = null
+    private var automationProviderId: String? = null
+    private var automationEpoch = -1L
+    private var targetRequestId: String? = null
+    private var targetReply: ((SemanticTarget?) -> Unit)? = null
     private var url: String? = null
     private var canBack = false
     private var rebuildOnNextOpen = false
@@ -99,9 +106,37 @@ class GeckoProviderHost(
     private var learningCaptureId: String? = null
     private var learningSequence = 0
     private var learningAwaitingReturn = false
+    private var learningReturnRequested = false
+    private var learningReturnCandidate: SemanticTarget? = null
+    private var learningDownloadCandidate: SemanticTarget? = null
+    private var learningDownloadCandidateAtNanos: Long? = null
     private val learningSamples = mutableListOf<DownloadSample>()
     private val learningObservations = mutableListOf<WorkflowObservation>()
     private var learningTimeout: Runnable? = null
+
+    private data class AutomationRun(
+        val id: String,
+        val epoch: Long,
+        val targets: List<SemanticTarget>,
+        val plan: DownloadExecutionPlan,
+        val calibration: Boolean,
+        var index: Int = 0,
+        var completedBefore: Int = 0,
+        var expectedState: PageState? = null,
+        var resumeAfterState: (() -> Unit)? = null,
+        var stateRequestId: String? = null,
+        var stateTimeout: Runnable? = null,
+        var commandRequestId: String? = null,
+        var commandName: String? = null,
+        var commandReply: ((Boolean) -> Unit)? = null,
+        var commandTimeout: Runnable? = null,
+        var awaitingDownload: Boolean = false,
+        var downloadCommandSent: Boolean = false,
+        var downloadCommandSentAtNanos: Long? = null,
+        var downloadReceived: Boolean = false,
+        var downloadTimeout: Runnable? = null,
+    )
+    private var automationRun: AutomationRun? = null
 
     private var session: GeckoSession = newSession()
     private val _views = MutableStateFlow<View>(GeckoView(context).also { it.setSession(session) })
@@ -196,11 +231,35 @@ class GeckoProviderHost(
     private fun connectedAutomation(s: GeckoSession, p: WebExtension.Port) {
         val origin = originOf(p.sender.url)
         val provider = current
-        if (s !== session || !p.sender.isTopLevel || provider == null || origin == null ||
-            origin !in Providers.allOrigins || origin.removePrefix("https://") !in provider.hosts
+        if (!DownloadAutomationPolicy.connectionAllowed(
+                sessionMatches = s === session,
+                topLevel = p.sender.isTopLevel,
+                providerSelected = provider != null,
+                httpsOriginAllowed = origin != null && origin.startsWith("https://") && origin in Providers.allOrigins,
+                providerHostAllowed = provider != null && origin != null && origin.removePrefix("https://") in provider.hosts,
+            )
         ) { p.disconnect(); return }
-        automationPort?.disconnect()
+        automationPort?.let { previous ->
+            targetReply?.invoke(null)
+            targetReply = null
+            targetRequestId = null
+            automationRun?.let { run ->
+                run.stateTimeout?.let(main::removeCallbacks)
+                run.stateTimeout = null
+                run.stateRequestId = null
+                run.commandTimeout?.let(main::removeCallbacks)
+                run.commandTimeout = null
+                run.commandRequestId = null
+                run.commandName = null
+                run.commandReply = null
+            }
+            previous.disconnect()
+        }
         automationPort = p
+        automationSession = s
+        automationOrigin = origin
+        automationProviderId = provider.id
+        automationEpoch = epoch
         p.setDelegate(object : WebExtension.PortDelegate {
             override fun onPortMessage(message: Any, port: WebExtension.Port) {
                 main.post { onAutomationMessage(message, port) }
@@ -209,14 +268,34 @@ class GeckoProviderHost(
                 main.post {
                     if (automationPort === port) {
                         automationPort = null
+                        // Keep the last provider origin while the document is being replaced. The port is null,
+                        // so no message is accepted; retaining the origin lets the navigation guard distinguish
+                        // same-origin image-page transitions from leaving the provider.
+                        targetReply?.invoke(null)
+                        targetReply = null
+                        targetRequestId = null
                         val captureAtDisconnect = learningCaptureId
-                        // A full-page image view may replace the content script. Give the same provider origin
-                        // time to reconnect; a provider switch or closed session still cancels below.
+                        val runAtDisconnect = automationRun
+                        runAtDisconnect?.stateTimeout?.let(main::removeCallbacks)
+                        runAtDisconnect?.stateTimeout = null
+                        runAtDisconnect?.stateRequestId = null
+                        runAtDisconnect?.commandTimeout?.let(main::removeCallbacks)
+                        runAtDisconnect?.commandTimeout = null
+                        runAtDisconnect?.commandRequestId = null
+                        runAtDisconnect?.commandName = null
+                        runAtDisconnect?.commandReply = null
+                        // Full-page image/return navigation replaces the content script. Reconnect only
+                        // on the same selected provider and verify the expected semantic page state.
                         main.postDelayed({
-                            if (automationPort == null && captureAtDisconnect != null && learningCaptureId == captureAtDisconnect) {
-                                cancelDownloadLearning("The automation channel did not reconnect on the provider page.")
+                            if (automationPort == null) {
+                                if (captureAtDisconnect != null && learningCaptureId == captureAtDisconnect) {
+                                    cancelDownloadLearning("The automation channel did not reconnect on the provider page.")
+                                }
+                                if (runAtDisconnect != null && automationRun === runAtDisconnect) {
+                                    failAutomationRun(runAtDisconnect, "The provider automation channel did not reconnect.")
+                                }
                             }
-                        }, 2_000)
+                        }, 10_000)
                     }
                 }
             }
@@ -225,48 +304,777 @@ class GeckoProviderHost(
             learningSequence = 0
             automationPort?.postMessage(JSONObject().put("command", "capture-start").put("captureId", id))
         }
+        automationRun?.let { run ->
+            if (run.epoch == epoch && origin == automationOrigin) {
+                automationPort?.postMessage(JSONObject().put("command", "replay-start").put("replayId", run.id))
+                run.expectedState?.let { expected -> requestExpectedState(run, expected) }
+            }
+        }
+        automationRun?.let { run ->
+            if (run.epoch == epoch && origin == automationOrigin) {
+                automationPort?.postMessage(JSONObject().put("command", "replay-start").put("replayId", run.id))
+                run.expectedState?.let { expected -> requestExpectedState(run, expected) }
+            }
+        }
     }
+
+    private fun hasOnlyKeys(value: JSONObject, allowed: Set<String>): Boolean =
+        value.keys().asSequence().all { it in allowed }
 
     private fun onAutomationMessage(message: Any, from: WebExtension.Port) {
         if (from !== automationPort) return
-        val data = message as? JSONObject ?: return
-        if (data.optString("type") != "observation" || data.optString("captureId") != learningCaptureId) return
-        val sequence = data.optInt("sequence", -1)
-        if (sequence <= learningSequence || learningObservations.size >= DownloadWorkflowInference.MAX_OBSERVATIONS) {
-            cancelDownloadLearning("The observed interaction sequence was invalid or too long.")
+        val provider = current ?: return
+        if (!DownloadAutomationPolicy.messageAllowed(
+                currentPort = from === automationPort,
+                sessionMatches = automationSession === session,
+                epochMatches = automationEpoch == epoch,
+                providerMatches = automationProviderId == provider.id,
+                originMatches = originOf(url) == automationOrigin,
+                providerHostAllowed = Providers.onProviderHost(provider, url),
+            )
+        ) {
+            cancelDownloadLearning("The automation session or provider origin changed.")
+            targetReply?.invoke(null)
+            targetReply = null
+            targetRequestId = null
             return
         }
-        learningSequence = sequence
-        when (data.optString("kind")) {
-            "activate", "back" -> {
-                val target = parseSemanticTarget(data.optJSONObject("target"))
-                    ?: return cancelDownloadLearning("The browser reported an invalid semantic target.")
-                learningObservations += WorkflowObservation(ObservationKind.ACTIVATE, target)
-                if (data.optString("kind") == "back" && learningAwaitingReturn) {
-                    val capture = learningCaptureId
-                    main.postDelayed({ if (learningCaptureId == capture) recordLearningBack() }, 500)
+        val data = message as? JSONObject ?: return cancelDownloadLearning("The automation channel returned an invalid message.")
+        when (data.opt("type")) {
+            "observation" -> {
+                if (!hasOnlyKeys(data, setOf("type", "captureId", "sequence", "kind", "target", "pageState")) ||
+                    data.opt("captureId") != learningCaptureId
+                ) return
+                val rawSequence = data.opt("sequence") as? Number
+                    ?: return cancelDownloadLearning("The automation sequence was invalid.")
+                val sequenceLong = rawSequence.toLong()
+                if (rawSequence.toDouble() != sequenceLong.toDouble() ||
+                    !DownloadAutomationPolicy.validSequence(
+                        learningSequence,
+                        sequenceLong,
+                        DownloadWorkflowInference.MAX_OBSERVATIONS,
+                    )
+                ) return cancelDownloadLearning("The automation sequence was invalid.")
+                val sequence = sequenceLong.toInt()
+                if (learningObservations.size >= DownloadWorkflowInference.MAX_OBSERVATIONS) {
+                    cancelDownloadLearning("The observed interaction sequence was invalid or too long.")
+                    return
+                }
+                learningSequence = sequence
+                when (data.opt("kind")) {
+                    "activate", "back" -> {
+                        val target = parseSemanticTarget(data.optJSONObject("target"))
+                            ?: return cancelDownloadLearning("The browser reported an invalid semantic target.")
+                        learningObservations += WorkflowObservation(ObservationKind.ACTIVATE, target)
+                        if (learningAwaitingReturn) {
+                            learningReturnRequested = true
+                            learningReturnCandidate = target
+                        } else if (target.isImageChoice() || target.isBackControl()) {
+                            learningDownloadCandidate = null
+                            learningDownloadCandidateAtNanos = null
+                        } else if (learningObservations.any { it.kind == ObservationKind.ACTIVATE && it.target?.isImageChoice() == true } &&
+                            target.isInteractiveControl()
+                        ) {
+                            learningDownloadCandidate = target
+                            learningDownloadCandidateAtNanos = System.nanoTime()
+                        }
+                    }
+                    "page-state" -> {
+                        val state = data.optJSONObject("pageState")
+                            ?: return cancelDownloadLearning("The browser reported invalid page state.")
+                        if (!hasOnlyKeys(state, setOf("ready", "dialogPresent", "historyAvailable", "singleImageView", "menuPresent"))) {
+                            return cancelDownloadLearning("The browser reported unexpected page-state fields.")
+                        }
+                        val ready = state.opt("ready") as? Boolean ?: return cancelDownloadLearning("Invalid page readiness state.")
+                        val dialog = state.opt("dialogPresent") as? Boolean ?: return cancelDownloadLearning("Invalid dialog state.")
+                        val history = state.opt("historyAvailable") as? Boolean ?: return cancelDownloadLearning("Invalid history state.")
+                        val singleImage = state.opt("singleImageView") as? Boolean ?: return cancelDownloadLearning("Invalid image-view state.")
+                        val menu = state.opt("menuPresent") as? Boolean ?: return cancelDownloadLearning("Invalid menu state.")
+                        val pageState = PageState(ready, dialog, history, singleImage, menu)
+                        if (learningAwaitingReturn) {
+                            val initialState = learningObservations.firstOrNull { it.kind == ObservationKind.PAGE_STATE }?.pageState
+                            if (learningReturnRequested && initialState != null && pageState.matchesListing(initialState)) {
+                                recordLearningBack(learningReturnCandidate)
+                            }
+                            return
+                        }
+                        learningObservations += WorkflowObservation(
+                            ObservationKind.PAGE_STATE,
+                            pageState = pageState,
+                        )
+                    }
+                    else -> cancelDownloadLearning("The browser reported an unsupported observation.")
                 }
             }
-            "page-state" -> {
-                // Page-state events after download belong to the return transition, not the next sample.
-                if (learningAwaitingReturn) return
-                val state = data.optJSONObject("pageState") ?: return
-                learningObservations += WorkflowObservation(
-                    ObservationKind.PAGE_STATE,
-                    pageState = PageState(state.optBoolean("ready"), state.optBoolean("dialogPresent"), state.optBoolean("historyAvailable")),
-                )
+            "target-result" -> {
+                if (!hasOnlyKeys(data, setOf("type", "targetingId", "requestId", "ok", "target", "targetType", "ambiguous")) ||
+                    !DownloadAutomationPolicy.requestMatches(targetRequestId, data.opt("targetingId") as? String) ||
+                    !DownloadAutomationPolicy.requestMatches(targetRequestId, data.opt("requestId") as? String)
+                ) return
+                val ok = data.opt("ok") as? Boolean ?: false
+                val targetType = data.opt("targetType") as? String
+                val target = if (ok) parseSemanticTarget(data.optJSONObject("target")) else null
+                val accepted = target?.takeIf {
+                    (targetType == "image" && it.isImageChoice()) ||
+                        (targetType == "control" && !it.isImageChoice() && it.isInteractiveControl())
+                }
+                val label = accepted?.let { it.accessibleName ?: it.imageAlt ?: it.testId ?: it.tag }
+                val currentStatus = _downloadLearning.value
+                _downloadLearning.value = when {
+                    accepted == null -> currentStatus.copy(
+                        targetedElement = null,
+                        message = "The Orb could not identify one unique semantic page element.",
+                    )
+                    currentStatus.phase == DownloadLearningStatus.Phase.CALIBRATING && accepted.isImageChoice() -> {
+                        val sampleTargets = currentStatus.workflow?.sampleImageTargets.orEmpty()
+                        if (accepted in sampleTargets) currentStatus.copy(
+                            targetedElement = accepted,
+                            calibrationTarget = null,
+                            message = "Select a different third image from the two learning samples.",
+                        ) else currentStatus.copy(
+                            targetedElement = accepted,
+                            calibrationTarget = accepted,
+                            message = "Calibration image targeted: $label",
+                        )
+                    }
+                    currentStatus.phase == DownloadLearningStatus.Phase.SELECTING_BATCH && accepted.isImageChoice() -> {
+                        val sampleTargets = currentStatus.workflow?.sampleImageTargets.orEmpty()
+                        when {
+                            accepted in sampleTargets -> currentStatus.copy(
+                                targetedElement = accepted,
+                                message = "That image was used in a learning sample. Select a different image.",
+                            )
+                            accepted in currentStatus.selectedImages -> currentStatus.copy(
+                                targetedElement = accepted,
+                                selectedImages = currentStatus.selectedImages - accepted,
+                                message = "Image removed. " + (currentStatus.selectedImages.size - 1) + " remain selected.",
+                            )
+                            currentStatus.selectedImages.size >= DownloadLearningStatus.MAX_BATCH_ITEMS -> currentStatus.copy(
+                                targetedElement = accepted,
+                                message = "Batch limit reached (" + DownloadLearningStatus.MAX_BATCH_ITEMS + " images). Remove one before adding another.",
+                            )
+                            else -> currentStatus.copy(
+                                targetedElement = accepted,
+                                selectedImages = currentStatus.selectedImages + accepted,
+                                message = "Selected " + (currentStatus.selectedImages.size + 1) + " images.",
+                            )
+                        }
+                    }
+                    else -> currentStatus.copy(
+                        targetedElement = accepted,
+                        message = if (label != null) "Orb targeted: $label" else "Orb targeted a page element.",
+                    )
+                }
+                val callback = targetReply
+                targetReply = null
+                targetRequestId = null
+                runCatching {
+                    automationPort?.postMessage(JSONObject().put("command", "targeting-stop").put("targetingId", data.optString("targetingId")))
+                }
+                callback?.invoke(accepted)
             }
+            "user-interference" -> {
+                if (!hasOnlyKeys(data, setOf("type", "replayId"))) return
+                val run = automationRun ?: return
+                if (run.epoch == epoch && data.opt("replayId") == run.id) {
+                    failAutomationRun(run, "Replay paused because you interacted with the page.")
+                }
+            }
+            "page-state-result" -> {
+                if (!hasOnlyKeys(data, setOf("type", "replayId", "requestId", "ok", "pageState"))) return
+                val run = automationRun ?: return
+                if (run.epoch != epoch || data.opt("replayId") != run.id || !DownloadAutomationPolicy.requestMatches(run.stateRequestId, data.opt("requestId") as? String)) return
+                val ok = data.opt("ok") as? Boolean ?: return failAutomationRun(run, "The page-state result was malformed.")
+                val stateJson = data.optJSONObject("pageState")
+                    ?: return failAutomationRun(run, "The page-state result was missing.")
+                if (!hasOnlyKeys(stateJson, setOf("ready", "dialogPresent", "historyAvailable", "singleImageView", "menuPresent"))) {
+                    return failAutomationRun(run, "The page-state result contained unexpected fields.")
+                }
+                val state = PageState(
+                    stateJson.opt("ready") as? Boolean ?: return failAutomationRun(run, "The page readiness state was invalid."),
+                    stateJson.opt("dialogPresent") as? Boolean ?: return failAutomationRun(run, "The dialog state was invalid."),
+                    stateJson.opt("historyAvailable") as? Boolean ?: return failAutomationRun(run, "The history state was invalid."),
+                    stateJson.opt("singleImageView") as? Boolean ?: return failAutomationRun(run, "The image-view state was invalid."),
+                    stateJson.opt("menuPresent") as? Boolean ?: return failAutomationRun(run, "The menu state was invalid."),
+                )
+                run.stateTimeout?.let(main::removeCallbacks)
+                run.stateTimeout = null
+                run.stateRequestId = null
+                if (!ok || state != run.expectedState) {
+                    failAutomationRun(run, "The provider did not reach the expected page state.")
+                } else {
+                    val resume = run.resumeAfterState
+                    run.expectedState = null
+                    run.resumeAfterState = null
+                    resume?.invoke()
+                }
+            }
+            "command-result" -> {
+                if (!hasOnlyKeys(data, setOf("type", "captureId", "targetingId", "replayId", "requestId", "command", "ok", "reason")) ||
+                    data.opt("command") !is String || data.opt("ok") !is Boolean
+                ) {
+                    cancelDownloadLearning("The automation channel returned an unexpected command result.")
+                    return
+                }
+                val run = automationRun ?: return
+                val requestId = data.opt("requestId") as? String ?: return
+                if (run.epoch != epoch || data.opt("replayId") != run.id || !DownloadAutomationPolicy.requestMatches(run.commandRequestId, requestId) ||
+                    data.opt("command") != run.commandName
+                ) return
+                run.commandTimeout?.let(main::removeCallbacks)
+                run.commandTimeout = null
+                run.commandRequestId = null
+                run.commandName = null
+                val callback = run.commandReply
+                run.commandReply = null
+                callback?.invoke(data.opt("ok") as Boolean)
+            }
+            else -> cancelDownloadLearning("The automation channel returned an unsupported message type.")
         }
+    }
+
+    private fun parseSemanticAnchor(value: JSONObject?): SemanticAnchor? {
+        value ?: return null
+        if (!hasOnlyKeys(value, setOf("tag", "role", "accessibleName", "testId"))) return null
+        val tag = value.opt("tag") as? String ?: return null
+        val role = value.opt("role") as? String ?: return null
+        val tags = setOf("a", "button", "img", "div", "span", "main", "section", "li", "ul", "article", "figure", "nav")
+        val roles = tags + setOf("group", "list", "listitem", "region", "dialog", "navigation", "presentation", "generic", "menuitem", "gridcell", "option", "tab", "checkbox", "radio", "switch", "heading", "none")
+        if (tag !in tags || role !in roles) return null
+        fun safe(key: String, max: Int): String? {
+            val raw = value.opt(key) as? String ?: return null
+            if (raw.isEmpty()) return null
+            return raw.takeIf { it.length <= max && it.none(Char::isISOControl) }
+        }
+        return SemanticAnchor(tag, role, safe("accessibleName", 100), safe("testId", 80))
     }
 
     private fun parseSemanticTarget(value: JSONObject?): SemanticTarget? {
         value ?: return null
-        val tag = value.optString("tag").takeIf { it in setOf("a", "button", "img", "div", "span") } ?: return null
-        val role = value.optString("role").takeIf { it.length in 1..32 } ?: return null
-        fun safe(key: String, max: Int): String? = value.optString(key).takeIf {
-            it.isNotBlank() && it.length <= max && it.none(Char::isISOControl)
+        if (!hasOnlyKeys(value, setOf("tag", "role", "accessibleName", "testId", "imageAlt", "containsImage", "ancestors"))) return null
+        val tag = value.opt("tag") as? String ?: return null
+        val role = value.opt("role") as? String ?: return null
+        val tags = setOf("a", "button", "img", "div", "span", "main", "section", "li", "ul", "article", "figure", "nav")
+        val roles = tags + setOf("group", "list", "listitem", "region", "dialog", "navigation", "presentation", "generic", "menuitem", "gridcell", "option", "tab", "checkbox", "radio", "switch", "heading", "none")
+        if (tag !in tags || role !in roles) return null
+        fun safe(key: String, max: Int): String? {
+            val raw = value.opt(key) as? String ?: return null
+            if (raw.isEmpty()) return null
+            return raw.takeIf { it.length <= max && it.none(Char::isISOControl) }
         }
-        return SemanticTarget(tag, role, safe("accessibleName", 100), safe("testId", 80), safe("imageAlt", 100), value.optBoolean("containsImage"))
+        val containsImage = value.opt("containsImage") as? Boolean ?: return null
+        val ancestorsJson = value.opt("ancestors") as? JSONArray ?: return null
+        if (ancestorsJson.length() > 4) return null
+        val ancestors = mutableListOf<SemanticAnchor>()
+        for (index in 0 until ancestorsJson.length()) {
+            ancestors += parseSemanticAnchor(ancestorsJson.optJSONObject(index)) ?: return null
+        }
+        return SemanticTarget(
+            tag, role, safe("accessibleName", 100), safe("testId", 80),
+            safe("imageAlt", 100), containsImage, ancestors,
+        )
+    }
+
+    override fun inspectPageElementAt(point: ComposerTarget, onResult: (SemanticTarget?) -> Unit) {
+        val provider = current
+        val channel = automationPort
+        if (!authorized || provider == null || channel == null ||
+            !Providers.onProviderHost(provider, url) || automationSession !== session ||
+            automationEpoch != epoch || automationProviderId != provider.id ||
+            originOf(url) != automationOrigin || targetRequestId != null || point.key != null
+        ) {
+            onResult(null)
+            return
+        }
+        val requestId = java.util.UUID.randomUUID().toString()
+        val requestEpoch = epoch
+        targetRequestId = requestId
+        targetReply = { target ->
+            onResult(target.takeIf {
+                epoch == requestEpoch && authorized && current === provider &&
+                    automationPort === channel && originOf(url) == automationOrigin
+            })
+        }
+        val sent = runCatching {
+            channel.postMessage(JSONObject().put("command", "targeting-start").put("targetingId", requestId))
+            channel.postMessage(
+                JSONObject().put("command", "inspect-at-point")
+                    .put("targetingId", requestId).put("requestId", requestId)
+                    .put("x", point.x).put("y", point.y),
+            )
+        }.isSuccess
+        if (!sent) {
+            targetRequestId = null
+            targetReply = null
+            onResult(null)
+            return
+        }
+        main.postDelayed({
+            if (targetRequestId == requestId) {
+                targetRequestId = null
+                val callback = targetReply
+                targetReply = null
+                runCatching { channel.postMessage(JSONObject().put("command", "targeting-stop").put("targetingId", requestId)) }
+                callback?.invoke(null)
+            }
+        }, 2_500)
+    }
+
+    override fun validateDownloadWorkflow(): Boolean {
+        val status = _downloadLearning.value
+        val target = status.calibrationTarget ?: return false
+        val sampleTargets = status.workflow?.sampleImageTargets.orEmpty()
+        if (status.phase != DownloadLearningStatus.Phase.CALIBRATING || target in sampleTargets) return false
+        return startAutomationRun(listOf(target), calibration = true)
+    }
+
+    override fun beginBatchSelection(): Boolean {
+        val status = _downloadLearning.value
+        if (status.phase !in setOf(DownloadLearningStatus.Phase.READY, DownloadLearningStatus.Phase.COMPLETE)) return false
+        _downloadLearning.value = status.copy(
+            phase = DownloadLearningStatus.Phase.SELECTING_BATCH,
+            selectedImages = emptyList(),
+            targetedElement = null,
+            completedItems = 0,
+            totalItems = 0,
+            failedIndex = null,
+            message = "Drop the Orb onto each image to add it to the batch.",
+        )
+        return true
+    }
+
+    override fun clearBatchSelection() {
+        val status = _downloadLearning.value
+        if (status.phase == DownloadLearningStatus.Phase.SELECTING_BATCH) {
+            _downloadLearning.value = status.copy(
+                selectedImages = emptyList(),
+                targetedElement = null,
+                message = "Batch selection cleared. Drop the Orb onto images to select them.",
+            )
+        }
+    }
+
+    override fun cancelBatchSelection() {
+        val status = _downloadLearning.value
+        if (status.phase != DownloadLearningStatus.Phase.SELECTING_BATCH) return
+        _downloadLearning.value = status.copy(
+            phase = DownloadLearningStatus.Phase.READY,
+            selectedImages = emptyList(),
+            targetedElement = null,
+            message = "Batch selection cancelled. The validated workflow is still available.",
+        )
+    }
+
+    override fun runBatch(): Boolean {
+        val status = _downloadLearning.value
+        if (status.phase != DownloadLearningStatus.Phase.SELECTING_BATCH || status.selectedImages.isEmpty()) return false
+        return startAutomationRun(status.selectedImages, calibration = false)
+    }
+
+    override fun cancelBatchRun() {
+        val run = automationRun
+        val status = _downloadLearning.value
+        if (run != null) clearAutomationRun(run)
+        _downloadLearning.value = when {
+            run?.calibration == true -> status.copy(
+                phase = DownloadLearningStatus.Phase.CALIBRATING,
+                message = "Calibration cancelled. A download already in flight may still finish; the learned workflow is still available.",
+            )
+            status.phase == DownloadLearningStatus.Phase.FAILED || status.phase == DownloadLearningStatus.Phase.RUNNING_BATCH ->
+                status.copy(
+                    phase = DownloadLearningStatus.Phase.READY,
+                    selectedImages = emptyList(),
+                    completedItems = 0,
+                    totalItems = 0,
+                    failedIndex = null,
+                    targetedElement = null,
+                    message = "Batch cancelled. A download already in flight may still finish; the validated workflow is still available.",
+                )
+            else -> status
+        }
+    }
+
+    override fun retryFailedBatchItem(): Boolean {
+        val status = _downloadLearning.value
+        val failed = status.failedIndex ?: return false
+        if (status.phase != DownloadLearningStatus.Phase.FAILED || status.selectedImages.isEmpty()) return false
+        return startAutomationRun(status.selectedImages, calibration = false, startIndex = failed, completedBefore = status.completedItems)
+    }
+
+    override fun skipFailedBatchItem(): Boolean {
+        val status = _downloadLearning.value
+        val failed = status.failedIndex ?: return false
+        if (status.phase != DownloadLearningStatus.Phase.FAILED) return false
+        val next = failed + 1
+        val completed = status.completedItems
+        if (next >= status.selectedImages.size) {
+            _downloadLearning.value = status.copy(
+                phase = DownloadLearningStatus.Phase.COMPLETE,
+                completedItems = completed,
+                message = "Batch finished with the failed item skipped. " + completed + " of " + status.selectedImages.size + " images downloaded.",
+                failedIndex = null,
+            )
+            return true
+        }
+        return startAutomationRun(status.selectedImages, calibration = false, startIndex = next, completedBefore = completed)
+    }
+
+    private fun startAutomationRun(
+        targets: List<SemanticTarget>,
+        calibration: Boolean,
+        startIndex: Int = 0,
+        completedBefore: Int = 0,
+    ): Boolean {
+        val provider = current ?: return false
+        val status = _downloadLearning.value
+        val workflow = status.workflow ?: return false
+        val channel = automationPort ?: return false
+        if (!authorized || !Providers.onProviderHost(provider, url) || originOf(url) != workflow.providerOrigin ||
+            automationSession !== session || automationEpoch != epoch || automationProviderId != provider.id ||
+            targets.isEmpty() ||
+            (!calibration && !DownloadAutomationPolicy.validBatchSize(targets.size, DownloadLearningStatus.MAX_BATCH_ITEMS)) ||
+            targets.any { !it.isImageChoice() } ||
+            targets.distinct().size != targets.size || startIndex !in targets.indices
+        ) return false
+        if (targets.any { it in workflow.sampleImageTargets }) return false
+        val plan = when (val result = DownloadWorkflowPlanner.create(workflow)) {
+            is DownloadPlanResult.Success -> result.plan
+            is DownloadPlanResult.Rejected -> {
+                _downloadLearning.value = status.copy(message = result.reason)
+                return false
+            }
+        }
+        if (automationRun != null) return false
+        val run = AutomationRun(
+            id = java.util.UUID.randomUUID().toString(),
+            epoch = epoch,
+            targets = targets,
+            plan = plan,
+            calibration = calibration,
+            index = startIndex,
+            completedBefore = completedBefore,
+        )
+        automationRun = run
+        _downloadLearning.value = status.copy(
+            phase = if (calibration) DownloadLearningStatus.Phase.RUNNING_CALIBRATION else DownloadLearningStatus.Phase.RUNNING_BATCH,
+            completedItems = completedBefore,
+            totalItems = targets.size,
+            failedIndex = null,
+            message = if (calibration) "Validating the learned workflow on a third image."
+                else "Downloading image " + (startIndex + 1) + " of " + targets.size + ".",
+        )
+        val started = runCatching {
+            channel.postMessage(JSONObject().put("command", "replay-start").put("replayId", run.id))
+        }.isSuccess
+        if (!started) {
+            clearAutomationRun(run)
+            _downloadLearning.value = _downloadLearning.value.copy(
+                phase = if (calibration) DownloadLearningStatus.Phase.CALIBRATING else DownloadLearningStatus.Phase.FAILED,
+                message = "The automation channel could not start replay.",
+                failedIndex = if (calibration) null else startIndex,
+            )
+            return false
+        }
+        runCurrentTarget(run)
+        return true
+    }
+
+    private fun runCurrentTarget(run: AutomationRun) {
+        if (automationRun !== run || run.epoch != epoch) return
+        if (run.index >= run.targets.size) {
+            finishAutomationRun(run)
+            return
+        }
+        run.awaitingDownload = false
+        run.downloadCommandSent = false
+        run.downloadCommandSentAtNanos = null
+        run.downloadReceived = false
+        requestExpectedState(run, run.plan.initialState) {
+            executePreparationSteps(run, run.plan.beforeImage, 0) {
+                activateAndWait(run, "activate-image", run.targets[run.index], run.plan.focusedState) {
+                    executePreparationSteps(run, run.plan.beforeDownload, 0) {
+                        activateDownloadForRun(run)
+                    }
+                }
+            }
+        }
+    }
+
+    private fun executePreparationSteps(
+        run: AutomationRun,
+        steps: List<WorkflowStep>,
+        index: Int,
+        onComplete: () -> Unit,
+    ) {
+        if (automationRun !== run) return
+        if (index >= steps.size) return onComplete()
+        val step = steps[index]
+        when (step.kind) {
+            WorkflowStepKind.WAIT_FOR_PAGE -> {
+                val expected = step.expectedState ?: return failAutomationRun(run, "A required page state was incomplete.")
+                requestExpectedState(run, expected) { executePreparationSteps(run, steps, index + 1, onComplete) }
+            }
+            WorkflowStepKind.NAVIGATE, WorkflowStepKind.OPEN_MENU -> {
+                val target = step.target ?: return failAutomationRun(run, "A required navigation control was missing.")
+                val command = if (step.kind == WorkflowStepKind.NAVIGATE) "activate-navigation" else "activate-menu"
+                val nextWait = (index + 1 until steps.size).firstOrNull { steps[it].kind == WorkflowStepKind.WAIT_FOR_PAGE }
+                if (nextWait != index + 1) {
+                    return failAutomationRun(run, "A navigation or menu action has no immediate state check.")
+                }
+                val expected = steps[nextWait].expectedState
+                    ?: return failAutomationRun(run, "A navigation state was incomplete.")
+                activateAndWait(run, command, target, expected) {
+                    executePreparationSteps(run, steps, nextWait + 1, onComplete)
+                }
+            }
+            else -> failAutomationRun(run, "The inferred workflow contains an unsupported preparation step.")
+        }
+    }
+
+    private fun activateAndWait(
+        run: AutomationRun,
+        command: String,
+        target: SemanticTarget,
+        expected: PageState,
+        onComplete: () -> Unit,
+    ) {
+        run.expectedState = expected
+        run.resumeAfterState = onComplete
+        sendAutomationCommand(run, command, target) { ok ->
+            if (!ok) failAutomationRun(run, "The site's " + command.removePrefix("activate-") + " control could not be uniquely resolved.")
+            else requestExpectedState(run, expected)
+        }
+    }
+
+    private fun activateDownloadForRun(run: AutomationRun) {
+        if (automationRun !== run) return
+        run.awaitingDownload = true
+        run.downloadReceived = false
+        val timeout = Runnable {
+            if (automationRun === run && run.awaitingDownload && !run.downloadReceived) {
+                failAutomationRun(run, "The site's download action did not produce a native image download.")
+            }
+        }
+        run.downloadTimeout = timeout
+        main.postDelayed(timeout, 25_000)
+        run.downloadCommandSentAtNanos = System.nanoTime()
+        val sent = sendAutomationCommand(run, "activate-download", run.plan.downloadTarget) { ok ->
+            if (!ok) {
+                failAutomationRun(run, "The site's download control could not be activated.")
+            } else {
+                if (run.downloadReceived) completeNativeDownload(run)
+            }
+        }
+        run.downloadCommandSent = sent
+        if (sent && run.downloadReceived) completeNativeDownload(run)
+    }
+
+    private fun onNativeDownloadForRun(run: AutomationRun) {
+        if (automationRun !== run || run.epoch != epoch || !run.awaitingDownload) return
+        val sentAt = run.downloadCommandSentAtNanos ?: return
+        val elapsed = System.nanoTime() - sentAt
+        if (elapsed < 0L || elapsed > 25_000_000_000L) return
+        run.downloadReceived = true
+        // A real native image response is the only success signal; the command acknowledgement is not.
+        run.commandTimeout?.let(main::removeCallbacks)
+        run.commandTimeout = null
+        run.commandRequestId = null
+        run.commandName = null
+        run.commandReply = null
+        completeNativeDownload(run)
+    }
+
+    private fun completeNativeDownload(run: AutomationRun) {
+        if (automationRun !== run || run.epoch != epoch || !run.awaitingDownload || !run.downloadCommandSent || !run.downloadReceived) return
+        run.awaitingDownload = false
+        run.downloadTimeout?.let(main::removeCallbacks)
+        run.downloadTimeout = null
+        val returnTarget = run.plan.returnTarget
+        if (returnTarget != null) {
+            activateAndWait(run, "activate-return", returnTarget, run.plan.initialState) {
+                completeAutomationItem(run)
+            }
+        } else {
+            if (!canGoBack()) return failAutomationRun(run, "The learned workflow needs browser history to return to the image list.")
+            run.expectedState = run.plan.initialState
+            run.resumeAfterState = { completeAutomationItem(run) }
+            session.goBack()
+            requestExpectedState(run, run.plan.initialState)
+        }
+    }
+
+    private fun completeAutomationItem(run: AutomationRun) {
+        if (automationRun !== run) return
+        run.completedBefore += 1
+        run.index += 1
+        _downloadLearning.value = _downloadLearning.value.copy(
+            completedItems = run.completedBefore,
+            message = if (run.calibration) "Third-image calibration download verified." else
+                "Downloaded " + run.completedBefore + " of " + run.targets.size + " selected images.",
+        )
+        runCurrentTarget(run)
+    }
+
+    private fun requestExpectedState(run: AutomationRun, expected: PageState, onComplete: (() -> Unit)? = null) {
+        if (automationRun !== run || run.epoch != epoch) return
+        if (onComplete != null) run.resumeAfterState = onComplete
+        run.expectedState = expected
+        val channel = automationPort ?: return
+        if (run.stateRequestId != null) return
+        val requestId = java.util.UUID.randomUUID().toString()
+        run.stateRequestId = requestId
+        val timeout = Runnable {
+            if (automationRun === run && run.stateRequestId == requestId) {
+                run.stateRequestId = null
+                failAutomationRun(run, "The page did not reach the expected state.")
+            }
+        }
+        run.stateTimeout = timeout
+        main.postDelayed(timeout, 10_000)
+        val sent = runCatching {
+            channel.postMessage(
+                JSONObject().put("command", "wait-for-page-state")
+                    .put("replayId", run.id).put("requestId", requestId)
+                    .put("expectedState", JSONObject().put("ready", expected.ready)
+                        .put("dialogPresent", expected.dialogPresent)
+                        .put("historyAvailable", expected.historyAvailable)
+                        .put("singleImageView", expected.singleImageView)
+                        .put("menuPresent", expected.menuPresent)),
+            )
+        }.isSuccess
+        if (!sent) {
+            main.removeCallbacks(timeout)
+            run.stateTimeout = null
+            run.stateRequestId = null
+            failAutomationRun(run, "The page-state request could not be sent.")
+        }
+    }
+
+    private fun sendAutomationCommand(
+        run: AutomationRun,
+        command: String,
+        target: SemanticTarget,
+        onResult: (Boolean) -> Unit,
+    ): Boolean {
+        if (automationRun !== run || run.epoch != epoch) return false
+        val channel = automationPort
+        if (channel == null) {
+            failAutomationRun(run, "The page automation channel is disconnected.")
+            return false
+        }
+        val requestId = java.util.UUID.randomUUID().toString()
+        run.commandRequestId = requestId
+        run.commandName = command
+        run.commandReply = onResult
+        val timeout = Runnable {
+            if (automationRun === run && run.commandRequestId == requestId) {
+                run.commandRequestId = null
+                run.commandName = null
+                run.commandReply = null
+                if (run.awaitingDownload) {
+                    // The native response is the success signal; it may arrive after the DOM acknowledgement timeout.
+                    return@Runnable
+                }
+                if (run.expectedState != null) requestExpectedState(run, run.expectedState!!)
+                else failAutomationRun(run, "The site did not acknowledge the semantic action.")
+            }
+        }
+        run.commandTimeout = timeout
+        main.postDelayed(timeout, 4_000)
+        val sent = runCatching {
+            channel.postMessage(
+                JSONObject().put("command", command).put("replayId", run.id)
+                    .put("requestId", requestId).put("target", semanticTargetJson(target)),
+            )
+        }.isSuccess
+        if (!sent) {
+            main.removeCallbacks(timeout)
+            run.commandTimeout = null
+            run.commandRequestId = null
+            run.commandName = null
+            run.commandReply = null
+            failAutomationRun(run, "The semantic action could not be sent.")
+            false
+        } else true
+    }
+
+    private fun semanticTargetJson(target: SemanticTarget): JSONObject {
+        val ancestors = JSONArray()
+        target.ancestors.forEach { anchor ->
+            ancestors.put(
+                JSONObject().put("tag", anchor.tag).put("role", anchor.role)
+                    .put("accessibleName", anchor.accessibleName ?: JSONObject.NULL)
+                    .put("testId", anchor.testId ?: JSONObject.NULL),
+            )
+        }
+        return JSONObject().put("tag", target.tag).put("role", target.role)
+            .put("accessibleName", target.accessibleName ?: JSONObject.NULL)
+            .put("testId", target.testId ?: JSONObject.NULL)
+            .put("imageAlt", target.imageAlt ?: JSONObject.NULL)
+            .put("containsImage", target.containsImage)
+            .put("ancestors", ancestors)
+    }
+
+    private fun clearAutomationRun(run: AutomationRun) {
+        if (automationRun !== run) return
+        run.stateTimeout?.let(main::removeCallbacks)
+        run.commandTimeout?.let(main::removeCallbacks)
+        run.downloadTimeout?.let(main::removeCallbacks)
+        runCatching { automationPort?.postMessage(JSONObject().put("command", "replay-stop").put("replayId", run.id)) }
+        run.stateRequestId = null
+        run.commandRequestId = null
+        run.commandReply = null
+        run.expectedState = null
+        run.resumeAfterState = null
+        automationRun = null
+    }
+
+    private fun failAutomationRun(run: AutomationRun, reason: String) {
+        if (automationRun !== run) return
+        clearAutomationRun(run)
+        val status = _downloadLearning.value
+        _downloadLearning.value = if (run.calibration) {
+            status.copy(
+                phase = DownloadLearningStatus.Phase.CALIBRATING,
+                targetedElement = run.targets.firstOrNull(),
+                calibrationTarget = run.targets.firstOrNull(),
+                message = reason,
+            )
+        } else {
+            status.copy(
+                phase = DownloadLearningStatus.Phase.FAILED,
+                completedItems = run.completedBefore,
+                totalItems = run.targets.size,
+                failedIndex = run.index,
+                message = reason + " Return to the image listing if needed, then retry, skip, or cancel this item.",
+            )
+        }
+    }
+
+    private fun finishAutomationRun(run: AutomationRun) {
+        if (automationRun !== run) return
+        clearAutomationRun(run)
+        val status = _downloadLearning.value
+        _downloadLearning.value = if (run.calibration) {
+            status.copy(
+                phase = DownloadLearningStatus.Phase.READY,
+                calibrationTarget = null,
+                targetedElement = null,
+                selectedImages = emptyList(),
+                completedItems = 0,
+                totalItems = 0,
+                failedIndex = null,
+                message = "Third image validated. Select images for a batch.",
+            )
+        } else {
+            status.copy(
+                phase = DownloadLearningStatus.Phase.COMPLETE,
+                completedItems = run.completedBefore,
+                totalItems = run.targets.size,
+                failedIndex = null,
+                message = "Batch complete: " + run.completedBefore + " images downloaded.",
+            )
+        }
     }
 
     private fun armLearningTimeout(captureId: String) {
@@ -287,8 +1095,12 @@ class GeckoProviderHost(
         learningSamples.clear()
         learningObservations.clear()
         learningAwaitingReturn = false
+        learningReturnRequested = false
+        learningReturnCandidate = null
+        learningDownloadCandidate = null
+        learningDownloadCandidateAtNanos = null
         armLearningTimeout(id)
-        _downloadLearning.value = DownloadLearningStatus(DownloadLearningStatus.Phase.CAPTURING_FIRST, 0, "Download two images through the site's own controls. Return to the image list after each download.")
+        _downloadLearning.value = DownloadLearningStatus(DownloadLearningStatus.Phase.CAPTURING_FIRST, 0, "Start on the image listing. Select and download one image using the site's own controls, then return to the listing. Repeat with a different image.")
         automationPort?.postMessage(JSONObject().put("command", "capture-start").put("captureId", id))
         return true
     }
@@ -296,30 +1108,73 @@ class GeckoProviderHost(
     override fun cancelDownloadLearning() = cancelDownloadLearning("Learning cancelled.")
 
     private fun cancelDownloadLearning(reason: String) {
-        val id = learningCaptureId ?: return
+        val id = learningCaptureId
+        val run = automationRun
+        if (id == null && run == null && _downloadLearning.value.phase == DownloadLearningStatus.Phase.IDLE) return
         learningCaptureId = null
         learningTimeout?.let(main::removeCallbacks)
         learningTimeout = null
         learningAwaitingReturn = false
+        learningReturnRequested = false
+        learningReturnCandidate = null
+        learningDownloadCandidate = null
+        learningDownloadCandidateAtNanos = null
         learningObservations.clear()
         learningSamples.clear()
-        runCatching { automationPort?.postMessage(JSONObject().put("command", "capture-stop").put("captureId", id)) }
+        targetReply?.invoke(null)
+        targetReply = null
+        targetRequestId = null
+        if (id != null) runCatching {
+            automationPort?.postMessage(JSONObject().put("command", "capture-stop").put("captureId", id))
+        }
+        run?.let(::clearAutomationRun)
         _downloadLearning.value = DownloadLearningStatus(DownloadLearningStatus.Phase.FAILED, 0, reason)
     }
 
     private fun recordDownloadCompleted() {
-        if (learningCaptureId == null || learningAwaitingReturn) return
+        val run = automationRun
+        if (run != null) {
+            if (run.awaitingDownload) onNativeDownloadForRun(run)
+            else failAutomationRun(run, "An unexpected native download occurred outside the learned download step.")
+            return
+        }
+        if (learningCaptureId == null) return
+        if (learningAwaitingReturn) {
+            cancelDownloadLearning("A second native download occurred before returning to the image listing.")
+            return
+        }
+        if (learningDownloadCandidate == null ||
+            !DownloadAutomationPolicy.withinWindow(learningDownloadCandidateAtNanos, System.nanoTime(), 25_000_000_000L)
+        ) {
+            cancelDownloadLearning("The native image download was not tied to a recent site control activation.")
+            return
+        }
         learningObservations += WorkflowObservation(ObservationKind.DOWNLOAD_COMPLETED)
         learningAwaitingReturn = true
+        learningReturnRequested = false
+        learningReturnCandidate = null
+        learningDownloadCandidate = null
+        learningDownloadCandidateAtNanos = null
     }
 
-    private fun recordLearningBack() {
+    private fun recordLearningBack(returnTarget: SemanticTarget? = null) {
         if (learningCaptureId == null || !learningAwaitingReturn) return
-        learningObservations += WorkflowObservation(ObservationKind.BACK)
+        if (returnTarget != null && learningObservations.lastOrNull()?.let {
+                it.kind == ObservationKind.ACTIVATE && it.target == returnTarget
+            } == true
+        ) {
+            learningObservations[learningObservations.lastIndex] = WorkflowObservation(ObservationKind.BACK, returnTarget)
+        } else {
+            learningObservations += WorkflowObservation(ObservationKind.BACK, returnTarget)
+        }
         val providerOrigin = originOf(url) ?: return cancelDownloadLearning("The provider origin changed during learning.")
         learningSamples += DownloadSample(providerOrigin, learningObservations.toList(), completed = true)
         learningObservations.clear()
         learningAwaitingReturn = false
+        learningReturnRequested = false
+        learningReturnCandidate = null
+        learningDownloadCandidate = null
+        learningDownloadCandidateAtNanos = null
         if (learningSamples.size == 1) {
             val nextCaptureId = java.util.UUID.randomUUID().toString()
             learningCaptureId = nextCaptureId
@@ -335,7 +1190,10 @@ class GeckoProviderHost(
         learningTimeout = null
         runCatching { automationPort?.postMessage(JSONObject().put("command", "capture-stop").put("captureId", id)) }
         when (val inferred = DownloadWorkflowInference.infer(learningSamples[0], learningSamples[1])) {
-            is WorkflowInference.Success -> _downloadLearning.value = DownloadLearningStatus(DownloadLearningStatus.Phase.READY, 2, "The site's workflow was inferred and is ready for validation.", inferred.workflow)
+            is WorkflowInference.Success -> _downloadLearning.value = DownloadLearningStatus(
+                DownloadLearningStatus.Phase.CALIBRATING, 2,
+                "Drop the Orb onto a third image, then validate the learned workflow.", inferred.workflow,
+            )
             is WorkflowInference.Rejected -> _downloadLearning.value = DownloadLearningStatus(DownloadLearningStatus.Phase.FAILED, 2, inferred.reason)
         }
         learningSamples.clear()
@@ -372,7 +1230,24 @@ class GeckoProviderHost(
         }
 
         override fun onLocationChange(s: GeckoSession, newUrl: String?, perms: MutableList<GeckoSession.PermissionDelegate.ContentPermission>, hasUserGesture: Boolean) {
-            if (isMain && s === session) url = newUrl
+            if (isMain && s === session) {
+                url = newUrl
+                val provider = current
+                val nextOrigin = originOf(newUrl)
+                val learningStatus = _downloadLearning.value
+                val workflowActive = learningStatus.phase != DownloadLearningStatus.Phase.IDLE &&
+                    (learningStatus.workflow != null || learningStatus.phase != DownloadLearningStatus.Phase.FAILED)
+                if ((learningCaptureId != null || automationRun != null || workflowActive) &&
+                    (provider == null || !Providers.onProviderHost(provider, newUrl) || nextOrigin != automationOrigin)
+                ) cancelDownloadLearning("The page left the learned provider origin.")
+                if (targetRequestId != null &&
+                    (provider == null || !Providers.onProviderHost(provider, newUrl) || nextOrigin != automationOrigin)
+                ) {
+                    targetReply?.invoke(null)
+                    targetReply = null
+                    targetRequestId = null
+                }
+            }
         }
 
         override fun onCanGoBack(s: GeckoSession, can: Boolean) { if (isMain && s === session) canBack = can }
@@ -410,7 +1285,9 @@ class GeckoProviderHost(
         override fun onCloseRequest(s: GeckoSession) { if (!isMain) closePopup() }
         override fun onCrash(s: GeckoSession) { if (isMain && s === session) blank() else if (s === popupSession) closePopup() }
         override fun onKill(s: GeckoSession) { onCrash(s) }
-        override fun onExternalResponse(s: GeckoSession, response: WebResponse) { saveDownload(response) }
+        override fun onExternalResponse(s: GeckoSession, response: WebResponse) {
+            if (isMain && s === session) saveDownload(response)
+        }
     }
 
     private fun prompts(): GeckoSession.PromptDelegate = object : GeckoSession.PromptDelegate {
@@ -483,7 +1360,16 @@ class GeckoProviderHost(
         closePopup()
         val old = session
         val oldView = _views.value as? GeckoView
-        port = null; automationPort = null; url = null; canBack = false
+        port = null
+        automationPort = null
+        automationSession = null
+        automationOrigin = null
+        automationProviderId = null
+        automationEpoch = -1L
+        targetReply?.invoke(null)
+        targetReply = null
+        targetRequestId = null
+        url = null; canBack = false
         cancelDownloadLearning("The browser page was replaced.")
         session = newSession()
         _views.value = GeckoView(context).also { it.setSession(session) }
@@ -500,12 +1386,16 @@ class GeckoProviderHost(
     }
 
     override fun canGoBack(): Boolean = current != null && canBack
-    override fun goBack(): Boolean = if (canGoBack()) {
-        val capture = learningCaptureId
+    override fun goBack(): Boolean {
+        automationRun?.let { failAutomationRun(it, "Replay paused because you used browser back.") }
+        if (!canGoBack()) return false
+        if (learningAwaitingReturn) {
+            learningReturnRequested = true
+            learningReturnCandidate = null
+        }
         session.goBack()
-        main.postDelayed({ if (learningCaptureId == capture) recordLearningBack() }, 500)
-        true
-    } else false
+        return true
+    }
     override fun reload() { session.reload() }
     override fun setDesktopMode(enabled: Boolean): Boolean {
         val provider = current ?: return false

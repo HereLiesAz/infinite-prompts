@@ -85,6 +85,14 @@ enum class OrbAction(val label: String, val weight: ConveyWeight, val icon: Imag
     RemoveDownload("Remove the latest download record", ConveyWeight.Secondary, Icons.Filled.Delete, destructive = true),
     LearnDownloader("Learn this site's downloader", ConveyWeight.Secondary, Icons.Filled.Download),
     CancelLearning("Cancel downloader learning", ConveyWeight.Secondary, Icons.Filled.Delete, destructive = true),
+    ValidateDownloader("Validate downloader on a third image", ConveyWeight.Heroic, Icons.Filled.Check),
+    SelectBatchImages("Select images for batch", ConveyWeight.Secondary, Icons.Filled.Add),
+    RunBatch("Download selected images", ConveyWeight.Heroic, Icons.Filled.Download),
+    ClearBatchSelection("Clear selected images", ConveyWeight.Secondary, Icons.Filled.Close),
+    CancelBatchSelection("Cancel image selection", ConveyWeight.Secondary, Icons.Filled.Close),
+    RetryBatchItem("Retry failed image", ConveyWeight.Heroic, Icons.Filled.Refresh),
+    SkipBatchItem("Skip failed image", ConveyWeight.Secondary, Icons.Filled.PlayArrow),
+    CancelBatch("Cancel batch", ConveyWeight.Secondary, Icons.Filled.Delete, destructive = true),
     DesktopView("Switch to desktop view", ConveyWeight.Secondary, Icons.Filled.Language),
     ChooseDownloadFolder("Choose download folder", ConveyWeight.Secondary, Icons.Filled.Download),
     RunStudy("Run the artistic quality study", ConveyWeight.Secondary, Icons.Filled.PlayArrow),
@@ -170,6 +178,11 @@ data class OrbContext(
     val reviewingImage: Boolean = false,
     val imageVote: Int? = null,
     val learningDownloader: Boolean = false,
+    val supportsDownloadAutomation: Boolean = false,
+    val downloadPhase: DownloadLearningStatus.Phase = DownloadLearningStatus.Phase.IDLE,
+    val hasCalibrationTarget: Boolean = false,
+    val selectedBatchImages: Int = 0,
+    val failedBatchItem: Boolean = false,
     val desktopMode: Boolean = false,
 )
 
@@ -197,6 +210,23 @@ fun orbActions(c: OrbContext): List<OrbEntry> {
     fun e(a: OrbAction, label: String = a.label) = OrbEntry(a, label = label)
     return when {
         c.learningDownloader -> listOf(e(OrbAction.CancelLearning))
+        c.downloadPhase == DownloadLearningStatus.Phase.CALIBRATING -> buildList {
+            if (c.hasCalibrationTarget) add(e(OrbAction.ValidateDownloader))
+            add(e(OrbAction.CancelLearning))
+        }
+        c.downloadPhase == DownloadLearningStatus.Phase.READY || c.downloadPhase == DownloadLearningStatus.Phase.COMPLETE ->
+            listOf(e(OrbAction.SelectBatchImages), e(OrbAction.CancelLearning))
+        c.downloadPhase == DownloadLearningStatus.Phase.SELECTING_BATCH -> buildList {
+            if (c.selectedBatchImages > 0) {
+                add(e(OrbAction.RunBatch, "Download " + c.selectedBatchImages + " selected images"))
+                add(e(OrbAction.ClearBatchSelection))
+            }
+            add(e(OrbAction.CancelBatchSelection))
+        }
+        c.downloadPhase == DownloadLearningStatus.Phase.RUNNING_CALIBRATION ||
+            c.downloadPhase == DownloadLearningStatus.Phase.RUNNING_BATCH -> listOf(e(OrbAction.CancelBatch))
+        c.downloadPhase == DownloadLearningStatus.Phase.FAILED && c.failedBatchItem ->
+            listOf(e(OrbAction.RetryBatchItem), e(OrbAction.SkipBatchItem), e(OrbAction.CancelBatch))
         c.reviewingImage && c.authorized && !c.sending -> listOf(
             e(OrbAction.LikeImage, if (c.imageVote == 1) "Liked image; save review" else "Like selected image"),
             e(OrbAction.DislikeImage, if (c.imageVote == -1) "Disliked image; save review" else "Dislike selected image"),

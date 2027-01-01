@@ -118,9 +118,20 @@ fun PromptScreen(controller: PromptController, model: LocalModelHost, study: Stu
     val downloadFolderPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri ->
         if (uri != null) {
             val flags = Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION
+            val previous = downloadFolderPreferences.get("android.downloadFolderUri")?.let { Uri.parse(it) }
             runCatching {
                 context.contentResolver.takePersistableUriPermission(uri, flags)
                 downloadFolderPreferences.put("android.downloadFolderUri", uri.toString())
+                if (previous != null && previous != uri) {
+                    val oldGrant = context.contentResolver.persistedUriPermissions.firstOrNull { it.uri == previous }
+                    if (oldGrant != null) {
+                        val oldFlags = (if (oldGrant.isReadPermission) Intent.FLAG_GRANT_READ_URI_PERMISSION else 0) or
+                            (if (oldGrant.isWritePermission) Intent.FLAG_GRANT_WRITE_URI_PERMISSION else 0)
+                        if (oldFlags != 0) runCatching {
+                            context.contentResolver.releasePersistableUriPermission(previous, oldFlags)
+                        }
+                    }
+                }
             }.onSuccess {
                 Toast.makeText(context, "Download folder selected.", Toast.LENGTH_SHORT).show()
             }.onFailure {
@@ -200,6 +211,11 @@ fun PromptScreen(controller: PromptController, model: LocalModelHost, study: Stu
         reviewingFeedback = reviewingFeedback, hasFeedback = prompt.ratings.isNotEmpty() || evidence.photos.isNotEmpty() || prompt.canUndoFeedback,
         reviewingImage = imageDigest != null, imageVote = imageVote,
         learningDownloader = downloadLearning.phase == DownloadLearningStatus.Phase.CAPTURING_FIRST || downloadLearning.phase == DownloadLearningStatus.Phase.CAPTURING_SECOND,
+        supportsDownloadAutomation = host is DownloadAutomationHost,
+        downloadPhase = downloadLearning.phase,
+        hasCalibrationTarget = downloadLearning.calibrationTarget != null,
+        selectedBatchImages = downloadLearning.selectedImages.size,
+        failedBatchItem = downloadLearning.failedIndex != null,
         desktopMode = host.isDesktopMode(),
     )
     val entries = orbActions(ctx)
@@ -404,6 +420,19 @@ fun PromptScreen(controller: PromptController, model: LocalModelHost, study: Stu
                 }
             }
             OrbAction.CancelLearning -> (host as? DownloadAutomationHost)?.cancelDownloadLearning()
+            OrbAction.ValidateDownloader -> if ((host as? DownloadAutomationHost)?.validateDownloadWorkflow() != true)
+                Toast.makeText(context, "Target a distinct third image before validating.", Toast.LENGTH_LONG).show()
+            OrbAction.SelectBatchImages -> if ((host as? DownloadAutomationHost)?.beginBatchSelection() != true)
+                Toast.makeText(context, "The downloader must pass calibration before batch selection.", Toast.LENGTH_LONG).show()
+            OrbAction.RunBatch -> if ((host as? DownloadAutomationHost)?.runBatch() != true)
+                Toast.makeText(context, "Select at least one uniquely identifiable image before starting the batch.", Toast.LENGTH_LONG).show()
+            OrbAction.ClearBatchSelection -> (host as? DownloadAutomationHost)?.clearBatchSelection()
+            OrbAction.CancelBatchSelection -> (host as? DownloadAutomationHost)?.cancelBatchSelection()
+            OrbAction.RetryBatchItem -> if ((host as? DownloadAutomationHost)?.retryFailedBatchItem() != true)
+                Toast.makeText(context, "The failed image could not be retried.", Toast.LENGTH_LONG).show()
+            OrbAction.SkipBatchItem -> if ((host as? DownloadAutomationHost)?.skipFailedBatchItem() != true)
+                Toast.makeText(context, "The failed image could not be skipped.", Toast.LENGTH_LONG).show()
+            OrbAction.CancelBatch -> (host as? DownloadAutomationHost)?.cancelBatchRun()
             OrbAction.DesktopView -> if (!host.setDesktopMode(!host.isDesktopMode())) Toast.makeText(context, "Desktop view is unavailable for this page host.", Toast.LENGTH_LONG).show()
             OrbAction.ChooseDownloadFolder -> downloadFolderPicker.launch(null)
             OrbAction.RunStudy -> scope.launch { study.start("5", "481", "17,47,89,131", Providers.get(prompt.provider)?.name ?: prompt.provider, "unspecified", "{}") }
@@ -457,20 +486,43 @@ fun PromptScreen(controller: PromptController, model: LocalModelHost, study: Stu
                     closeImageReview()
                     val target = orbTarget()
                     if (target != null && ws.authorized && !prompt.sending && popup == null) {
-                        val sequence = dropSequence
-                        host.inspectImage(target) { digest ->
-                            if (sequence == dropSequence && digest != null && controller.workspace.state.value.authorized) {
-                                val previous = controller.state.value.evidence.photos.firstOrNull { it.digest == digest }
-                                imageDigest = digest
-                                imageDispatch = previous?.attribution?.id
-                                imageVote = previous?.vote
-                                imageReview = previous?.reason.orEmpty()
-                                openImageText()
+                        if (downloadLearning.phase == DownloadLearningStatus.Phase.CALIBRATING ||
+                            downloadLearning.phase == DownloadLearningStatus.Phase.SELECTING_BATCH
+                        ) {
+                            val automation = host as? DownloadAutomationHost
+                            if (automation != null) automation.inspectPageElementAt(target) { element ->
+                                if (element == null) Toast.makeText(context, "The Orb could not identify one unique semantic page element. Drop it directly on an image or control.", Toast.LENGTH_LONG).show()
+                            }
+                        } else {
+                            val sequence = dropSequence
+                            host.inspectImage(target) { digest ->
+                                if (sequence == dropSequence && digest != null && controller.workspace.state.value.authorized) {
+                                    val previous = controller.state.value.evidence.photos.firstOrNull { it.digest == digest }
+                                    imageDigest = digest
+                                    imageDispatch = previous?.attribution?.id
+                                    imageVote = previous?.vote
+                                    imageReview = previous?.reason.orEmpty()
+                                    openImageText()
+                                }
                             }
                         }
                     }
                 },
-                promptHint = if (imageDigest != null) "Review this image" else "Prompt",
+                promptHint = when {
+                    imageDigest != null -> "Review this image"
+                    downloadLearning.phase == DownloadLearningStatus.Phase.CALIBRATING ->
+                        if (downloadLearning.calibrationTarget != null) "Calibration image targeted" else "Drop Orb on a third image"
+                    downloadLearning.phase == DownloadLearningStatus.Phase.SELECTING_BATCH ->
+                        "Batch selection: " + downloadLearning.selectedImages.size + " images. Drop Orb to add more"
+                    downloadLearning.phase == DownloadLearningStatus.Phase.READY ||
+                        downloadLearning.phase == DownloadLearningStatus.Phase.COMPLETE -> "Select images for batch"
+                    downloadLearning.phase == DownloadLearningStatus.Phase.RUNNING_CALIBRATION -> "Validating downloader"
+                    downloadLearning.phase == DownloadLearningStatus.Phase.RUNNING_BATCH ->
+                        "Downloading " + downloadLearning.completedItems + " of " + downloadLearning.totalItems
+                    downloadLearning.phase == DownloadLearningStatus.Phase.FAILED && downloadLearning.failedIndex != null ->
+                        "Batch paused at image " + (downloadLearning.failedIndex!! + 1)
+                    else -> "Prompt"
+                },
                 promptText = imageReview.takeIf { imageDigest != null },
                 onPromptTextChange = { imageReview = it.take(Feedback.MAX_REASON) },
                 onSubmitPrompt = { text ->
