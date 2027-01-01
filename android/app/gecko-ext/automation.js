@@ -16,7 +16,7 @@
 
   function roleOf(node) {
     const explicit = node.getAttribute("role");
-    if (explicit) return explicit.slice(0, 32);
+    if (explicit) return explicit.trim().toLowerCase().slice(0, 32);
     const tag = node.tagName.toLowerCase();
     if (tag === "a") return "link";
     if (tag === "button") return "button";
@@ -115,7 +115,7 @@
     const poll = () => {
       if (!active || !captureId) return;
       const state = pageState();
-      const key = [state.ready, state.dialogPresent, state.historyAvailable, state.singleImageView].join(":");
+      const key = [state.ready, state.dialogPresent, state.historyAvailable, state.singleImageView, state.menuPresent].join(":");
       if (key === previousKey) stableSamples++;
       else { previousKey = key; stableSamples = 0; }
       attempts++;
