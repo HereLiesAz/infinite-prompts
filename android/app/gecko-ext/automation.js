@@ -126,7 +126,11 @@
   }
 
   function reportUserInterference(event) {
-    if (replayId && event.isTrusted) port.postMessage({ type: "user-interference", replayId });
+    if (!replayId || !event.isTrusted) return false;
+    event.preventDefault();
+    event.stopImmediatePropagation();
+    port.postMessage({ type: "user-interference", replayId });
+    return true;
   }
 
   function onPointerDown(event) { reportUserInterference(event); }
@@ -134,10 +138,7 @@
 
   function onClick(event) {
     if (!event.isTrusted || !(event instanceof MouseEvent)) return;
-    if (replayId) {
-      port.postMessage({ type: "user-interference", replayId });
-      return;
-    }
+    if (reportUserInterference(event)) return;
     if (!active) return;
     const raw = event.target instanceof Element ? event.target : null;
     if (!raw || raw.closest("input,textarea,select,[contenteditable='true'],[contenteditable='']")) return;
