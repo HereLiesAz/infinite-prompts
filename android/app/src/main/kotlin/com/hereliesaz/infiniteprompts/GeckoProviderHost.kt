@@ -1360,7 +1360,10 @@ class GeckoProviderHost(
     override fun goBack(): Boolean {
         automationRun?.let { failAutomationRun(it, "Replay paused because you used browser back.") }
         if (!canGoBack()) return false
-        if (learningAwaitingReturn) learningReturnRequested = true
+        if (learningAwaitingReturn) {
+            learningReturnRequested = true
+            learningReturnCandidate = null
+        }
         session.goBack()
         return true
     }
