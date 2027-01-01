@@ -364,11 +364,10 @@ class GeckoProviderHost(
                         learningObservations += WorkflowObservation(ObservationKind.ACTIVATE, target)
                         if (data.opt("kind") == "back" && learningAwaitingReturn) {
                             val capture = learningCaptureId
-                            main.postDelayed({ if (learningCaptureId == capture) recordLearningBack() }, 500)
+                            main.postDelayed({ if (learningCaptureId == capture) recordLearningBack(target) }, 500)
                         }
                     }
                     "page-state" -> {
-                        if (learningAwaitingReturn) return
                         val state = data.optJSONObject("pageState")
                             ?: return cancelDownloadLearning("The browser reported invalid page state.")
                         if (!hasOnlyKeys(state, setOf("ready", "dialogPresent", "historyAvailable", "singleImageView", "menuPresent"))) {
@@ -379,9 +378,22 @@ class GeckoProviderHost(
                         val history = state.opt("historyAvailable") as? Boolean ?: return cancelDownloadLearning("Invalid history state.")
                         val singleImage = state.opt("singleImageView") as? Boolean ?: return cancelDownloadLearning("Invalid image-view state.")
                         val menu = state.opt("menuPresent") as? Boolean ?: return cancelDownloadLearning("Invalid menu state.")
+                        val pageState = PageState(ready, dialog, history, singleImage, menu)
+                        if (learningAwaitingReturn) {
+                            val initialState = learningObservations.firstOrNull { it.kind == ObservationKind.PAGE_STATE }?.pageState
+                            val lastObservation = learningObservations.lastOrNull()
+                            val returnTarget = lastObservation?.target
+                            if (initialState != null && pageState.matchesListing(initialState) &&
+                                lastObservation?.kind == ObservationKind.ACTIVATE &&
+                                returnTarget?.isInteractiveControl() == true && !returnTarget.isBackControl()
+                            ) {
+                                recordLearningBack(returnTarget)
+                            }
+                            return
+                        }
                         learningObservations += WorkflowObservation(
                             ObservationKind.PAGE_STATE,
-                            pageState = PageState(ready, dialog, history, singleImage, menu),
+                            pageState = pageState,
                         )
                     }
                     else -> cancelDownloadLearning("The browser reported an unsupported observation.")
@@ -1115,9 +1127,13 @@ class GeckoProviderHost(
         learningAwaitingReturn = true
     }
 
-    private fun recordLearningBack() {
+    private fun recordLearningBack(returnTarget: SemanticTarget? = null) {
         if (learningCaptureId == null || !learningAwaitingReturn) return
-        learningObservations += WorkflowObservation(ObservationKind.BACK)
+        if (returnTarget != null && learningObservations.lastOrNull()?.kind == ObservationKind.ACTIVATE) {
+            learningObservations[learningObservations.lastIndex] = WorkflowObservation(ObservationKind.BACK, returnTarget)
+        } else {
+            learningObservations += WorkflowObservation(ObservationKind.BACK, returnTarget)
+        }
         val providerOrigin = originOf(url) ?: return cancelDownloadLearning("The provider origin changed during learning.")
         learningSamples += DownloadSample(providerOrigin, learningObservations.toList(), completed = true)
         learningObservations.clear()
