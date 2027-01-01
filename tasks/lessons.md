@@ -28,3 +28,9 @@
 - 2027-01-01: Android org.json JSONObject.put(name, null) removes the key. When serializing nullable semantic attributes for the extension, use JSONObject.NULL so the strict JS descriptor validator sees explicit nulls instead of missing fields.
 - 2027-01-01: A native download event inside a replay window is not enough to attribute the file to the macro if the user can also interact with the page. Detect trusted pointer/keyboard input during replay and pause; route native browser Back through the same interruption path. Synthetic DOM clicks remain untrusted and must not trigger the guard.
 - 2027-01-01: Post-click page-state polling should emit one deduplicated settled coarse state, not every sample. Multiple timer callbacks can arrive in different orders around user actions and make otherwise identical learning samples diverge.
+
+- 2027-01-01: In Kotlin, a block-bodied function with an explicit non-`Unit` return type must use `return`; a trailing `if` expression inside the block is not an implicit return. Also check Android framework imports when adding `Uri`-based persisted SAF state. Verify both Debug and Release compilation because the same source error can fail both variants.
+
+- 2027-01-01: Keep a shared lifecycle epoch's numeric type consistent across the host, asynchronous run state, and callback guards. When an SDK callback exposes a nullable provider, validate it once before passing it into authorization logic or reading its ID.
+
+- 2027-01-01: Gate capability-specific UI actions on the capability flag as well as authorization. A signed-in user must not be offered a feature the current host cannot execute; keep a pure action-table test for unsupported hosts.

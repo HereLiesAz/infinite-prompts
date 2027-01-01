@@ -81,7 +81,7 @@ class GeckoProviderHost(
     private var probeAttempt = 0
     private var composerTarget: ComposerTarget? = null
     /** Bumped on every open, close and lock; delayed work from an older session is dropped. */
-    private var epoch = 0
+    private var epoch = 0L
     private var requestSeq = 0
 
     private var extension: WebExtension? = null
@@ -231,12 +231,12 @@ class GeckoProviderHost(
     private fun connectedAutomation(s: GeckoSession, p: WebExtension.Port) {
         val origin = originOf(p.sender.url)
         val provider = current
-        if (!DownloadAutomationPolicy.connectionAllowed(
+        if (provider == null || !DownloadAutomationPolicy.connectionAllowed(
                 sessionMatches = s === session,
                 topLevel = p.sender.isTopLevel,
-                providerSelected = provider != null,
+                providerSelected = true,
                 httpsOriginAllowed = origin != null && origin.startsWith("https://") && origin in Providers.allOrigins,
-                providerHostAllowed = provider != null && origin != null && origin.removePrefix("https://") in provider.hosts,
+                providerHostAllowed = origin != null && origin.removePrefix("https://") in provider.hosts,
             )
         ) { p.disconnect(); return }
         automationPort?.let { previous ->
@@ -994,8 +994,9 @@ class GeckoProviderHost(
             run.commandName = null
             run.commandReply = null
             failAutomationRun(run, "The semantic action could not be sent.")
-            false
-        } else true
+            return false
+        }
+        return true
     }
 
     private fun semanticTargetJson(target: SemanticTarget): JSONObject {
