@@ -333,7 +333,12 @@
     }
     // This acknowledgement only confirms a unique semantic target was activated.
     // Native code must await a non-empty native download before marking an item complete.
-    node.click();
+    try {
+      node.click();
+    } catch (_) {
+      port.postMessage({ type: "command-result", replayId, requestId, command, ok: false, reason: "Target activation failed." });
+      return;
+    }
     port.postMessage({ type: "command-result", replayId, requestId, command, ok: true });
   });
 })();
