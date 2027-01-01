@@ -61,6 +61,7 @@ class DownloadStoragePolicyTest {
         val workflow = File("src/main/kotlin/com/hereliesaz/infiniteprompts/DownloadWorkflow.kt").readText()
         assertTrue(host.contains("JSONObject.NULL"))
         assertTrue(host.contains("singleImageView") && host.contains("menuPresent"))
+        assertTrue(host.contains("matchesListing") && host.contains("recordLearningBack(returnTarget"))
         assertTrue(workflow.contains("sampleImageTargets"))
     }
 
