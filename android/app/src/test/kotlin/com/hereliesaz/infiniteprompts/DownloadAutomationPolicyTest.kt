@@ -46,4 +46,12 @@ class DownloadAutomationPolicyTest {
         assertFalse(DownloadAutomationPolicy.validBatchSize(51, 50))
     }
 
+    @Test fun nativeDownloadMustArriveInsideTheActivationWindow() {
+        assertTrue(DownloadAutomationPolicy.withinWindow(100L, 100L, 25L))
+        assertTrue(DownloadAutomationPolicy.withinWindow(100L, 125L, 25L))
+        assertFalse(DownloadAutomationPolicy.withinWindow(100L, 126L, 25L))
+        assertFalse(DownloadAutomationPolicy.withinWindow(null, 110L, 25L))
+        assertFalse(DownloadAutomationPolicy.withinWindow(120L, 110L, 25L))
+    }
+
 }
