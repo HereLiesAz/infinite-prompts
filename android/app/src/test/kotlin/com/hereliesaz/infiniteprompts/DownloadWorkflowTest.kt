@@ -224,4 +224,21 @@ class DownloadWorkflowTest {
         assertTrue(DownloadWorkflowInference.infer(sample("same.png"), sample("same.png")) is WorkflowInference.Rejected)
     }
 
+    @Test fun acceptsAnUnlabeledCloseOnlyWhenTheListingReturnWasConfirmed() {
+        fun withUnlabeledClose(alt: String) = sample(alt).copy(observations = sample(alt).observations.toMutableList().also {
+            it[it.lastIndex] = WorkflowObservation(
+                ObservationKind.BACK,
+                SemanticTarget("button", "button", null, null, null, false),
+            )
+        })
+        val workflow = (DownloadWorkflowInference.infer(withUnlabeledClose("first"), withUnlabeledClose("second")) as WorkflowInference.Success).workflow
+        val plan = (DownloadWorkflowPlanner.create(workflow) as DownloadPlanResult.Success).plan
+        assertEquals("button", plan.returnTarget?.tag)
+    }
+
+    @Test fun listingStateComparisonIgnoresHistoryLengthButKeepsVisibleState() {
+        assertTrue(PageState(true, false, false).matchesListing(PageState(true, false, true)))
+        assertTrue(!PageState(true, false, false).matchesListing(PageState(true, true, true)))
+    }
+
 }
