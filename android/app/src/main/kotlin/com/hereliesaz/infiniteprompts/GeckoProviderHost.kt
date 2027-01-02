@@ -78,6 +78,10 @@ class GeckoProviderHost(
         imageRequest = null; imageReply = null
         reply?.invoke(digest)
     }
+    /** One slot per question, so the icon's polling can never swallow a drop's answer. */
+    private val hoverReplies = HashMap<String, (HoverKind) -> Unit>()
+    private var retargetRequest: String? = null
+    private var retargetReply: ((String) -> Unit)? = null
     private var probeAttempt = 0
     private var composerTarget: ComposerTarget? = null
     /** Bumped on every open, close and lock; delayed work from an older session is dropped. */
@@ -1467,6 +1471,38 @@ class GeckoProviderHost(
         if (!authorized && pendingId == null) composerTarget = target.copy(key = null)
     }
 
+    override fun hover(target: ComposerTarget, onResult: (HoverKind) -> Unit) {
+        val p = current ?: return onResult(HoverKind.NONE)
+        val channel = port ?: return onResult(HoverKind.NONE)
+        if (!Providers.onProviderHost(p, url)) return onResult(HoverKind.NONE)
+        val id = java.util.UUID.randomUUID().toString()
+        hoverReplies[id] = onResult
+        main.postDelayed({ hoverReplies.remove(id) }, 3000)
+        runCatching { channel.postMessage(JSONObject().put("id", id).put("kind", "hover").put("provider", p.id).put("target", JSONObject(target.asJson()))) }
+    }
+
+    override fun retargetComposer(target: ComposerTarget, onResult: (Boolean) -> Unit) {
+        val p = current ?: return onResult(false)
+        val channel = port ?: return onResult(false)
+        if (!authorized || pendingId != null || !Providers.onProviderHost(p, url)) return onResult(false)
+        val id = java.util.UUID.randomUUID().toString()
+        val originalEpoch = epoch
+        retargetRequest = id
+        retargetReply = { key ->
+            val ok = key.length in 1..4096 && authorized && pendingId == null && epoch == originalEpoch
+            if (ok) composerTarget = target.copy(key = key)
+            onResult(ok)
+        }
+        runCatching { channel.postMessage(JSONObject().put("id", id).put("provider", p.id).put("prompt", "").put("submit", false).put("probe", true).put("target", JSONObject(target.copy(key = null).asJson()))) }
+        main.postDelayed({ if (retargetRequest == id) finishRetarget("") }, 3000)
+    }
+
+    private fun finishRetarget(key: String) {
+        val reply = retargetReply
+        retargetRequest = null; retargetReply = null
+        reply?.invoke(key)
+    }
+
     override fun check(requestId: String, provider: String) = probe(requestId, provider, attempt = 0)
 
     private fun result(id: String, ok: Boolean, state: String, message: String) { emit(WorkspaceEvent.Result(id, ok, state, message)) }
@@ -1516,6 +1552,10 @@ class GeckoProviderHost(
         if (id == imageRequest) {
             val digest = data.optString("digest").takeIf { data.optString("state") == "image-hit" && it.matches(Regex("^[0-9a-f]{64}$")) }
             finishImage(digest); return
+        }
+        hoverReplies.remove(id)?.let { it(HoverKind.of(data.optString("kind"))); return }
+        if (id == retargetRequest) {
+            finishRetarget(data.optString("targetKey").takeIf { data.optString("state") == "ready" }.orEmpty()); return
         }
         if (data.optString("state") == "health") {
             val h = data.optJSONObject("health") ?: return

@@ -35,6 +35,14 @@ interface PageHost : WorkspaceTransport {
     fun selectComposerTarget(target: ComposerTarget)
     /** Read-only image identity at an explicit orb drop. Null means miss or stale page. */
     fun inspectImage(target: ComposerTarget, onResult: (String?) -> Unit)
+    /** Read-only: what is under [target] now. Answers at most once; [HoverKind.NONE] when unsure. */
+    fun hover(target: ComposerTarget, onResult: (HoverKind) -> Unit)
+    /**
+     * The orb was dropped on a text box after sign-in was confirmed (a provider moves its composer as a conversation
+     * starts): run the read-only probe there and, only if it passes, make it the send target. Never grants authorization;
+     * a failed probe leaves the previous target.
+     */
+    fun retargetComposer(target: ComposerTarget, onResult: (Boolean) -> Unit)
     fun start()
     fun destroy()
 }

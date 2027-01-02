@@ -1,6 +1,14 @@
 # Status and roadmap
 
-## Current state (December 25, 2026)
+## Current state (January 1, 2027): Android orb and send
+
+- Branch `claude/magical-curie-iww0sj`, on top of `d45d4d1`.
+- Fixed: no send could leave the Android app (its gate required `authorized && confirmEnabled`, which are mutually exclusive). The orb shows the app mark at rest, text-edit over a text box, photo over an image. Dropping on a text box offers the sign-in check, or after confirmation re-targets the composer through the probe.
+- Evidence: Android `testDebugUnitTest` (94, `SendFlowTest` included), `npm test` (75 Node, 24 Python). No device or live provider; GeckoView `hover`/`retargetComposer` have no automated coverage.
+- Open: the composer identity includes the page address, so a provider that changes it after the first send will refuse the next one and relock. Loosening that needs Az's decision.
+- Next: Az tries it on a device.
+
+## Previous state (December 25, 2026)
 
 - An audit of this repository and HereLiesAz/otherwise produced 130 findings. Fixes for this repository are at `ef453cf` on [PR #52](https://github.com/HereLiesAz/infinite-prompts/pull/52) (draft), documentation following.
 - Evidence: `npm test` 72 Node and 24 Python; shared `jvmTest` and Wasm compile; desktop tests (10); Android `testDebugUnitTest` (39, LaunchTest included); creativity JVM tests and 9/9 browser tests. CI on the PR not yet read. No device, live provider, release assemble, installer packaging or GLEE pass over the fixes.

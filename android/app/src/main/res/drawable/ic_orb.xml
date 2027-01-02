@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The app mark (ic_foreground) as a one-colour icon, cropped to the mark; the orb tints it. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="28dp" android:height="28dp" android:viewportWidth="56" android:viewportHeight="56">
+    <group android:translateX="-26.01" android:translateY="-24.91">
+        <path android:strokeColor="#FFFFFFFF" android:strokeWidth="5.06" android:fillColor="#00000000"
+            android:pathData="M71.6,52.9 A20.1,20.1 0 1,1 31.4,52.9 A20.1,20.1 0 1,1 71.6,52.9" />
+        <path android:fillColor="#FFFFFFFF"
+            android:pathData="M79.15,72.6 A2.95,2.95 0 1,1 73.25,72.6 A2.95,2.95 0 1,1 79.15,72.6" />
+    </group>
+</vector>

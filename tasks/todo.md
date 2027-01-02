@@ -238,3 +238,12 @@ Preserve the existing composer result-only channel and all probe/authorization/d
 - [x] Import `android.net.Uri` in `PromptScreen.kt` for the persisted Storage Access Framework folder URI.
 - [x] Hide the downloader-learning action unless the host exposes the automation port; retain the existing regression test for unsupported hosts.
 - [ ] Verify Android unit tests and Debug/Release builds on CI, then confirm the central Android GitHub Release workflow is green.
+
+## Orb icons and dead send (2027-01-01)
+
+- [x] App mark as a vector icon; shown at rest.
+- [x] Text-edit over a text box, photo over an image.
+- [x] Send gate no longer requires `confirmEnabled`.
+- [x] Drop on an empty text box re-targets the composer through the probe.
+
+Review: Android unit tests and `npm test` pass locally. Not run on a device; GeckoView paths (`hover`, `retargetComposer`) have no automated coverage.

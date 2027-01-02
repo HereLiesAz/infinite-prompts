@@ -12,6 +12,15 @@ data class ComposerTarget(val x: Double, val y: Double, val key: String? = null)
     fun asJson(): String = "{\"x\":$x,\"y\":$y,\"key\":${key?.let(ComposerScript::quote) ?: "null"}}"
 }
 
+/** What the page has under the orb. Anything unrecognized is [NONE]. */
+enum class HoverKind {
+    NONE, TEXT, IMAGE;
+
+    companion object {
+        fun of(word: String) = when (word) { "text" -> TEXT; "image" -> IMAGE; else -> NONE }
+    }
+}
+
 /**
  * Builds the page script from the shared composer source (extension/composer.mjs, bundled as composer.js).
  * The script writes only into a single, empty, visible, recognized composer on a recognized HTTPS host;
@@ -56,6 +65,15 @@ object ComposerScript {
             "}catch(e){__post({state:'stop',reason:'Composer script failed.'});}" +
             "})();"
     }
+    /** Fixed read-only "what is under the orb" test; its only reply is [HoverKind]'s word. */
+    fun hoverProbe(source: String, provider: String, id: String, target: ComposerTarget): String {
+        require(Providers.get(provider) != null)
+        require(source.contains("export async function underOrb"))
+        return "(function(){const post=r=>window.$HOST_OBJECT.postMessage(JSON.stringify(Object.assign({id:${quote(id)}},r)));try{\n" +
+            source.replace("export ", "") + "\n;underOrb(adapters[${quote(provider)}],${target.asJson()}).then(post,()=>post({state:'hover',kind:'none'}));" +
+            "}catch(e){post({state:'hover',kind:'none'});}})();"
+    }
+
     /** Fixed read-only image hit test; its only reply is a resource fingerprint or a miss. */
     fun imageProbe(source: String, provider: String, id: String, target: ComposerTarget): String {
         require(Providers.get(provider) != null)

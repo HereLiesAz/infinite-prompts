@@ -34,3 +34,6 @@
 - 2027-01-01: Keep a shared lifecycle epoch's numeric type consistent across the host, asynchronous run state, and callback guards. When an SDK callback exposes a nullable provider, validate it once before passing it into authorization logic or reading its ID.
 
 - 2027-01-01: Gate capability-specific UI actions on the capability flag as well as authorization. A signed-in user must not be offered a feature the current host cannot execute; keep a pure action-table test for unsupported hosts.
+
+- 2027-01-01: A gate must be tested through the real screen, press to provider. Send was gated on `authorized && confirmEnabled`, which `WorkspaceState` defines as mutually exclusive, so no send ever left the app while every table test passed. Any send-path change keeps `SendFlowTest` green.
+- 2027-01-01: "Icon" means an `OrbIcon.Vector`, tinted and morphable, not a bitmap of the launcher icon. `OrbShell`'s `face` is never drawn while `icon` is set.
