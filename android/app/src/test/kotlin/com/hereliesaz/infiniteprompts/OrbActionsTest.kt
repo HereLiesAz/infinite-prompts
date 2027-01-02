@@ -31,6 +31,11 @@ class OrbActionsTest {
     private fun acts(c: OrbContext) = orbActions(c).map { it.action }
     private fun gen(c: OrbContext) = generationActions(c).map { it.action }
 
+    @Test fun recipeScreenDoesNotOfferSend() {
+        val c = ctx(auth = true, premise = true).copy(dialogOpen = true, editingRecipe = true)
+        assertEquals(listOf(OrbAction.Prompt), acts(c))
+    }
+
     @Test fun workflowIconStatePrioritizesTheMostSpecificActiveTask() {
         assertEquals("app", orbWorkflowIconKey(imageReviewActive = false, feedbackReviewActive = false, dialogOpen = false))
         assertEquals("premise-editor", orbWorkflowIconKey(imageReviewActive = false, feedbackReviewActive = false, dialogOpen = true))

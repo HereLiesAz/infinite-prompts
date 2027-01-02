@@ -1,6 +1,11 @@
 # Status and roadmap
 
-## Current state (January 2, 2027): orb dialog ink and fill
+## Current state (January 2, 2027): editable prompt recipe
+
+- On PR #61: `Recipe` and `RecipeRewriter` (free keyless Kilo, LLM7, OVHcloud, BlockRun), Android screen "How prompts are built". Audited by GLEE; findings fixed. From the build container Kilo and BlockRun answered a trivial chat keyless; LLM7 and OVHcloud were rate limited. No real rewrite or device run.
+- Not linked: guest chats and Google AI Mode (need a browser view); AI Horde is images only.
+
+## Previous state: orb dialog ink and fill
 
 - [PR #60](https://github.com/HereLiesAz/infinite-prompts/pull/60) is merged (`9189b90`); the APK publish it triggers has not been checked.
 - [PR #61](https://github.com/HereLiesAz/infinite-prompts/pull/61) (draft, code at `b1425c4`): the orb dialog's untinted icons drew black; the orb fill is now transparent. Android `testDebugUnitTest` passed locally; CI not yet read; no device.

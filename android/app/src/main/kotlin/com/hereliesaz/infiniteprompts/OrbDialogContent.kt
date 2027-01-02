@@ -63,6 +63,7 @@ fun PromptDialogContent(
     controller: PromptController,
     addingChunk: Boolean = false,
     onAddingChunk: (Boolean) -> Unit = {},
+    onRecipe: () -> Unit = {},
 ) {
     // Collected here, not passed in: the dialog's content outlives the composition that built it, so values captured
     // there would go stale.
@@ -136,6 +137,7 @@ fun PromptDialogContent(
                 label = { Text("Suffix, added to every premise") },
                 maxLines = 3,
             )
+            androidx.compose.material3.TextButton(onClick = onRecipe) { Text("How prompts are built") }
             val note = when {
                 status.isNotBlank() -> status
                 !authorized -> "Sign in on the page and confirm in the orb before anything can be sent."

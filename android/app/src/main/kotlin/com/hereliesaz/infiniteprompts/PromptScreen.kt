@@ -168,6 +168,7 @@ fun PromptScreen(controller: PromptController, model: LocalModelHost, study: Stu
         }
     }
     var addingChunk by remember { mutableStateOf(false) }
+    var editingRecipe by remember { mutableStateOf(false) }
     var reviewingFeedback by remember { mutableStateOf(false) }
     var imageDigest by remember { mutableStateOf<String?>(null) }
     var imageDispatch by remember { mutableStateOf<String?>(null) }
@@ -204,7 +205,7 @@ fun PromptScreen(controller: PromptController, model: LocalModelHost, study: Stu
         orb.collapse()
     }
     LaunchedEffect(orb.expanded) { if (!orb.expanded && imageDigest != null) closeImageReview() }
-    LaunchedEffect(orb.dialogOpen) { if (!orb.dialogOpen) { addingChunk = false; reviewingFeedback = false } }
+    LaunchedEffect(orb.dialogOpen) { if (!orb.dialogOpen) { addingChunk = false; reviewingFeedback = false; editingRecipe = false } }
     val ctx = OrbContext(
         providerOpen = ws.provider != null, blank = ws.blank, confirmEnabled = ws.confirmEnabled, authorized = ws.authorized,
         sending = prompt.sending, placesOpen = orb.placesOpen, canGoBack = canGoBack, provider = prompt.provider,
@@ -212,7 +213,7 @@ fun PromptScreen(controller: PromptController, model: LocalModelHost, study: Stu
         modelInstalled = installed, modelLoaded = loaded, modelBusy = busy,
         hasUnlinkedDownload = evidence.downloads.any { it.attribution == null }, hasDispatch = evidence.dispatches.isNotEmpty(), hasDownload = evidence.downloads.isNotEmpty(),
         studyRunning = studyUi.running, hasBlind = studyUi.blind != null, hasKey = studyUi.key != null,
-        bookmarks = saved, dialogOpen = orb.dialogOpen, addingChunk = addingChunk,
+        bookmarks = saved, dialogOpen = orb.dialogOpen, addingChunk = addingChunk, editingRecipe = editingRecipe,
         reviewingFeedback = reviewingFeedback, hasFeedback = prompt.ratings.isNotEmpty() || evidence.photos.isNotEmpty() || prompt.canUndoFeedback,
         reviewingImage = imageDigest != null, imageVote = imageVote,
         learningDownloader = downloadLearning.phase == DownloadLearningStatus.Phase.CAPTURING_FIRST || downloadLearning.phase == DownloadLearningStatus.Phase.CAPTURING_SECOND,
@@ -393,7 +394,7 @@ fun PromptScreen(controller: PromptController, model: LocalModelHost, study: Stu
             OrbAction.Generate -> scope.launch { settleViewport(); sendThroughAct(generateNew = true) }
             OrbAction.SendCurrent -> scope.launch { settleViewport(); sendThroughAct(generateNew = false) }
             // Every time the text area opens it shows a new premise (generated, never sent).
-            OrbAction.Prompt -> if (addingChunk) { addingChunk = false } else { orb.openDialog(); scope.launch { controller.generateSelected(controller.workspace.session()) } }
+            OrbAction.Prompt -> if (editingRecipe) { editingRecipe = false } else if (addingChunk) { addingChunk = false } else { orb.openDialog(); scope.launch { controller.generateSelected(controller.workspace.session()) } }
             OrbAction.NewPrompt -> {
                 // The long-press preview must put its result somewhere visible; it never dispatches.
                 if (!orb.dialogOpen) orb.openDialog()
@@ -470,7 +471,8 @@ fun PromptScreen(controller: PromptController, model: LocalModelHost, study: Stu
                 if (imageVote != null) saveImageReview()
             }
             else if (reviewingFeedback) FeedbackDialogContent(controller)
-            else PromptDialogContent(controller = controller, addingChunk = addingChunk, onAddingChunk = { addingChunk = it })
+            else if (editingRecipe) RecipeDialogContent(controller, onDone = { editingRecipe = false })
+            else PromptDialogContent(controller = controller, addingChunk = addingChunk, onAddingChunk = { addingChunk = it }, onRecipe = { editingRecipe = true })
         } }
     }
     // Guidance owns its measured strip; the live site's entire remaining rectangle is unobscured.

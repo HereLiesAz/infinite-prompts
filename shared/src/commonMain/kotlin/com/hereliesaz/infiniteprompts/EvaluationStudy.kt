@@ -33,8 +33,7 @@ data class LocalInput(
     val gap: Gap?, val liked: List<String>, val rejected: List<String>, val recent: List<String>,
     val critiques: List<Rating> = emptyList(),
     /** Signed reviews of linked image results, separate from premise critiques. */
-    val imageCritiques: List<PhotoRating> = emptyList(),
-) {
+    val imageCritiques: List<PhotoRating> = emptyList(), val recipe: Recipe = Recipe()) {
     val mode: String get() = "lfm"
 }
 

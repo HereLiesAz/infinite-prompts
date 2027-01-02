@@ -69,3 +69,9 @@ The compiled graph ES module and generated curated-concept embedding table are l
 The [artistic study](ART_EVALUATION.md) is isolated from normal generation and exports blind packets and private assignment keys. The guest protocol is version 3; download events do not expose file contents or URLs. Download attribution is user-confirmed and produces at most one positive label per core, subordinate to explicit dislikes.
 
 Android's image drop is a read-only probe in the existing main-frame provider response channel. A new request ID is separate from the composer request, expires after three seconds, and is ignored on a changed page/session. No result can grant send authorization. The native help chip is measured outside the browser viewport with stable sizing across sign-in states.
+
+## Prompt recipe (Android)
+
+`shared/` `Recipe` holds what premise construction reads: model instruction, example premises, banned phrases, grammar rules and word lists. Defaults are the built-in data; the fixed engine and family names are not part of it. It is stored under `otherwise.recipe`.
+
+The API point is `RecipeRewriter.rewrite(recipe, direction)`: free keyless OpenAI-compatible gateways (Kilo, LLM7, OVHcloud, BlockRun, as used by The Aive and IDEaz) are tried in that order; the reply is a JSON patch, validated so every family can still expand. Nothing applies until the user accepts. Only the recipe and the direction are sent, only on that explicit action; the gateways may log them. A recipe is data, never code, and never reaches the provider page. Pattern mode reads only rules, lex and banned, and the rewrite is held to those. Only differences from the default are stored. Generation itself stays grammar or on-device; desktop and web have no recipe screen.
