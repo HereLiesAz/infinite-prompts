@@ -3,6 +3,7 @@ package com.hereliesaz.infiniteprompts
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.launch
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
@@ -32,6 +33,13 @@ data class PromptState(
     val suffix: String = Grammar.SUFFIX,
     /** Whether the most recent persisted feedback edit can be undone. */
     val canUndoFeedback: Boolean = false,
+    /** How premises are built. */
+    val recipe: Recipe = Recipe(),
+    /** A rewrite waiting for the user's approval; nothing uses it until accepted. */
+    val proposal: RecipeRewriter.Proposal? = null,
+    val rewriting: Boolean = false,
+    /** What the recipe screen last reported. */
+    val recipeNote: String = "",
 ) {
     /** The style suffix added to every premise sent: what the user typed, or the fixed one while the box is blank. */
     val activeSuffix get() = JsText.trim(suffix).ifEmpty { Grammar.SUFFIX }
@@ -57,7 +65,7 @@ data class PromptState(
  * [state] and call these methods. Graph and local-model generation join through the same [generate] seam.
  */
 class PromptController(
-    scope: CoroutineScope,
+    private val scope: CoroutineScope,
     transport: WorkspaceTransport,
     newId: () -> String,
     private val store: KeyValueStore,
@@ -98,6 +106,7 @@ class PromptController(
         PromptState(
             kept = strings(KEPT_KEY),
             ratings = Feedback.loadRatings(load(Feedback.RATING_KEY), load(REJECTED_KEY)),
+            recipe = store.get(Recipe.KEY)?.let { try { Recipe.parse(it) } catch (_: IllegalArgumentException) { null } } ?: Recipe(),
             canUndoFeedback = FeedbackUndo.kind(feedbackUndo) in listOf(FeedbackUndo.PROMPT, FeedbackUndo.PHOTO),
             evidence = DownloadEvidence.load(load(DownloadEvidence.KEY)),
             provider = (load(TARGET_KEY) as? JsonPrimitive)?.takeIf { it.isString && Providers.get(it.content) != null }?.content ?: "midjourney",
@@ -165,12 +174,46 @@ class PromptController(
         store.put(TARGET_KEY, JsonPrimitive(id).toString())
     }
 
+    /** [proposeRecipe] in the controller's scope, so closing the screen that asked does not lose the answer. */
+    fun requestRecipe(direction: String, rewriter: RecipeRewriter) { scope.launch { proposeRecipe(direction, rewriter) } }
+
+    /** Ask a free model to change the recipe as [direction] says. The result only waits in [PromptState.proposal]. */
+    suspend fun proposeRecipe(direction: String, rewriter: RecipeRewriter) {
+        if (_state.value.rewriting) return
+        val base = _state.value.recipe
+        _state.value = _state.value.copy(rewriting = true, proposal = null, recipeNote = "Asking a free model…")
+        try {
+            val proposal = rewriter.rewrite(base, direction, grammarOnly = _state.value.mode == "pattern")
+            // A hand edit or reset while the model worked wins over its stale answer.
+            _state.value = if (_state.value.recipe == base) _state.value.copy(proposal = proposal, recipeNote = "")
+            else _state.value.copy(recipeNote = "The recipe changed meanwhile; ask again.")
+        } catch (e: kotlinx.coroutines.CancellationException) { _state.value = _state.value.copy(recipeNote = ""); throw e }
+        catch (e: Exception) { _state.value = _state.value.copy(recipeNote = e.message ?: "Could not change the recipe.") }
+        finally { _state.value = _state.value.copy(rewriting = false) }
+    }
+
+    fun acceptProposal() { _state.value.proposal?.let { useRecipe(it.recipe, "Applied.") } }
+    fun discardProposal() { _state.value = _state.value.copy(proposal = null, recipeNote = "") }
+
+    /** Save a hand-edited recipe; false keeps the old one and says why. */
+    fun editRecipe(json: String): Boolean = try {
+        useRecipe(Recipe.parse(json), "Saved."); true
+    } catch (e: IllegalArgumentException) { _state.value = _state.value.copy(recipeNote = e.message.orEmpty()); false }
+
+    fun resetRecipe() = useRecipe(Recipe(), "Back to the default.")
+
+    private fun useRecipe(recipe: Recipe, note: String) {
+        store.put(Recipe.KEY, recipe.toStored())
+        _state.value = _state.value.copy(recipe = recipe, proposal = null, recipeNote = note)
+    }
+
     private fun procedural(): String {
         val learned = learningRatings()
         val rejected = Feedback.examples(learned).rejected
         val family = _state.value.family
-        return try { Grammar.generate(family, rng, recent + rejected, learned).core }
-        catch (_: IllegalStateException) { Grammar.generate(family, rng, recent.take(20) + rejected, learned).core }
+        val recipe = _state.value.recipe
+        return try { Grammar.generate(family, rng, recent + rejected, learned, recipe).core }
+        catch (_: IllegalStateException) { Grammar.generate(family, rng, recent.take(20) + rejected, learned, recipe).core }
     }
 
     private fun display(core: String) {
@@ -201,7 +244,7 @@ class PromptController(
             val gap = concepts.next(associations, learned, rng)
             if (workspace.session() != session) return false
             status("Generating on this device…")
-            val premise = model.generate(LocalInput(gap, examples.liked, examples.rejected, recent, learned.filter { it.reason.isNotEmpty() }, _state.value.evidence.photos.filter { it.reason.isNotEmpty() }), mode, seed)
+            val premise = model.generate(LocalInput(gap, examples.liked, examples.rejected, recent, learned.filter { it.reason.isNotEmpty() }, _state.value.evidence.photos.filter { it.reason.isNotEmpty() }, _state.value.recipe), mode, seed)
             if (workspace.session() != session) return false
             display(premise)
             associations = GraphEngine.remember(associations, premise, gap)

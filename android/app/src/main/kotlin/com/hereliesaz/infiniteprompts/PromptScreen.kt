@@ -32,12 +32,14 @@ import androidx.compose.material.icons.filled.Photo
 import androidx.compose.material.icons.filled.Feedback
 import androidx.compose.material.icons.filled.ImageSearch
 import androidx.compose.material3.Icon
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -166,6 +168,7 @@ fun PromptScreen(controller: PromptController, model: LocalModelHost, study: Stu
         }
     }
     var addingChunk by remember { mutableStateOf(false) }
+    var editingRecipe by remember { mutableStateOf(false) }
     var reviewingFeedback by remember { mutableStateOf(false) }
     var imageDigest by remember { mutableStateOf<String?>(null) }
     var imageDispatch by remember { mutableStateOf<String?>(null) }
@@ -202,7 +205,7 @@ fun PromptScreen(controller: PromptController, model: LocalModelHost, study: Stu
         orb.collapse()
     }
     LaunchedEffect(orb.expanded) { if (!orb.expanded && imageDigest != null) closeImageReview() }
-    LaunchedEffect(orb.dialogOpen) { if (!orb.dialogOpen) { addingChunk = false; reviewingFeedback = false } }
+    LaunchedEffect(orb.dialogOpen) { if (!orb.dialogOpen) { addingChunk = false; reviewingFeedback = false; editingRecipe = false } }
     val ctx = OrbContext(
         providerOpen = ws.provider != null, blank = ws.blank, confirmEnabled = ws.confirmEnabled, authorized = ws.authorized,
         sending = prompt.sending, placesOpen = orb.placesOpen, canGoBack = canGoBack, provider = prompt.provider,
@@ -210,7 +213,7 @@ fun PromptScreen(controller: PromptController, model: LocalModelHost, study: Stu
         modelInstalled = installed, modelLoaded = loaded, modelBusy = busy,
         hasUnlinkedDownload = evidence.downloads.any { it.attribution == null }, hasDispatch = evidence.dispatches.isNotEmpty(), hasDownload = evidence.downloads.isNotEmpty(),
         studyRunning = studyUi.running, hasBlind = studyUi.blind != null, hasKey = studyUi.key != null,
-        bookmarks = saved, dialogOpen = orb.dialogOpen, addingChunk = addingChunk,
+        bookmarks = saved, dialogOpen = orb.dialogOpen, addingChunk = addingChunk, editingRecipe = editingRecipe,
         reviewingFeedback = reviewingFeedback, hasFeedback = prompt.ratings.isNotEmpty() || evidence.photos.isNotEmpty() || prompt.canUndoFeedback,
         reviewingImage = imageDigest != null, imageVote = imageVote,
         learningDownloader = downloadLearning.phase == DownloadLearningStatus.Phase.CAPTURING_FIRST || downloadLearning.phase == DownloadLearningStatus.Phase.CAPTURING_SECOND,
@@ -391,7 +394,7 @@ fun PromptScreen(controller: PromptController, model: LocalModelHost, study: Stu
             OrbAction.Generate -> scope.launch { settleViewport(); sendThroughAct(generateNew = true) }
             OrbAction.SendCurrent -> scope.launch { settleViewport(); sendThroughAct(generateNew = false) }
             // Every time the text area opens it shows a new premise (generated, never sent).
-            OrbAction.Prompt -> if (addingChunk) { addingChunk = false } else { orb.openDialog(); scope.launch { controller.generateSelected(controller.workspace.session()) } }
+            OrbAction.Prompt -> if (editingRecipe) { editingRecipe = false } else if (addingChunk) { addingChunk = false } else { orb.openDialog(); scope.launch { controller.generateSelected(controller.workspace.session()) } }
             OrbAction.NewPrompt -> {
                 // The long-press preview must put its result somewhere visible; it never dispatches.
                 if (!orb.dialogOpen) orb.openDialog()
@@ -461,15 +464,16 @@ fun PromptScreen(controller: PromptController, model: LocalModelHost, study: Stu
 
     val screenWidth = LocalConfiguration.current.screenWidthDp.dp
     val dialog = remember(screenWidth) {
-        OrbDialog(width = screenWidth - 32.dp, height = null) { _ ->
+        OrbDialog(width = screenWidth - 32.dp, height = null) { _ -> DialogInk {
             if (choosingImagePrompt && imageDigest != null) ImagePromptChoice(controller, imageDigest.orEmpty(), ws.provider, imageDispatch) { id ->
                 imageDispatch = id
                 openImageText()
                 if (imageVote != null) saveImageReview()
             }
             else if (reviewingFeedback) FeedbackDialogContent(controller)
-            else PromptDialogContent(controller = controller, addingChunk = addingChunk, onAddingChunk = { addingChunk = it })
-        }
+            else if (editingRecipe) RecipeDialogContent(controller, onDone = { editingRecipe = false })
+            else PromptDialogContent(controller = controller, addingChunk = addingChunk, onAddingChunk = { addingChunk = it }, onRecipe = { editingRecipe = true })
+        } }
     }
     // Guidance owns its measured strip; the live site's entire remaining rectangle is unobscured.
     // The page and orb still share exactly the same viewport, including during composer targeting.
@@ -490,7 +494,7 @@ fun PromptScreen(controller: PromptController, model: LocalModelHost, study: Stu
                     entry.toButton(BookmarkIcons.origin(url)?.let(siteIcons::get))
                 },
                 icon = workflowIcon,
-                fillOpacity = 0.88f,
+                fillOpacity = 0f,
                 dialog = dialog,
                 onAction = { button ->
                     val entry = OrbEntry.of(button)
@@ -610,6 +614,11 @@ private fun Guidance(text: String, provider: String) {
         }
     }
 }
+
+/** The orb's dialog is not a Material surface, so it sets no content colour: untinted icons and text would draw black on it. */
+@Composable
+internal fun DialogInk(content: @Composable () -> Unit) =
+    CompositionLocalProvider(LocalContentColor provides MaterialTheme.colorScheme.onSurface, content = content)
 
 /** The page under the orb. Any touch on it fades the orb (a double tap on the orb brings it back); the touch is never consumed. */
 @SuppressLint("ClickableViewAccessibility")

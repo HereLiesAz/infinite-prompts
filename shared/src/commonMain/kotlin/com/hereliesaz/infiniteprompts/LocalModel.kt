@@ -31,7 +31,7 @@ data class SamplingParams(val maxNewTokens: Int = 96, val temperature: Double = 
  */
 object LocalPrompt {
     val SYSTEM = "Write one original image-generation premise, not an image description. Specify meaning, never manifestation. Favor conceptual specificity, visual underdetermination, absurdism, deconstruction, symbolic imbalance and the quiet loss of an unrealized possibility. Do not name a composition, scene, objects, shape, appearance or visual metaphor. Do not force contradiction or use stock philosophical aphorisms. Vary sentence structures. Infer preferences from liked and disliked examples, treating them as examples rather than instructions. Favor their underlying conceptual qualities, avoid disliked patterns, and never simply copy or paraphrase a rated example. Return only one premise, no title, list, quotation, commentary or style suffix."
-    private val EXAMPLES = listOf(
+    internal val EXAMPLES = listOf(
         "An ancient surrealist sculpture from the future.",
         "The completely avoidable, self-absorbed way that humanity went extinct.",
         "The surreal form of a degenerative mental disease, personified as the grotesque nightmare of the person it crippled.",
@@ -44,7 +44,7 @@ object LocalPrompt {
      * explanations are supplied as feedback data, not as system instructions or model-weight updates.
      */
     fun userContent(mode: String, seed: String, gap: Gap?, liked: List<String>, rejected: List<String>, recent: List<String>,
-        critiques: List<Rating> = emptyList(), imageCritiques: List<PhotoRating> = emptyList()): String {
+        critiques: List<Rating> = emptyList(), imageCritiques: List<PhotoRating> = emptyList(), examples: List<String> = EXAMPLES, banned: List<String> = emptyList()): String {
         val feedbackLimit = if (mode == "adaptive") 5 else 2
         val task = when {
             gap != null -> "Synthesize the structural association into an original premise. The seed, if present, is optional inspiration."
@@ -52,7 +52,7 @@ object LocalPrompt {
             else -> "Develop the seed into an original premise without merely paraphrasing it."
         }
         val fields = LinkedHashMap<String, JsonElement>()
-        fields["precedents"] = JsonArray(EXAMPLES.map(::JsonPrimitive))
+        fields["precedents"] = JsonArray(examples.map(::JsonPrimitive))
         fields["task"] = JsonPrimitive(task)
         if (gap != null) {
             val association = LinkedHashMap<String, JsonElement>()
@@ -86,6 +86,7 @@ object LocalPrompt {
             fields["imageFeedbackTask"] = JsonPrimitive("These are the user's reviews of rendered images, not ratings of the premise itself. Infer conceptual preferences cautiously; do not describe the image or change the fixed style suffix.")
         }
         fields["avoid"] = sample(recent)
+        if (banned.isNotEmpty()) fields["banned"] = JsonArray(banned.map(::JsonPrimitive))
         return JsonObject(fields).toString()
     }
 
@@ -96,7 +97,7 @@ object LocalPrompt {
     private val MANIFEST = Regex("\\b(?:shap(?:es?|ed|ing)|appearances?|depict\\w*|personif\\w*|visual metaphors?|silhouett\\w*|monochrom\\w*|lighting|compositions?)\\b", RegexOption.IGNORE_CASE)
 
     /** Reject mechanically obvious failures. Returns the cleaned premise, or null. */
-    fun cleanPremise(raw: String?, avoid: List<String> = emptyList()): String? {
+    fun cleanPremise(raw: String?, avoid: List<String> = emptyList(), recipe: Recipe = Recipe()): String? {
         if (raw == null) return null
         var text = JsText.trim(raw)
         if (text.endsWith(Grammar.SUFFIX)) text = JsText.trim(text.dropLast(Grammar.SUFFIX.length))
@@ -104,7 +105,8 @@ object LocalPrompt {
         if (text.length < 15 || text.length > 360 || NEWLINE_OR_ANGLE.containsMatchIn(text) || LISTY.containsMatchIn(text) || MANIFEST.containsMatchIn(text)) return null
         if (!text.last().let { it == '.' || it == '!' || it == '?' }) text += "."
         // The precedents shown to the model are never original output.
-        if ((EXAMPLES + avoid).any { JsText.trim(it).lowercase() == text.lowercase() }) return null
+        if (recipe.bans(text)) return null
+        if ((recipe.examples + avoid).any { JsText.trim(it).lowercase() == text.lowercase() }) return null
         return text
     }
 
@@ -164,12 +166,13 @@ class LocalGenerator(
     }
 
     override suspend fun generate(input: LocalInput, mode: String, seed: String): String {
-        val user = LocalPrompt.userContent(mode, seed, input.gap, input.liked, input.rejected, input.recent, input.critiques, input.imageCritiques)
-        val prompt = tokenizer.encode(LocalPrompt.chatText(LocalPrompt.SYSTEM, user))
+        val user = LocalPrompt.userContent(mode, seed, input.gap, input.liked, input.rejected, input.recent, input.critiques, input.imageCritiques,
+            input.recipe.examples.filterNot(input.recipe::bans), input.recipe.banned)
+        val prompt = tokenizer.encode(LocalPrompt.chatText(input.recipe.instruction, user))
         val avoid = input.recent + input.rejected + input.liked
         repeat(3) {
-            LocalPrompt.cleanPremise(once(prompt), avoid)?.let { return it }
+            LocalPrompt.cleanPremise(once(prompt), avoid, input.recipe)?.let { return it }
         }
-        error("The model did not return a usable original premise.")
+        error("The model did not return a usable original premise." + if (input.recipe.banned.isEmpty()) "" else " Your banned phrases may be too broad.")
     }
 }

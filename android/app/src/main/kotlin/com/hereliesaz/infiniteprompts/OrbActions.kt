@@ -172,6 +172,8 @@ data class OrbContext(
     val dialogOpen: Boolean = false,
     /** The premise field is temporarily being used to add a saved suffix chunk. */
     val addingChunk: Boolean = false,
+    /** The dialog shows the recipe, not the premise. */
+    val editingRecipe: Boolean = false,
     /** Local review never grants generation or submission authorization. */
     val reviewingFeedback: Boolean = false,
     val hasFeedback: Boolean = false,
@@ -250,6 +252,7 @@ fun orbActions(c: OrbContext): List<OrbEntry> {
         )
         c.dialogOpen && c.sending -> listOf(e(OrbAction.Sending))
         c.dialogOpen && c.reviewingFeedback -> listOf(e(OrbAction.ReviewFeedback, "Close feedback"))
+        c.dialogOpen && c.editingRecipe -> listOf(e(OrbAction.Prompt, "Return to premise"))
         c.dialogOpen && c.addingChunk -> listOf(e(OrbAction.Prompt, "Return to premise"))
         // The editor owns the orb action state as soon as it opens, before Compose reports text-field focus.
         // This prevents the background Generate-and-send action from replacing the user's edited premise.
