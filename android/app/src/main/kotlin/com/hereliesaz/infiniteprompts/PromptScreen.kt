@@ -32,12 +32,14 @@ import androidx.compose.material.icons.filled.Photo
 import androidx.compose.material.icons.filled.Feedback
 import androidx.compose.material.icons.filled.ImageSearch
 import androidx.compose.material3.Icon
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -461,7 +463,7 @@ fun PromptScreen(controller: PromptController, model: LocalModelHost, study: Stu
 
     val screenWidth = LocalConfiguration.current.screenWidthDp.dp
     val dialog = remember(screenWidth) {
-        OrbDialog(width = screenWidth - 32.dp, height = null) { _ ->
+        OrbDialog(width = screenWidth - 32.dp, height = null) { _ -> DialogInk {
             if (choosingImagePrompt && imageDigest != null) ImagePromptChoice(controller, imageDigest.orEmpty(), ws.provider, imageDispatch) { id ->
                 imageDispatch = id
                 openImageText()
@@ -469,7 +471,7 @@ fun PromptScreen(controller: PromptController, model: LocalModelHost, study: Stu
             }
             else if (reviewingFeedback) FeedbackDialogContent(controller)
             else PromptDialogContent(controller = controller, addingChunk = addingChunk, onAddingChunk = { addingChunk = it })
-        }
+        } }
     }
     // Guidance owns its measured strip; the live site's entire remaining rectangle is unobscured.
     // The page and orb still share exactly the same viewport, including during composer targeting.
@@ -610,6 +612,11 @@ private fun Guidance(text: String, provider: String) {
         }
     }
 }
+
+/** The orb's dialog is not a Material surface, so it sets no content colour: untinted icons and text would draw black on it. */
+@Composable
+internal fun DialogInk(content: @Composable () -> Unit) =
+    CompositionLocalProvider(LocalContentColor provides MaterialTheme.colorScheme.onSurface, content = content)
 
 /** The page under the orb. Any touch on it fades the orb (a double tap on the orb brings it back); the touch is never consumed. */
 @SuppressLint("ClickableViewAccessibility")
