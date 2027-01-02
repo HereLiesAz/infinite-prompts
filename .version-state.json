@@ -1,7 +1,7 @@
 {
-  "run_id": "53257734031",
+  "run_id": "53257823520",
   "schema": 2,
-  "source_sha": "92ca8820c13d207fd8d7da5971fc931398c1cec9",
-  "trigger_id": "webhook-48bcfb88-0672-11f2-8848-7d24d3c051a8",
-  "version": "0.2.4.23"
+  "source_sha": "8a536971045953c7561e74ebb0bcf103ee514df5",
+  "trigger_id": "manual-53257726660",
+  "version": "0.2.5.24"
 }
