@@ -492,7 +492,7 @@ fun PromptScreen(controller: PromptController, model: LocalModelHost, study: Stu
                     entry.toButton(BookmarkIcons.origin(url)?.let(siteIcons::get))
                 },
                 icon = workflowIcon,
-                fillOpacity = 0.88f,
+                fillOpacity = 0f,
                 dialog = dialog,
                 onAction = { button ->
                     val entry = OrbEntry.of(button)
